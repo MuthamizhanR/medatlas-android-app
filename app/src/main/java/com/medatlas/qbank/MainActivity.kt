@@ -181,7 +181,7 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
                 webView.evaluateJavascript("(window.__medatlasHandleBack && window.__medatlasHandleBack()) ? '1' : '0'") { result ->
-                    if (result != ""1"") {
+                    if (result != "\"1\"") {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
                         isEnabled = true
