@@ -2,11 +2,16 @@ package com.medatlas.qbank
 
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.util.Rational
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -20,6 +25,7 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -73,10 +79,72 @@ class MainActivity : AppCompatActivity() {
                 dm.enqueue(req)
             } catch (_: Exception) {}
         }
+
+        @JavascriptInterface
+        fun haptic(type: String) {
+            runOnUiThread {
+                val code = when (type) {
+                    "confirm" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                    "error" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+                    "heavy" -> HapticFeedbackConstants.LONG_PRESS
+                    else -> HapticFeedbackConstants.CLOCK_TICK
+                }
+                webView.performHapticFeedback(code)
+            }
+        }
+
+        @JavascriptInterface
+        fun setBrightness(level: Float) {
+            runOnUiThread {
+                val lp = window.attributes
+                lp.screenBrightness = level.coerceIn(0.05f, 1.0f)
+                window.attributes = lp
+            }
+        }
+
+        @JavascriptInterface
+        fun getBrightness(): Float {
+            val b = window.attributes.screenBrightness
+            return if (b < 0f) 0.5f else b
+        }
+
+        @JavascriptInterface
+        fun adjustVolume(percent: Int) {
+            try {
+                val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val target = ((percent.coerceIn(0, 100) / 100f) * max).toInt()
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun getVolume(): Int {
+            return try {
+                val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                ((am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f) / max).toInt()
+            } catch (_: Exception) { 50 }
+        }
+
+        @JavascriptInterface
+        fun enterPip() {
+            runOnUiThread {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        val params = PictureInPictureParams.Builder()
+                            .setAspectRatio(Rational(16, 9))
+                            .build()
+                        enterPictureInPictureMode(params)
+                    }
+                } catch (_: Exception) {}
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
 
         // True Edge-to-Edge Full-Screen occupying status bar cleanly

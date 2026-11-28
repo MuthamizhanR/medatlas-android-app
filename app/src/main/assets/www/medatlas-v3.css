@@ -1,0 +1,326 @@
+/* ==========================================================================
+   MedAtlas OS v3.0 — Flagship Native Motion, Boot Screen, Video & S-Pen UI
+   ========================================================================== */
+
+:root {
+  --ma-obsidian: #070812;
+  --ma-glass: rgba(13, 18, 36, 0.78);
+  --ma-glass-border: rgba(56, 189, 248, 0.22);
+  --ma-cyan: #38bdf8;
+  --ma-teal: #2dd4bf;
+  --ma-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 1. Animated Boot / Loading Screen */
+#ma-boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: radial-gradient(circle at 50% 35%, #0f1f3d 0%, #070812 72%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  transition: opacity 0.55s var(--ma-spring), transform 0.55s var(--ma-spring);
+  will-change: opacity, transform;
+}
+#ma-boot-splash.ma-boot-exit {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+.ma-boot-logo-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+}
+.ma-boot-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--ma-cyan);
+  border-right-color: var(--ma-teal);
+  animation: maSpin 1.8s linear infinite;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+}
+.ma-boot-ecg {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: maEcgDraw 1.25s var(--ma-spring) forwards;
+}
+.ma-boot-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: linear-gradient(135deg, #f8fafc 0%, #38bdf8 55%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.ma-boot-sub {
+  font-size: 0.78rem;
+  color: rgba(148, 163, 184, 0.85);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.ma-boot-bar-track {
+  width: 210px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+.ma-boot-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ma-cyan), var(--ma-teal));
+  box-shadow: 0 0 12px rgba(45, 212, 191, 0.6);
+  transition: width 0.25s var(--ma-spring);
+}
+
+@keyframes maSpin { to { transform: rotate(360deg); } }
+@keyframes maEcgDraw { to { stroke-dashoffset: 0; } }
+
+/* 2. Native Spring-Physics Page & Micro-Interaction Transitions */
+.cmd-page:not([hidden]) {
+  animation: maPageIn 0.32s var(--ma-spring) both;
+}
+@keyframes maPageIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.992); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+button, .pill, .os-btn, [data-view] {
+  transition: transform 0.16s var(--ma-spring), box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+button:active, .pill:active, .os-btn:active, [data-view]:active {
+  transform: scale(0.95) !important;
+}
+
+/* 3. Floating Command Palette FAB & Pomodoro HUD */
+#ma-cmd-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 20px;
+  z-index: 9500;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  border: 1px solid var(--ma-glass-border);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(20, 184, 166, 0.92));
+  color: #04101c;
+  font-size: 20px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 28px rgba(14, 165, 233, 0.35);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+}
+#ma-pomo-pill {
+  position: fixed;
+  right: 76px;
+  bottom: 24px;
+  z-index: 9490;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ma-glass-border);
+  background: var(--ma-glass);
+  backdrop-filter: blur(14px);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+#ma-pomo-pill .ma-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ma-teal);
+  box-shadow: 0 0 8px var(--ma-teal);
+}
+#ma-cmd-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9900;
+  background: rgba(4, 7, 16, 0.72);
+  backdrop-filter: blur(10px);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+}
+#ma-cmd-modal.open { display: flex; animation: maPageIn 0.22s var(--ma-spring); }
+.ma-cmd-card {
+  width: min(520px, 92vw);
+  border-radius: 20px;
+  border: 1px solid var(--ma-glass-border);
+  background: rgba(11, 16, 32, 0.94);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  color: #f8fafc;
+}
+.ma-cmd-input {
+  width: 100%;
+  padding: 16px 18px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  color: #f8fafc;
+  font-size: 15px;
+  outline: none;
+}
+.ma-cmd-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px;
+}
+.ma-cmd-item {
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.ma-cmd-item:hover { background: rgba(56, 189, 248, 0.14); color: #fff; }
+
+/* 4. Flagship Gesture Video Studio Overlay */
+.ma-vid-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+.ma-vid-gesture-layer {
+  position: absolute;
+  inset: 0 0 46px 0;
+  z-index: 12;
+  touch-action: none;
+}
+.ma-vid-hud-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(7, 10, 22, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: #f8fafc;
+  font-size: 11.5px;
+}
+.ma-vid-chip {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(30, 41, 59, 0.72);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ma-vid-chip.active {
+  background: linear-gradient(135deg, var(--ma-cyan), var(--ma-teal));
+  color: #04101c;
+  border-color: transparent;
+}
+.ma-vid-toast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  z-index: 20;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(7, 10, 22, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s var(--ma-spring);
+}
+.ma-vid-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* 5. Samsung Notes–Style Floating S-Pen PDF Dock */
+#ma-spen-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 9400;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 22px;
+  background: rgba(10, 15, 30, 0.9);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  max-width: 94vw;
+  overflow-x: auto;
+}
+#ma-spen-dock.visible { display: flex; animation: maPageIn 0.25s var(--ma-spring); }
+.ma-spen-btn {
+  padding: 7px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(30, 41, 59, 0.65);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ma-spen-btn.active {
+  background: linear-gradient(135deg, var(--ma-cyan), var(--ma-teal));
+  color: #04101c;
+  border-color: transparent;
+}
+.ma-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ma-swatch.active { transform: scale(1.22); border-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.6); }
+.ma-sticky-note {
+  position: absolute;
+  z-index: 40;
+  min-width: 150px;
+  max-width: 240px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(254, 240, 138, 0.94);
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(234, 179, 8, 0.5);
+}

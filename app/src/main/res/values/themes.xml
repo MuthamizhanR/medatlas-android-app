@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.MedAtlasOS" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:statusBarColor">#0A0A14</item>
-        <item name="android:navigationBarColor">#0A0A14</item>
-        <item name="android:windowBackground">#0A0A14</item>
+        <item name="android:statusBarColor">#070812</item>
+        <item name="android:navigationBarColor">#070812</item>
+        <item name="android:windowBackground">#070812</item>
+    </style>
+
+    <style name="Theme.MedAtlasOS.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#070812</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_fg</item>
+        <item name="postSplashScreenTheme">@style/Theme.MedAtlasOS</item>
     </style>
 </resources>
