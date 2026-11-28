@@ -11,13 +11,26 @@ android {
         applicationId = "com.medatlas.qbank"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "3.0.0"
+        versionCode = 4
+        versionName = "3.5.0"
+    }
+
+    signingConfigs {
+        create("medatlas") {
+            storeFile = file("medatlas-signing.p12")
+            storePassword = System.getenv("MEDATLAS_STORE_PASS") ?: "medatlas2026"
+            keyAlias = "medatlas"
+            keyPassword = System.getenv("MEDATLAS_KEY_PASS") ?: "medatlas2026"
+        }
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("medatlas")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("medatlas")
         }
     }
     compileOptions {

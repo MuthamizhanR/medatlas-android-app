@@ -4015,32 +4015,83 @@
         </div>`).join('')}</div>`;
     }
 
+    function toEmbedVideoUrl(raw) {
+      const u = String(raw || '').trim();
+      if (!u) return '';
+      const dMatch = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([a-zA-Z0-9_-]{15,})/i);
+      if (dMatch) return `https://drive.google.com/file/d/${dMatch[1]}/preview`;
+      const ytMatch = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+      if (ytMatch) return `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0&modestbranding=1&playsinline=1`;
+      const vmMatch = u.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+      if (vmMatch) return `https://player.vimeo.com/video/${vmMatch[1]}`;
+      return u;
+    }
+
     function renderVideoAudioHtml(videoUrls, audioUrls) {
       const vids = Array.isArray(videoUrls) ? videoUrls : [];
       const auds = Array.isArray(audioUrls) ? audioUrls : [];
       if (vids.length === 0 && auds.length === 0) return '';
-      const directVids = vids.filter(u => /\.(?:mp4|webm|mov)(?:\?|$)/i.test(u));
-      const extLinks = vids.map((u, i) => `<a class="ext-link-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">▶ Watch Video Solution ${vids.length > 1 ? i + 1 : ''} ↗</a>`).join('');
+      const directRe = /\.(?:mp4|webm|mov|m3u8)(?:\?|$)/i;
+      const directVids = vids.filter(u => directRe.test(u));
+      const embedVids = vids.filter(u => !directRe.test(u));
+      const embedHtml = embedVids.map((u, i) => {
+        const emb = toEmbedVideoUrl(u);
+        return `
+          <div class="ma-iframe-vid-wrap">
+            <iframe src="${esc(emb)}" title="Video Solution ${i + 1}" loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>`;
+      }).join('');
+      const extLinks = vids.map((u, i) => `<a class="ext-link-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">↗ Source ${vids.length > 1 ? i + 1 : ''}</a>`).join('');
       const audHtml = auds.map((u, i) => `<audio controls preload="none" src="${esc(u)}" style="width:100%;margin-top:6px;"></audio>`).join('');
       return `
         <div class="media-box">
-          <div class="media-box-head">🎬 Video / Audio Solutions (External Links)</div>
-          ${directVids.map(u => `<video class="inline-video" controls preload="metadata" referrerpolicy="no-referrer" src="${esc(u)}"></video>`).join('')}
-          <div class="media-links-row">${extLinks}</div>
+          <div class="media-box-head">🎬 In-App Video / Audio Solutions</div>
+          ${directVids.map(u => `<video class="inline-video" controls playsinline preload="metadata" referrerpolicy="no-referrer" src="${esc(u)}"></video>`).join('')}
+          ${embedHtml}
+          <div class="media-links-row" style="margin-top:6px;">${extLinks}</div>
           ${audHtml}
         </div>`;
     }
 
     function bindZoomableImages(container) {
       container.querySelectorAll('img[data-zoom-src]').forEach(img => {
+        const origSrc = img.dataset.zoomSrc || img.getAttribute('src') || '';
+        // Auto-normalize Google Drive image links immediately
+        const dm = origSrc.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([a-zA-Z0-9_-]{15,})/i);
+        if (dm) {
+          const directImg = `https://lh3.googleusercontent.com/d/${dm[1]}`;
+          img.src = directImg;
+          img.dataset.zoomSrc = directImg;
+        }
         img.addEventListener('click', (e) => {
           e.stopPropagation();
-          openImageLightbox(img.dataset.zoomSrc);
+          openImageLightbox(img.src || img.dataset.zoomSrc);
         });
         img.addEventListener('error', () => {
+          const bridge = window.AndroidBridge || window.MedAtlasNative;
+          if (!img.dataset.nativeTried && bridge && typeof bridge.fetchImageDataUrl === 'function' && /^https?:\/\//i.test(origSrc)) {
+            img.dataset.nativeTried = '1';
+            setTimeout(() => {
+              try {
+                const dataUrl = bridge.fetchImageDataUrl(origSrc);
+                if (dataUrl && dataUrl.startsWith('data:image/')) {
+                  img.src = dataUrl;
+                  img.dataset.zoomSrc = dataUrl;
+                  return;
+                }
+              } catch (_) {}
+              const card = img.closest('.q-img-card');
+              if (card) {
+                card.innerHTML = `<div class="img-fallback">Image unavailable offline · <button class="os-btn" style="padding:3px 8px;font-size:11px;" onclick="location.reload()">↻ Retry</button> <a class="img-open-link" href="${esc(origSrc)}" target="_blank" rel="noopener noreferrer">↗ Link</a></div>`;
+              }
+            }, 30);
+            return;
+          }
           const card = img.closest('.q-img-card');
           if (card) {
-            card.innerHTML = `<div class="img-fallback">Image could not load (requires internet if hosted remotely)</div>`;
+            card.innerHTML = `<div class="img-fallback">Image could not load · <a class="img-open-link" href="${esc(origSrc)}" target="_blank" rel="noopener noreferrer">↗ Open Link</a></div>`;
           }
         });
       });
@@ -6180,9 +6231,14 @@
       const cont = document.getElementById('vpContainer');
       const speedSel = document.getElementById('vpSpeedSel');
       const dId = vidObj.driveId || extractDriveId(vidObj.url);
+      const isDirectStream = /\.(?:mp4|webm|mov|m3u8)(?:\?|$)/i.test(vidObj.url || '') || String(vidObj.url || '').startsWith('blob:');
       if (dId) {
         speedSel.hidden = true;
-        cont.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(dId)}/preview" loading="eager" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`;
+        cont.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(dId)}/preview" loading="eager" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      } else if (!isDirectStream && /^https?:\/\//i.test(vidObj.url || '')) {
+        speedSel.hidden = true;
+        const embUrl = toEmbedVideoUrl(vidObj.url);
+        cont.innerHTML = `<iframe src="${esc(embUrl)}" loading="eager" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>`;
       } else {
         speedSel.hidden = false;
         cont.innerHTML = `<video id="activeHtmlVideo" controls autoplay playsinline preload="auto" src="${esc(vidObj.url)}"></video>`;

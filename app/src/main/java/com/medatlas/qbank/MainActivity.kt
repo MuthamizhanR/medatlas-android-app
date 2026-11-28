@@ -10,10 +10,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.util.Base64
 import android.util.Rational
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -31,8 +33,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 class MainActivity : AppCompatActivity() {
 
@@ -47,6 +51,23 @@ class MainActivity : AppCompatActivity() {
     ) { uris: List<Uri> ->
         filePathCallback?.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
         filePathCallback = null
+    }
+
+    private fun getPersistentDataDir(): File {
+        val dir = File(getExternalFilesDir(null) ?: filesDir, "MedAtlasData")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun getImageCacheDir(): File {
+        val dir = File(getPersistentDataDir(), "img_cache")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun md5(input: String): String {
+        val bytes = MessageDigest.getInstance("MD5").digest(input.toByteArray())
+        return bytes.joinToString("") { "%02x".format(it) }
     }
 
     inner class MedAtlasBridge(private val ctx: Context) {
@@ -64,6 +85,96 @@ class MainActivity : AppCompatActivity() {
                 ""
             }
         }
+
+        @JavascriptInterface
+        fun fetchImageDataUrl(rawUrl: String): String {
+            return try {
+                if (rawUrl.isBlank()) return ""
+                // Normalize Google Drive image links to direct lh3 endpoint
+                var targetUrl = rawUrl.trim()
+                val driveMatch = Regex("drive\\.google\\.com/(?:file/d/|open\\?id=|uc\\?(?:.*&)?id=)([a-zA-Z0-9_-]{15,})").find(targetUrl)
+                if (driveMatch != null) {
+                    targetUrl = "https://lh3.googleusercontent.com/d/${driveMatch.groupValues[1]}"
+                }
+
+                val cacheDir = getImageCacheDir()
+                val key = md5(targetUrl)
+                val cacheFile = File(cacheDir, "$key.bin")
+                val mimeFile = File(cacheDir, "$key.mime")
+                if (cacheFile.exists() && cacheFile.length() > 32) {
+                    val mime = if (mimeFile.exists()) mimeFile.readText().ifBlank { "image/jpeg" } else "image/jpeg"
+                    val b64 = Base64.encodeToString(cacheFile.readBytes(), Base64.NO_WRAP)
+                    return "data:$mime;base64,$b64"
+                }
+
+                var currentUrl = targetUrl
+                var conn: HttpURLConnection? = null
+                for (hop in 0..4) {
+                    conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 12000
+                        readTimeout = 15000
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
+                        setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+                    }
+                    val code = conn.responseCode
+                    if (code in 301..308) {
+                        val loc = conn.getHeaderField("Location") ?: break
+                        currentUrl = URL(URL(currentUrl), loc).toString()
+                        conn.disconnect()
+                    } else {
+                        break
+                    }
+                }
+                if (conn == null || conn.responseCode !in 200..299) return ""
+                val ct = (conn.contentType ?: "image/jpeg").substringBefore(';').trim()
+                if (!ct.startsWith("image/") && ct != "application/octet-stream") return ""
+                val bytes = conn.inputStream.use { it.readBytes() }
+                if (bytes.size < 32 || bytes.size > 15 * 1024 * 1024) return ""
+                val mime = if (ct.startsWith("image/")) ct else "image/jpeg"
+                cacheFile.writeBytes(bytes)
+                mimeFile.writeText(mime)
+                val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                "data:$mime;base64,$b64"
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun saveDataFile(filename: String, content: String): Boolean {
+            return try {
+                val safe = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                val file = File(getPersistentDataDir(), safe)
+                file.writeText(content, Charsets.UTF_8)
+                // Also mirror to public Documents/MedAtlasData when accessible
+                try {
+                    val pubDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "MedAtlasData")
+                    if (!pubDir.exists()) pubDir.mkdirs()
+                    if (pubDir.canWrite()) File(pubDir, safe).writeText(content, Charsets.UTF_8)
+                } catch (_: Exception) {}
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun loadDataFile(filename: String): String {
+            return try {
+                val safe = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                val primary = File(getPersistentDataDir(), safe)
+                if (primary.exists()) return primary.readText(Charsets.UTF_8)
+                val pub = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "MedAtlasData"), safe)
+                if (pub.exists() && pub.canRead()) return pub.readText(Charsets.UTF_8)
+                ""
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun getDataDirPath(): String = getPersistentDataDir().absolutePath
 
         @JavascriptInterface
         fun downloadFile(url: String, filename: String) {
@@ -159,6 +270,9 @@ class MainActivity : AppCompatActivity() {
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
         }
         rootContainer.addView(
             webView,
@@ -185,7 +299,14 @@ class MainActivity : AppCompatActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
-        webView.addJavascriptInterface(MedAtlasBridge(this), "AndroidBridge")
+        val bridge = MedAtlasBridge(this)
+        webView.addJavascriptInterface(bridge, "AndroidBridge")
+        webView.addJavascriptInterface(bridge, "MedAtlasNative")
+
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -193,13 +314,16 @@ class MainActivity : AppCompatActivity() {
             databaseEnabled = true
             allowFileAccess = true
             allowContentAccess = true
+            loadsImagesAutomatically = true
+            blockNetworkImage = false
             mediaPlaybackRequiresUserGesture = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             cacheMode = WebSettings.LOAD_DEFAULT
             builtInZoomControls = false
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
+            javaScriptCanOpenWindowsAutomatically = true
         }
 
         webView.webViewClient = object : WebViewClientCompat() {
