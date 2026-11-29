@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MedAtlas OS</string>
+    <string name="nav_atlas">Atlas</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_cards">Cards</string>
+    <string name="nav_media">Media</string>
+    <string name="nav_tools">Tools</string>
+    <string name="action_import">Import</string>
+    <string name="action_search">Search</string>
+    <string name="action_focus">Focus</string>
+</resources>

@@ -1,0 +1,902 @@
+package com.medatlas.qbank.viewmodel
+
+import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.medatlas.qbank.data.AmbientSoundMode
+import com.medatlas.qbank.data.CoreBtrVideo
+import com.medatlas.qbank.data.CurriculumCatalog
+import com.medatlas.qbank.data.CustomVideoEntity
+import com.medatlas.qbank.data.EncryptedVaultBackup
+import com.medatlas.qbank.data.FlashcardEntity
+import com.medatlas.qbank.data.FocusAudioEngine
+import com.medatlas.qbank.data.FocusSessionEntity
+import com.medatlas.qbank.data.ImportersAndCrypto
+import com.medatlas.qbank.data.LocalPdfEntity
+import com.medatlas.qbank.data.MedAtlasDatabase
+import com.medatlas.qbank.data.OfflineMediaManager
+import com.medatlas.qbank.data.QuestionEntity
+import com.medatlas.qbank.data.QuestionProgressEntity
+import com.medatlas.qbank.data.SavedArticleEntity
+import com.medatlas.qbank.data.StorageStats
+import com.medatlas.qbank.data.StudyModuleEntity
+import com.medatlas.qbank.data.VideoBookmark
+import com.medatlas.qbank.data.VideoNoteEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+data class BackgroundTransferState(
+    val active: Boolean = false,
+    val title: String = "",
+    val subtitle: String = "",
+    val progress: Float = 0f
+)
+
+data class StudySessionState(
+    val title: String = "Select or Import a Chapter",
+    val subtitle: String = "Import HTML, JSON, or .apkg files to begin studying.",
+    val subjectId: String = "medicine",
+    val chapterId: String? = null,
+    val questionIds: List<String> = emptyList(),
+    val currentIndex: Int = 0,
+    val isTimedMode: Boolean = false,
+    val remainingSeconds: Int = 0,
+    val examSubmitted: Boolean = false,
+    val rapidRevision: Boolean = false,
+    val buzzLinksEnabled: Boolean = true,
+    val questionOpenedAtMs: Long = System.currentTimeMillis()
+)
+
+data class FocusForestState(
+    val durationMins: Int = 25,
+    val remainingSec: Int = 25 * 60,
+    val isRunning: Boolean = false,
+    val speciesIdx: Int = 0,
+    val soundMode: AmbientSoundMode = AmbientSoundMode.OFF,
+    val completionBanner: String = ""
+)
+
+data class BuzzwordSheetState(
+    val conceptKey: String,
+    val label: String,
+    val questionIds: List<String>,
+    val flashcardIds: List<String>
+)
+
+class MedAtlasViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val db = MedAtlasDatabase.getInstance(application)
+    private val dao = db.dao()
+    val mediaManager = OfflineMediaManager(application)
+    private val focusAudio = FocusAudioEngine(viewModelScope)
+
+    val modules: StateFlow<List<StudyModuleEntity>> = dao.observeModules()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val questions: StateFlow<List<QuestionEntity>> = dao.observeAllQuestions()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val progressList: StateFlow<List<QuestionProgressEntity>> = dao.observeProgress()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val flashcards: StateFlow<List<FlashcardEntity>> = dao.observeFlashcards()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val articles: StateFlow<List<SavedArticleEntity>> = dao.observeArticles()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val videoNotes: StateFlow<List<VideoNoteEntity>> = dao.observeVideoNotes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val customVideos: StateFlow<List<CustomVideoEntity>> = dao.observeCustomVideos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val focusSessions: StateFlow<List<FocusSessionEntity>> = dao.observeFocusSessions()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val localPdfs: StateFlow<List<LocalPdfEntity>> = dao.observeLocalPdfs()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Global & Feature UI States
+    private val _transfer = MutableStateFlow(BackgroundTransferState())
+    val transfer: StateFlow<BackgroundTransferState> = _transfer.asStateFlow()
+
+    private val _study = MutableStateFlow(StudySessionState())
+    val study: StateFlow<StudySessionState> = _study.asStateFlow()
+
+    private val _focus = MutableStateFlow(FocusForestState())
+    val focus: StateFlow<FocusForestState> = _focus.asStateFlow()
+
+    private val _storageStats = MutableStateFlow(StorageStats(0, 0.0, 0.0, mediaManager.getPersistentDataDir().absolutePath))
+    val storageStats: StateFlow<StorageStats> = _storageStats.asStateFlow()
+
+    private val _activeVideo = MutableStateFlow<CoreBtrVideo?>(null)
+    val activeVideo: StateFlow<CoreBtrVideo?> = _activeVideo.asStateFlow()
+
+    private val _buzzSheet = MutableStateFlow<BuzzwordSheetState?>(null)
+    val buzzSheet: StateFlow<BuzzwordSheetState?> = _buzzSheet.asStateFlow()
+
+    private val _lightboxUrl = MutableStateFlow<String?>(null)
+    val lightboxUrl: StateFlow<String?> = _lightboxUrl.asStateFlow()
+
+    private val _toastMessage = MutableStateFlow<String?>(null)
+    val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
+
+    private val _downloadHistory = MutableStateFlow<List<String>>(emptyList())
+    val downloadHistory: StateFlow<List<String>> = _downloadHistory.asStateFlow()
+
+    private var examTimerJob: Job? = null
+    private var focusTimerJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            seedStarterFlashcardsIfEmpty()
+            refreshStorageStats()
+        }
+    }
+
+    private suspend fun seedStarterFlashcardsIfEmpty() = withContext(Dispatchers.IO) {
+        if (dao.getAllFlashcards().isEmpty()) {
+            val starters = listOf(
+                FlashcardEntity(
+                    id = "seed_nph",
+                    moduleId = "builtin",
+                    deckName = "High-Yield Clinical Pearls",
+                    subjectId = "medicine",
+                    institute = "MedAtlas",
+                    front = "Classic Triad of {{c1::Normal Pressure Hydrocephalus (NPH)}}?",
+                    back = "Wet (urinary incontinence), Wobbly (magnetic gait), Wacky (dementia). Normal CSF opening pressure with ventriculomegaly."
+                ),
+                FlashcardEntity(
+                    id = "seed_hyperk",
+                    moduleId = "builtin",
+                    deckName = "High-Yield Clinical Pearls",
+                    subjectId = "medicine",
+                    institute = "MedAtlas",
+                    front = "First-line cardiac membrane stabilizer in {{c1::Severe Hyperkalemia}} with peaked T waves?",
+                    back = "IV Calcium Gluconate 10% (acts in 1–3 minutes; protects myocardium without lowering serum K+)."
+                ),
+                FlashcardEntity(
+                    id = "seed_apml",
+                    moduleId = "builtin",
+                    deckName = "High-Yield Clinical Pearls",
+                    subjectId = "pathology",
+                    institute = "MedAtlas",
+                    front = "{{c1::Auer rods}} and t(15;17) PML-RARA fusion are pathognomonic for which leukemia?",
+                    back = "Acute Promyelocytic Leukemia (AML-M3). Treat emergently with All-Trans Retinoic Acid (ATRA) + Arsenic Trioxide to prevent DIC."
+                ),
+                FlashcardEntity(
+                    id = "seed_wilson",
+                    moduleId = "builtin",
+                    deckName = "High-Yield Clinical Pearls",
+                    subjectId = "biochemistry",
+                    institute = "MedAtlas",
+                    front = "Copper deposition in Descemet's membrane causing {{c1::Kayser-Fleischer rings}} occurs in?",
+                    back = "Wilson Disease (ATP7B mutation on Chr 13q -> decreased ceruloplasmin, elevated urinary copper)."
+                )
+            )
+            dao.upsertFlashcards(starters)
+        }
+    }
+
+    fun showToast(msg: String) {
+        _toastMessage.value = msg
+    }
+
+    fun clearToast() {
+        _toastMessage.value = null
+    }
+
+    fun refreshStorageStats() {
+        viewModelScope.launch {
+            _storageStats.value = mediaManager.computeStorageStats()
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // STUDY SESSION CONTROLS
+    // -------------------------------------------------------------------------
+    fun openSubjectInStudy(subjectId: String) {
+        val allQ = questions.value.filter { it.subjectId == subjectId }
+        val firstChapter = allQ.firstOrNull()
+        val chQs = if (firstChapter != null) {
+            allQ.filter { it.chapterId == firstChapter.chapterId }
+        } else {
+            emptyList()
+        }
+        val subName = CurriculumCatalog.SUBJECT_BY_ID[subjectId]?.name ?: "Study"
+        stopExamTimer()
+        _study.value = StudySessionState(
+            title = firstChapter?.chapterTitle ?: subName,
+            subtitle = if (firstChapter != null) "${firstChapter.institute} · ${firstChapter.vault.uppercase()} · ${chQs.size} Qs"
+            else "No chapters imported for $subName yet.",
+            subjectId = subjectId,
+            chapterId = firstChapter?.chapterId,
+            questionIds = chQs.map { it.id },
+            currentIndex = 0,
+            isTimedMode = false,
+            questionOpenedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    fun openChapterInStudy(subjectId: String, chapterId: String, chapterTitle: String, qIds: List<String>, subtitle: String) {
+        stopExamTimer()
+        _study.value = _study.value.copy(
+            title = chapterTitle,
+            subtitle = subtitle,
+            subjectId = subjectId,
+            chapterId = chapterId,
+            questionIds = qIds,
+            currentIndex = 0,
+            isTimedMode = false,
+            examSubmitted = false,
+            remainingSeconds = 0,
+            questionOpenedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    fun launchCustomBlock(title: String, qIds: List<String>, timed: Boolean) {
+        stopExamTimer()
+        val totalSec = qIds.size * 54
+        _study.value = StudySessionState(
+            title = title,
+            subtitle = "${qIds.size} Questions · ${if (timed) "Timed (+4/-1)" else "Tutor Mode"}",
+            subjectId = questions.value.firstOrNull { it.id == qIds.firstOrNull() }?.subjectId ?: "medicine",
+            chapterId = "custom_block",
+            questionIds = qIds,
+            currentIndex = 0,
+            isTimedMode = timed,
+            remainingSeconds = if (timed) totalSec else 0,
+            examSubmitted = false,
+            questionOpenedAtMs = System.currentTimeMillis()
+        )
+        if (timed && totalSec > 0) startExamTimer()
+    }
+
+    fun openSingleQuestion(q: QuestionEntity) {
+        val chQs = questions.value.filter { it.chapterId == q.chapterId }
+        val ids = if (chQs.isNotEmpty()) chQs.map { it.id } else listOf(q.id)
+        val idx = ids.indexOf(q.id).coerceAtLeast(0)
+        stopExamTimer()
+        _study.value = _study.value.copy(
+            title = q.chapterTitle,
+            subtitle = "${q.institute} · ${q.vault.uppercase()} · ${ids.size} Qs",
+            subjectId = q.subjectId,
+            chapterId = q.chapterId,
+            questionIds = ids,
+            currentIndex = idx,
+            isTimedMode = false,
+            examSubmitted = false,
+            questionOpenedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    fun setStudyIndex(index: Int) {
+        _study.update { s ->
+            if (s.questionIds.isEmpty()) s
+            else s.copy(
+                currentIndex = index.coerceIn(0, s.questionIds.lastIndex),
+                questionOpenedAtMs = System.currentTimeMillis()
+            )
+        }
+    }
+
+    fun setTimedMode(timed: Boolean) {
+        stopExamTimer()
+        val count = _study.value.questionIds.size
+        val sec = if (timed) (count.coerceAtLeast(1) * 54) else 0
+        _study.update { it.copy(isTimedMode = timed, remainingSeconds = sec, examSubmitted = false) }
+        if (timed && sec > 0) startExamTimer()
+    }
+
+    fun submitTimedExam() {
+        stopExamTimer()
+        _study.update { it.copy(examSubmitted = true) }
+        showToast("Timed block submitted — review explanations below")
+    }
+
+    fun toggleRapidRevision() {
+        _study.update { it.copy(rapidRevision = !it.rapidRevision) }
+    }
+
+    fun toggleBuzzLinks() {
+        _study.update { it.copy(buzzLinksEnabled = !it.buzzLinksEnabled) }
+    }
+
+    private fun startExamTimer() {
+        examTimerJob?.cancel()
+        examTimerJob = viewModelScope.launch {
+            while (_study.value.remainingSeconds > 0 && _study.value.isTimedMode && !_study.value.examSubmitted) {
+                delay(1000L)
+                _study.update { it.copy(remainingSeconds = (it.remainingSeconds - 1).coerceAtLeast(0)) }
+            }
+            if (_study.value.isTimedMode && _study.value.remainingSeconds == 0 && !_study.value.examSubmitted) {
+                _study.update { it.copy(examSubmitted = true) }
+            }
+        }
+    }
+
+    private fun stopExamTimer() {
+        examTimerJob?.cancel()
+        examTimerJob = null
+    }
+
+    fun answerQuestion(question: QuestionEntity, optionIndex: Int) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val elapsed = (now - _study.value.questionOpenedAtMs).coerceIn(500L, 600_000L)
+            val prev = progressList.value.firstOrNull { it.questionId == question.id }
+            val correct = optionIndex == question.correctIndex
+            val nextDue = now + if (correct) 3L * 86_400_000L else 12L * 3_600_000L
+            dao.upsertProgress(
+                QuestionProgressEntity(
+                    questionId = question.id,
+                    selectedIndex = optionIndex,
+                    isCorrect = correct,
+                    bookmarked = prev?.bookmarked ?: false,
+                    errorTag = if (correct) "" else (prev?.errorTag ?: ""),
+                    timeSpentMs = (prev?.timeSpentMs ?: 0L) + elapsed,
+                    attempts = (prev?.attempts ?: 0) + 1,
+                    lastAttemptAt = now,
+                    dueAt = nextDue
+                )
+            )
+        }
+    }
+
+    fun toggleBookmark(questionId: String) {
+        viewModelScope.launch {
+            val prev = progressList.value.firstOrNull { it.questionId == questionId }
+                ?: QuestionProgressEntity(questionId = questionId)
+            dao.upsertProgress(prev.copy(bookmarked = !prev.bookmarked))
+        }
+    }
+
+    fun setErrorTag(questionId: String, tag: String) {
+        viewModelScope.launch {
+            val prev = progressList.value.firstOrNull { it.questionId == questionId }
+                ?: QuestionProgressEntity(questionId = questionId)
+            val nextTag = if (prev.errorTag == tag) "" else tag
+            dao.upsertProgress(prev.copy(errorTag = nextTag))
+        }
+    }
+
+    fun retryQuestion(questionId: String) {
+        viewModelScope.launch {
+            val prev = progressList.value.firstOrNull { it.questionId == questionId } ?: return@launch
+            dao.upsertProgress(
+                prev.copy(
+                    selectedIndex = -1,
+                    isCorrect = false,
+                    errorTag = ""
+                )
+            )
+            _study.update { it.copy(questionOpenedAtMs = System.currentTimeMillis()) }
+            showToast("Question reset — retry now")
+        }
+    }
+
+    fun sendQuestionToFlashcard(q: QuestionEntity) {
+        viewModelScope.launch {
+            val options = runCatching {
+                ImportersAndCrypto.json.decodeFromString<List<String>>(q.optionsJson)
+            }.getOrDefault(emptyList())
+            val correctAns = options.getOrNull(q.correctIndex).orEmpty()
+            val subName = CurriculumCatalog.SUBJECT_BY_ID[q.subjectId]?.name ?: "Clinical"
+            val backText = buildString {
+                if (correctAns.isNotBlank()) append("Answer: $correctAns\n\n")
+                if (q.clinicalPearl.isNotBlank()) append("Pearl: ${q.clinicalPearl}\n\n")
+                if (q.explanation.isNotBlank()) append(q.explanation.take(420))
+            }.trim().ifBlank { "Review ${q.chapterTitle}" }
+
+            dao.upsertFlashcard(
+                FlashcardEntity(
+                    id = "qfc_${UUID.randomUUID().toString().take(8)}",
+                    moduleId = q.moduleId,
+                    deckName = "$subName — QBank Pearls",
+                    subjectId = q.subjectId,
+                    institute = q.institute,
+                    front = q.stem.take(360),
+                    back = backText
+                )
+            )
+            showToast("Saved to $subName — QBank Pearls deck")
+        }
+    }
+
+    fun pushConceptToFlashcard(label: String, pearl: String) {
+        viewModelScope.launch {
+            dao.upsertFlashcard(
+                FlashcardEntity(
+                    id = "syn_${UUID.randomUUID().toString().take(8)}",
+                    moduleId = "syndrome_graph",
+                    deckName = "Syndrome Connector Pearls",
+                    subjectId = "medicine",
+                    institute = "MedAtlas",
+                    front = "High-yield clinical correlation & management for {{c1::$label}}?",
+                    back = pearl
+                )
+            )
+            showToast("Pushed $label to FSRS Flashcards")
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // UNIFIED FSRS FLASHCARDS
+    // -------------------------------------------------------------------------
+    fun rateFlashcard(card: FlashcardEntity, grade: Int) {
+        viewModelScope.launch {
+            val updated = ImportersAndCrypto.scheduleFsrs(card, grade)
+            dao.upsertFlashcard(updated)
+        }
+    }
+
+    fun addFlashcard(deckName: String, subjectId: String, front: String, back: String) {
+        if (front.isBlank()) return
+        viewModelScope.launch {
+            dao.upsertFlashcard(
+                FlashcardEntity(
+                    id = "fc_${UUID.randomUUID().toString().take(8)}",
+                    moduleId = "manual",
+                    deckName = deckName.ifBlank { "My INI-CET Pearls" },
+                    subjectId = subjectId,
+                    institute = "Custom",
+                    front = front.trim(),
+                    back = back.trim().ifBlank { front.trim() }
+                )
+            )
+            showToast("Flashcard added to ${deckName.ifBlank { "My INI-CET Pearls" }}")
+        }
+    }
+
+    fun deleteFlashcard(cardId: String) {
+        viewModelScope.launch {
+            dao.deleteFlashcard(cardId)
+            showToast("Flashcard deleted")
+        }
+    }
+
+    fun resetFlashcardDeck(deckName: String) {
+        viewModelScope.launch {
+            dao.resetDeckProgress(deckName)
+            showToast("Deck scheduling reset")
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // NON-BLOCKING MULTI-FORMAT FILE & PASTE IMPORTER
+    // -------------------------------------------------------------------------
+    fun importFilesInBackground(
+        uris: List<Uri>,
+        instituteOverride: String,
+        subjectOverride: String,
+        vaultOverride: String
+    ) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val total = uris.size
+            var importedQs = 0
+            var importedCards = 0
+            var failed = 0
+            uris.forEachIndexed { idx, uri ->
+                val name = resolveDisplayName(uri)
+                _transfer.value = BackgroundTransferState(
+                    active = true,
+                    title = "Importing ${idx + 1} / $total",
+                    subtitle = name,
+                    progress = (idx.toFloat() / total.toFloat()).coerceIn(0.05f, 0.95f)
+                )
+                runCatching {
+                    val res = ImportersAndCrypto.importFromUri(
+                        getApplication(), uri, name, instituteOverride, subjectOverride, vaultOverride
+                    )
+                    dao.upsertModule(res.module)
+                    if (res.questions.isNotEmpty()) {
+                        dao.upsertQuestions(res.questions)
+                        importedQs += res.questions.size
+                    }
+                    if (res.flashcards.isNotEmpty()) {
+                        dao.upsertFlashcards(res.flashcards)
+                        importedCards += res.flashcards.size
+                    }
+                }.onFailure { failed++ }
+            }
+            _transfer.value = BackgroundTransferState(active = false)
+            refreshStorageStats()
+            val summary = buildString {
+                if (importedQs > 0) append("+$importedQs MCQs ")
+                if (importedCards > 0) append("+$importedCards cards ")
+                if (failed > 0) append("($failed failed)")
+            }.ifBlank { "No valid items detected in selected files" }
+            showToast(summary.trim())
+        }
+    }
+
+    fun importPastedContent(
+        title: String,
+        rawText: String,
+        instituteOverride: String,
+        subjectOverride: String,
+        vaultOverride: String
+    ) {
+        if (rawText.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            _transfer.value = BackgroundTransferState(true, "Importing pasted study content…", title.ifBlank { "Custom Pack" }, 0.45f)
+            runCatching {
+                val res = ImportersAndCrypto.importFromText(title, rawText, instituteOverride, subjectOverride, vaultOverride)
+                dao.upsertModule(res.module)
+                if (res.questions.isNotEmpty()) dao.upsertQuestions(res.questions)
+                if (res.flashcards.isNotEmpty()) dao.upsertFlashcards(res.flashcards)
+                val msg = if (res.questions.isNotEmpty()) "Imported ${res.questions.size} MCQs"
+                else "Imported ${res.flashcards.size} flashcards"
+                showToast(msg)
+            }.onFailure {
+                showToast("Import failed: ${it.message}")
+            }
+            _transfer.value = BackgroundTransferState(active = false)
+        }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String {
+        val resolver = getApplication<Application>().contentResolver
+        return runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "study_file.html"
+    }
+
+    // -------------------------------------------------------------------------
+    // VIDEOS & MEDICAL ARTICLES
+    // -------------------------------------------------------------------------
+    fun selectVideo(video: CoreBtrVideo?) {
+        _activeVideo.value = video
+    }
+
+    fun addCustomVideo(title: String, subject: String, url: String) {
+        if (title.isBlank() || url.isBlank()) return
+        viewModelScope.launch {
+            dao.upsertCustomVideo(
+                CustomVideoEntity(
+                    id = "cv_${UUID.randomUUID().toString().take(8)}",
+                    title = title.trim(),
+                    subject = subject,
+                    url = url.trim()
+                )
+            )
+            showToast("Video lecture added")
+        }
+    }
+
+    fun saveVideoNote(videoId: String, text: String) {
+        viewModelScope.launch {
+            val prev = videoNotes.value.firstOrNull { it.videoId == videoId }
+            dao.upsertVideoNote(
+                VideoNoteEntity(
+                    videoId = videoId,
+                    notesText = text,
+                    bookmarksJson = prev?.bookmarksJson ?: "[]"
+                )
+            )
+        }
+    }
+
+    fun addVideoBookmark(videoId: String, timestampText: String, label: String) {
+        viewModelScope.launch {
+            val prev = videoNotes.value.firstOrNull { it.videoId == videoId }
+            val list = runCatching {
+                ImportersAndCrypto.json.decodeFromString<List<VideoBookmark>>(prev?.bookmarksJson ?: "[]")
+            }.getOrDefault(emptyList()).toMutableList()
+            list.add(0, VideoBookmark(label = label.ifBlank { "Key Pearl" }, timestampText = timestampText.ifBlank { "00:00" }))
+            dao.upsertVideoNote(
+                VideoNoteEntity(
+                    videoId = videoId,
+                    notesText = prev?.notesText ?: "",
+                    bookmarksJson = ImportersAndCrypto.json.encodeToString(list.take(60))
+                )
+            )
+            showToast("Timestamp bookmark saved")
+        }
+    }
+
+    fun downloadVideoOffline(video: CoreBtrVideo) {
+        val url = video.customUrl.ifBlank { "https://drive.google.com/uc?export=download&id=${video.driveId}" }
+        val ok = mediaManager.enqueueBackgroundVideoDownload(url, video.title)
+        if (ok) {
+            _downloadHistory.update { (listOf("Video queued: ${video.title}") + it).take(30) }
+            showToast("Background download started in Downloads/MedAtlas")
+        } else {
+            showToast("Unable to queue download")
+        }
+    }
+
+    fun fetchArticleFromUrl(url: String) {
+        if (url.isBlank()) return
+        viewModelScope.launch {
+            _transfer.value = BackgroundTransferState(true, "Fetching Medical Article…", url.take(48), 0.35f)
+            runCatching {
+                val (title, body) = mediaManager.fetchMedicalArticle(url)
+                val article = SavedArticleEntity(
+                    id = "art_${UUID.randomUUID().toString().take(8)}",
+                    title = title,
+                    sourceUrl = url.trim(),
+                    bodyText = body
+                )
+                dao.upsertArticle(article)
+                showToast("Saved article: $title")
+            }.onFailure {
+                showToast("Could not fetch URL (${it.message}). Try Paste HTML/Text.")
+            }
+            _transfer.value = BackgroundTransferState(false)
+        }
+    }
+
+    fun savePastedArticle(title: String, sourceUrl: String, bodyRaw: String) {
+        if (bodyRaw.isBlank()) return
+        viewModelScope.launch {
+            val cleaned = ImportersAndCrypto.cleanAntiBotText(bodyRaw)
+            dao.upsertArticle(
+                SavedArticleEntity(
+                    id = "art_${UUID.randomUUID().toString().take(8)}",
+                    title = title.ifBlank { "Clinical Article" },
+                    sourceUrl = sourceUrl.trim(),
+                    bodyText = cleaned
+                )
+            )
+            showToast("Article saved to MedAtlas Reader")
+        }
+    }
+
+    fun toggleArticlePin(article: SavedArticleEntity) {
+        viewModelScope.launch {
+            dao.upsertArticle(article.copy(pinned = !article.pinned))
+        }
+    }
+
+    fun deleteArticle(id: String) {
+        viewModelScope.launch {
+            dao.deleteArticle(id)
+            showToast("Article removed")
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // FOCUS FOREST ENGINE (Timer + Procedural Audio + Room Log)
+    // -------------------------------------------------------------------------
+    fun setFocusDuration(mins: Int) {
+        if (_focus.value.isRunning) return
+        _focus.update { it.copy(durationMins = mins, remainingSec = mins * 60, completionBanner = "") }
+    }
+
+    fun setFocusSpecies(index: Int) {
+        _focus.update { it.copy(speciesIdx = index.coerceIn(0, CurriculumCatalog.FOCUS_SPECIES.lastIndex)) }
+    }
+
+    fun setAmbientSound(mode: AmbientSoundMode) {
+        _focus.update { it.copy(soundMode = mode) }
+        if (_focus.value.isRunning) {
+            focusAudio.setMode(mode)
+        }
+    }
+
+    fun toggleFocusTimer() {
+        if (_focus.value.isRunning) {
+            focusTimerJob?.cancel()
+            focusAudio.stop()
+            _focus.update { it.copy(isRunning = false, remainingSec = it.durationMins * 60, completionBanner = "") }
+            return
+        }
+        val mode = _focus.value.soundMode
+        focusAudio.setMode(mode)
+        _focus.update { it.copy(isRunning = true, completionBanner = "") }
+        focusTimerJob?.cancel()
+        focusTimerJob = viewModelScope.launch {
+            while (_focus.value.remainingSec > 1 && _focus.value.isRunning) {
+                delay(1000L)
+                _focus.update { it.copy(remainingSec = (it.remainingSec - 1).coerceAtLeast(0)) }
+            }
+            if (_focus.value.isRunning) {
+                focusAudio.stop()
+                val snap = _focus.value
+                val sp = CurriculumCatalog.FOCUS_SPECIES[snap.speciesIdx]
+                val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                dao.insertFocusSession(
+                    FocusSessionEntity(
+                        dateKey = todayKey,
+                        speciesId = sp.id,
+                        durationMins = snap.durationMins
+                    )
+                )
+                _focus.update {
+                    it.copy(
+                        isRunning = false,
+                        remainingSec = it.durationMins * 60,
+                        completionBanner = "${sp.name} planted in your Clinical Forest (${snap.durationMins}m)!"
+                    )
+                }
+                showToast("${sp.name} planted! +${snap.durationMins}m focused")
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // BUZZWORDS & LIGHTBOX
+    // -------------------------------------------------------------------------
+    fun openBuzzword(conceptKey: String) {
+        val concept = CurriculumCatalog.CLINICAL_CONCEPTS.firstOrNull { it.key == conceptKey }
+        val label = concept?.label ?: conceptKey.replace("_", " ").replaceFirstChar { it.uppercase() }
+        val qIds = questions.value.filter {
+            it.buzzwordsCsv.split(",").contains(conceptKey) ||
+                it.stem.contains(label, ignoreCase = true) ||
+                it.explanation.contains(label, ignoreCase = true)
+        }.map { it.id }
+        val fcIds = flashcards.value.filter {
+            it.front.contains(label, ignoreCase = true) || it.back.contains(label, ignoreCase = true)
+        }.map { it.id }
+        _buzzSheet.value = BuzzwordSheetState(conceptKey, label, qIds, fcIds)
+    }
+
+    fun closeBuzzword() {
+        _buzzSheet.value = null
+    }
+
+    fun openImageLightbox(url: String) {
+        _lightboxUrl.value = url
+    }
+
+    fun closeImageLightbox() {
+        _lightboxUrl.value = null
+    }
+
+    // -------------------------------------------------------------------------
+    // LIBRARY, DEDUP & AES-256 ENCRYPTED VAULT
+    // -------------------------------------------------------------------------
+    fun updateModuleMetadata(moduleId: String, title: String, institute: String, subjectId: String, vault: String) {
+        viewModelScope.launch {
+            dao.updateModuleMeta(moduleId, title.trim(), institute, subjectId, vault)
+            dao.updateQuestionsMetaForModule(moduleId, institute, subjectId, vault)
+            showToast("Module updated")
+        }
+    }
+
+    fun deleteModule(moduleId: String) {
+        viewModelScope.launch {
+            dao.deleteModule(moduleId)
+            dao.deleteQuestionsByModule(moduleId)
+            dao.deleteFlashcardsByModule(moduleId)
+            showToast("Module removed")
+        }
+    }
+
+    fun deduplicateQuestions() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val all = dao.getAllQuestions()
+            val seen = HashSet<String>()
+            val dupIds = mutableListOf<String>()
+            for (q in all) {
+                val norm = q.stem.lowercase().replace(Regex("\\s+"), " ").take(140)
+                if (!seen.add(norm)) dupIds += q.id
+            }
+            if (dupIds.isNotEmpty()) {
+                dupIds.chunked(400).forEach { dao.deleteQuestionsByIds(it) }
+                showToast("Removed ${dupIds.size} duplicate questions")
+            } else {
+                showToast("Library is already deduplicated")
+            }
+        }
+    }
+
+    fun exportEncryptedVault(targetUri: Uri, passphrase: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _transfer.value = BackgroundTransferState(true, "Encrypting AES-256 Vault…", "Deriving PBKDF2 key", 0.5f)
+            runCatching {
+                val backup = EncryptedVaultBackup(
+                    exportedAt = System.currentTimeMillis(),
+                    modules = dao.getAllModules(),
+                    questions = dao.getAllQuestions(),
+                    progress = dao.getAllProgress(),
+                    flashcards = dao.getAllFlashcards(),
+                    articles = dao.getAllArticles(),
+                    videoNotes = dao.getAllVideoNotes(),
+                    customVideos = dao.getAllCustomVideos(),
+                    focusSessions = dao.getAllFocusSessions()
+                )
+                val payload = if (passphrase.isBlank()) {
+                    ImportersAndCrypto.json.encodeToString(backup)
+                } else {
+                    ImportersAndCrypto.encryptVault(backup, passphrase)
+                }
+                getApplication<Application>().contentResolver.openOutputStream(targetUri)?.use { out ->
+                    out.write(payload.toByteArray(Charsets.UTF_8))
+                }
+                showToast(if (passphrase.isBlank()) "JSON backup exported" else "AES-256 encrypted vault exported")
+            }.onFailure {
+                showToast("Export failed: ${it.message}")
+            }
+            _transfer.value = BackgroundTransferState(false)
+        }
+    }
+
+    fun restoreEncryptedVault(sourceUri: Uri, passphrase: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _transfer.value = BackgroundTransferState(true, "Unlocking Vault Backup…", "Decrypting & restoring", 0.5f)
+            runCatching {
+                val raw = getApplication<Application>().contentResolver.openInputStream(sourceUri)
+                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: throw IllegalStateException("Cannot read backup file")
+                val backup = ImportersAndCrypto.decryptVault(raw, passphrase)
+                backup.modules.forEach { dao.upsertModule(it) }
+                if (backup.questions.isNotEmpty()) dao.upsertQuestions(backup.questions)
+                if (backup.progress.isNotEmpty()) dao.upsertProgressList(backup.progress)
+                if (backup.flashcards.isNotEmpty()) dao.upsertFlashcards(backup.flashcards)
+                if (backup.articles.isNotEmpty()) dao.upsertArticles(backup.articles)
+                if (backup.videoNotes.isNotEmpty()) dao.upsertVideoNotes(backup.videoNotes)
+                if (backup.customVideos.isNotEmpty()) dao.upsertCustomVideos(backup.customVideos)
+                if (backup.focusSessions.isNotEmpty()) dao.insertFocusSessions(backup.focusSessions)
+                showToast("Restored ${backup.questions.size} MCQs & ${backup.flashcards.size} cards")
+            }.onFailure {
+                showToast("Restore failed: check PIN or file format")
+            }
+            _transfer.value = BackgroundTransferState(false)
+        }
+    }
+
+    fun optimizeMemoryCache() {
+        mediaManager.clearBitmapCache()
+        refreshStorageStats()
+        showToast("PDF bitmap cache cleared & memory optimized")
+    }
+
+    fun resetProgressOnly() {
+        viewModelScope.launch {
+            dao.clearAllProgress()
+            dao.resetDeckProgress("all")
+            showToast("All study progress reset")
+        }
+    }
+
+    fun wipeAllImportedData() {
+        viewModelScope.launch {
+            dao.clearModules()
+            dao.clearQuestions()
+            dao.clearAllProgress()
+            dao.clearFlashcards()
+            seedStarterFlashcardsIfEmpty()
+            showToast("All imported modules and decks wiped")
+        }
+    }
+
+    fun registerLocalPdf(pdfId: String, title: String) {
+        viewModelScope.launch {
+            dao.upsertLocalPdf(LocalPdfEntity(id = pdfId, title = title))
+            refreshStorageStats()
+        }
+    }
+
+    fun recordTransferLog(entry: String) {
+        _downloadHistory.update { (listOf(entry) + it).take(30) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        focusAudio.stop()
+        examTimerJob?.cancel()
+        focusTimerJob?.cancel()
+    }
+}

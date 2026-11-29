@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..900&family=Newsreader:wght@100..900&family=Roboto+Flex:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"surface":"#12121d","on-secondary":"#003919","on-tertiary-fixed-variant":"#574500","tertiary":"#ffd651","on-surface":"#e4e1f0","surface-container-lowest":"#0d0d17","inverse-primary":"#006b5f","surface-container-low":"#1b1b25","tertiary-fixed-dim":"#ecc22c","tertiary-container":"#e3ba23","on-secondary-fixed":"#00210c","error-container":"#93000a","inverse-surface":"#e4e1f0","surface-container":"#1f1f29","error":"#ffb4ab","on-background":"#e4e1f0","background":"#12121d","on-tertiary-container":"#5e4b00","primary-fixed":"#62fae3","surface-tint":"#3cddc7","tertiary-fixed":"#ffe085","primary-container":"#2dd4bf","on-surface-variant":"#bacac5","on-primary-container":"#00574d","surface-container-high":"#292934","surface-bright":"#393844","on-primary-fixed":"#00201c","on-tertiary-fixed":"#231b00","on-error-container":"#ffdad6","secondary-fixed-dim":"#4ae183","on-tertiary":"#3c2f00","primary":"#57f1db","on-primary":"#003731","secondary-container":"#06bb63","on-secondary-fixed-variant":"#005228","on-error":"#690005","inverse-on-surface":"#302f3b","surface-container-highest":"#34343f","outline":"#859490","on-secondary-container":"#00431f","surface-dim":"#12121d","secondary":"#4ae183","primary-fixed-dim":"#3cddc7","outline-variant":"#3c4a46","secondary-fixed":"#6bfe9c","on-primary-fixed-variant":"#005047","surface-variant":"#34343f"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter":"1rem","margin-tablet":"1.5rem","space-md":"1rem","space-xs":"0.25rem","space-lg":"1.5rem","space-sm":"0.5rem","gutter-tablet":"1.5rem","margin-desktop":"2.5rem","gutter-desktop":"2rem","margin":"1rem","space-xl":"2.5rem"},"fontFamily":{"headline-lg":["Newsreader"],"headline-sm":["Newsreader"],"label-sm":["JetBrains Mono"],"headline-xl":["Newsreader"],"body-md":["Roboto Flex"],"body-lg":["Roboto Flex"],"headline-lg-mobile":["Newsreader"],"label-md":["JetBrains Mono"],"body-sm":["Roboto Flex"],"headline-xl-mobile":["Newsreader"],"headline-md":["Newsreader"],"label-xs":["JetBrains Mono"]},"fontSize":{"headline-lg":["2.25rem",{"lineHeight":"2.75rem","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-sm":["1.25rem",{"lineHeight":"1.75rem","fontWeight":"500"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.12em","fontWeight":"600"}],"headline-xl":["3rem",{"lineHeight":"3.5rem","letterSpacing":"-0.015em","fontWeight":"400"}],"body-md":["1rem",{"lineHeight":"1.5rem","fontWeight":"400"}],"body-lg":["1.125rem",{"lineHeight":"1.75rem","fontWeight":"400"}],"headline-lg-mobile":["1.625rem",{"lineHeight":"2rem","letterSpacing":"-0.005em","fontWeight":"400"}],"label-md":["0.8125rem",{"lineHeight":"1rem","letterSpacing":"0.08em","fontWeight":"500"}],"body-sm":["0.875rem",{"lineHeight":"1.25rem","fontWeight":"400"}],"headline-xl-mobile":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-md":["1.5rem",{"lineHeight":"2rem","fontWeight":"500"}],"label-xs":["0.5625rem",{"lineHeight":"0.75rem","letterSpacing":"0.15em","fontWeight":"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="h-14 w-full px-space-md flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[22px]">neurology</span><span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-on-surface">MedAtlas</span><span class="px-space-xs py-0.5 rounded bg-surface-container-high text-primary font-label-xs text-label-xs uppercase tracking-wider">OS</span></div><div class="h-4 w-px bg-outline-variant/40"></div><div class="hidden sm:flex items-center gap-space-xs px-space-sm py-1 rounded bg-surface-container-low text-secondary font-label-xs text-label-xs"><span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span><span>100% Offline · Room SQLite</span></div></div><div class="flex-1 max-w-md"><div class="relative flex items-center w-full"><span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">search</span><input class="w-full h-8 pl-9 pr-8 bg-surface-container-low rounded text-on-surface placeholder:text-outline font-label-sm text-label-sm focus:outline-none focus:bg-surface-container" placeholder="⌘K Search clinical topics, drugs, atlases..." type="text"/><kbd class="absolute right-2 px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-xs text-label-xs">⌘K</kbd></div></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded bg-surface-container-low text-tertiary font-label-xs text-label-xs"><span class="text-[14px]">🌱</span><span class="font-label-sm text-label-sm font-medium">25:00</span></div><button class="flex items-center gap-space-xs h-8 px-space-sm rounded bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors font-label-xs text-label-xs"><span class="material-symbols-outlined text-[16px]">terminal</span><span class="hidden md:inline">CMD</span></button><div class="h-4 w-px bg-outline-variant/40"></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><aside class="fixed left-0 top-14 bottom-8 w-16 bg-surface-container-lowest/90 backdrop-blur-xl z-40 flex flex-col items-center py-space-sm justify-between"><nav class="flex flex-col items-center gap-space-sm w-full px-2" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg shadow-sm"><a class="w-12 h-12 flex flex-col items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors group" data-path="anatomical-atlas" href="#" title="Atlas"><span class="material-symbols-outlined text-[20px]">view_in_ar</span><span class="font-label-xs text-label-xs mt-0.5">Atlas</span></a><a class="w-12 h-12 flex flex-col items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors group" data-path="study-hub" href="#" title="Study"><span class="material-symbols-outlined text-[20px]">auto_stories</span><span class="font-label-xs text-label-xs mt-0.5">Study</span></a><a class="w-12 h-12 flex flex-col items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors group" data-path="spaced-cards" href="#" title="Cards"><span class="material-symbols-outlined text-[20px]">style</span><span class="font-label-xs text-label-xs mt-0.5">Cards</span></a><a class="w-12 h-12 flex flex-col items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors group" data-path="media-library" href="#" title="Media"><span class="material-symbols-outlined text-[20px]">perm_media</span><span class="font-label-xs text-label-xs mt-0.5">Media</span></a><a aria-current="page" class="w-12 h-12 flex flex-col items-center justify-center transition-colors group bg-primary-container text-on-primary-container font-bold rounded-lg shadow-sm" data-path="clinical-tools" href="#" title="Tools"><span class="material-symbols-outlined text-[20px]">handyman</span><span class="font-label-xs text-label-xs mt-0.5">Tools</span></a></nav><div class="flex flex-col items-center gap-space-xs"><button class="w-10 h-10 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Settings"><span class="material-symbols-outlined text-[20px]">settings</span></button></div></aside><div class="pl-16"><main class="relative pt-14 pb-8 min-h-screen bg-surface w-full"><div class="flex flex-col w-full text-on-surface select-none">
+<!-- Top Secondary Workspace Command Bar -->
+<div class="w-full bg-surface-container-lowest/95 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md z-30">
+<!-- Left Title & Kinetic Telemetry -->
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shadow-inner">
+<span class="material-symbols-outlined text-[20px]">hub</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h1 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Syndrome Connector Spider Graph</h1>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-primary font-label-xs text-label-xs uppercase">Part D7</span>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-label-xs text-label-xs text-on-surface-variant tracking-wider uppercase">Kinetic Differential Mapping Engine</span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-label-xs text-label-xs text-secondary flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+            PHYSICS: STABLE (60 FPS)
+          </span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant"><span class="text-on-surface font-bold">16</span> ACTIVE HUBS</span>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant"><span class="text-on-surface font-bold">42</span> EDGES</span>
+</div>
+</div>
+</div>
+<!-- Center Filters & Search -->
+<div class="flex items-center gap-2 flex-1 max-w-2xl justify-center">
+<!-- Hub Selector -->
+<div class="relative min-w-[210px]">
+<div class="h-8 bg-surface-container-low rounded-lg px-2.5 flex items-center justify-between text-on-surface font-label-sm text-label-sm cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-1.5 truncate">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="truncate font-medium text-tertiary">Hyperkalemia / Peaked T-Waves</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-outline ml-1">expand_more</span>
+</div>
+</div>
+<!-- Institute Source Filter -->
+<div class="relative hidden xl:block min-w-[170px]">
+<div class="h-8 bg-surface-container-low rounded-lg px-2.5 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm cursor-pointer hover:bg-surface-container transition-colors">
+<span class="truncate">Marrow · DAMS · PYQ</span>
+<span class="material-symbols-outlined text-[16px] text-outline ml-1">tune</span>
+</div>
+</div>
+<!-- Node Search -->
+<div class="relative flex-1 min-w-[140px] max-w-[220px]">
+<span class="material-symbols-outlined absolute left-2.5 top-2 text-outline text-[16px]">filter_list</span>
+<input class="w-full h-8 pl-8 pr-2.5 bg-surface-container-low rounded-lg text-on-surface placeholder:text-outline font-label-sm text-label-sm focus:outline-none focus:bg-surface-container transition-colors" id="nodeSearchInput" placeholder="Filter nodes..." type="text"/>
+</div>
+</div>
+<!-- Right Controls / Trigger Buttons -->
+<div class="flex items-center gap-2">
+<button class="h-8 px-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-primary font-label-xs text-label-xs flex items-center gap-1.5 transition-colors" id="toggleRing2Btn">
+<span class="material-symbols-outlined text-[15px]">scatter_plot</span>
+<span>Expand Ring 2 (+6)</span>
+</button>
+<button class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors" id="recenterBtn" title="Reset Simulation Physics">
+<span class="material-symbols-outlined text-[16px]">restart_alt</span>
+</button>
+<button class="h-8 px-3 rounded-lg bg-primary text-on-primary font-label-xs text-label-xs font-bold tracking-wider flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+<span>LAUNCH BLOCK (8 Qs)</span>
+</button>
+</div>
+</div>
+<!-- Workspace Canvas + Inspector Panel Area -->
+<div class="relative w-full flex-1 flex flex-col lg:flex-row overflow-hidden min-h-[calc(100vh-148px)] bg-surface-container-lowest">
+<!-- Left & Central Force Graph Canvas Area -->
+<div class="relative flex-1 h-[680px] lg:h-auto min-h-[580px] w-full bg-surface-container-lowest overflow-hidden flex flex-col justify-between">
+<!-- Coordinate Grid and Ambient Glow Background Layers -->
+<div class="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(#3c4a46_1px,transparent_1px)] [background-size:24px_24px]"></div>
+<div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none"></div>
+<div class="absolute bottom-10 left-1/3 w-80 h-80 rounded-full bg-tertiary/5 blur-3xl pointer-events-none"></div>
+<!-- Interactive SVG Force Layout Map -->
+<svg class="w-full h-full absolute inset-0 cursor-grab active:cursor-grabbing select-none" id="spiderGraphSvg" preserveaspectratio="xMidYMid meet" viewbox="0 0 1000 680">
+<defs>
+<!-- Gradients for Nodes & Pulses -->
+<radialgradient cx="50%" cy="50%" id="grad-primary-hub" r="50%">
+<stop offset="0%" stop-color="#ffd651" stop-opacity="1"></stop>
+<stop offset="65%" stop-color="#e3ba23" stop-opacity="0.85"></stop>
+<stop offset="100%" stop-color="#5e4b00" stop-opacity="0.3"></stop>
+</radialgradient>
+<radialgradient cx="50%" cy="50%" id="grad-pulse" r="50%">
+<stop offset="0%" stop-color="#ffd651" stop-opacity="0.4"></stop>
+<stop offset="100%" stop-color="#ffd651" stop-opacity="0"></stop>
+</radialgradient>
+<filter height="200%" id="glow-gold" width="200%" x="-50%" y="-50%">
+<fegaussianblur in="SourceGraphic" result="blur" stddeviation="6"></fegaussianblur>
+<femerge>
+<femergenode in="blur"></femergenode>
+<femergenode in="SourceGraphic"></femergenode>
+</femerge>
+</filter>
+<filter height="160%" id="glow-teal" width="160%" x="-30%" y="-30%">
+<fegaussianblur in="SourceGraphic" result="blur" stddeviation="4"></fegaussianblur>
+<femerge>
+<femergenode in="blur"></femergenode>
+<femergenode in="SourceGraphic"></femergenode>
+</femerge>
+</filter>
+</defs>
+<!-- Edges Ring 2 (Faint Background Lines) -->
+<g class="opacity-30 transition-opacity duration-300" id="edges-ring2">
+<line stroke="#bacac5" stroke-dasharray="3,3" stroke-width="1.2" x1="280" x2="160" y1="210" y2="150"></line>
+<line stroke="#bacac5" stroke-dasharray="3,3" stroke-width="1.2" x1="280" x2="130" y1="210" y2="280"></line>
+<line stroke="#bacac5" stroke-dasharray="3,3" stroke-width="1.2" x1="720" x2="840" y1="180" y2="110"></line>
+<line stroke="#bacac5" stroke-dasharray="3,3" stroke-width="1.2" x1="720" x2="870" y1="180" y2="240"></line>
+<line stroke="#bacac5" stroke-dasharray="3,3" stroke-width="1.2" x1="330" x2="210" y1="520" y2="590"></line>
+<line stroke="#bacac5" stroke-dasharray="3,3" stroke-width="1.2" x1="680" x2="830" y1="500" y2="560"></line>
+</g>
+<!-- Edges Primary Ring (With Kinetic Weighted Appearance) -->
+<g id="edges-ring1">
+<!-- Addison to Hub -->
+<line class="opacity-70" stroke="#a78bfa" stroke-width="2.5" x1="280" x2="490" y1="210" y2="340"></line>
+<!-- Spironolactone to Hub -->
+<line class="opacity-70" stroke="#4ae183" stroke-width="2.2" x1="490" x2="380" y1="340" y2="170"></line>
+<!-- Tumor Lysis to Hub -->
+<line class="opacity-75" stroke="#ffb4ab" stroke-width="3" x1="490" x2="720" y1="340" y2="180"></line>
+<!-- Type IV RTA to Hub -->
+<line class="opacity-70" stroke="#57f1db" stroke-width="2.0" x1="490" x2="740" y1="340" y2="360"></line>
+<!-- Succinylcholine to Hub -->
+<line class="opacity-60" stroke="#4ae183" stroke-width="1.8" x1="490" x2="330" y1="340" y2="520"></line>
+<!-- Sine-Wave Arrest to Hub -->
+<line class="opacity-80" stroke="#ffb4ab" stroke-width="3.2" x1="490" x2="520" y1="340" y2="540"></line>
+<!-- Calcium Gluconate to Hub -->
+<line class="opacity-70" stroke="#3cddc7" stroke-width="2.6" x1="490" x2="680" y1="340" y2="500"></line>
+<!-- Addison to Type IV RTA Cross-link -->
+<path class="opacity-40" d="M 280 210 Q 510 260 740 360" fill="none" stroke="#859490" stroke-dasharray="4,4" stroke-width="1"></path>
+</g>
+<!-- Micro Edge Telemetry Labels -->
+<g class="font-label-xs text-[10px] fill-on-surface-variant select-none pointer-events-none" id="edge-labels">
+<rect class="opacity-80" fill="#1b1b25" height="15" rx="3" width="84" x="360" y="270"></rect>
+<text fill="#c4b5fd" x="365" y="281">Primary Defect</text>
+<rect class="opacity-80" fill="#1b1b25" height="15" rx="3" width="80" x="585" y="235"></rect>
+<text fill="#fca5a5" x="590" y="246">Cellular Shift</text>
+<rect class="opacity-80" fill="#1b1b25" height="15" rx="3" width="86" x="420" y="445"></rect>
+<text fill="#fca5a5" x="425" y="456">Sine-Wave Risk</text>
+<rect class="opacity-80" fill="#1b1b25" height="15" rx="3" width="88" x="580" y="425"></rect>
+<text fill="#5eead4" x="585" y="436">Membrane Stabl.</text>
+</g>
+<!-- Ring 2 Branch Nodes (Faint, Dispersed) -->
+<g class="opacity-75 transition-opacity duration-300" id="nodes-ring2">
+<!-- Hyponatremia / Salt Wasting -->
+<g class="cursor-pointer hover:opacity-100 transition-opacity" data-title="Hyponatremia & Salt Wasting" data-type="Secondary Metabolic Sign">
+<circle cx="160" cy="150" fill="#1b1b25" r="16"></circle>
+<circle cx="160" cy="150" fill="#859490" r="6"></circle>
+<text class="font-label-xs text-[10px] fill-on-surface-variant font-medium" text-anchor="middle" x="160" y="180">Na+ Wasting</text>
+</g>
+<!-- ACTH Hyperpigmentation -->
+<g class="cursor-pointer hover:opacity-100 transition-opacity" data-title="Elevated ACTH / Palmar Hyperpigmentation" data-type="Endocrine Sign">
+<circle cx="130" cy="280" fill="#1b1b25" r="18"></circle>
+<circle cx="130" cy="280" fill="#a78bfa" r="7"></circle>
+<text class="font-label-xs text-[10px] fill-on-surface-variant font-medium" text-anchor="middle" x="130" y="312">ACTH / MSH</text>
+</g>
+<!-- Burkitt Lymphoma Chemo -->
+<g class="cursor-pointer hover:opacity-100 transition-opacity" data-title="Burkitt Lymphoma Chemotherapy Regimen" data-type="Oncologic Trigger">
+<circle cx="840" cy="110" fill="#1b1b25" r="18"></circle>
+<circle cx="840" cy="110" fill="#f87171" r="7"></circle>
+<text class="font-label-xs text-[10px] fill-on-surface-variant font-medium" text-anchor="middle" x="840" y="142">Burkitt Chemo</text>
+</g>
+<!-- Rasburicase / Allopurinol -->
+<g class="cursor-pointer hover:opacity-100 transition-opacity" data-title="Rasburicase / Recombinant Urate Oxidase" data-type="Prophylaxis Rx">
+<circle cx="870" cy="240" fill="#1b1b25" r="17"></circle>
+<circle cx="870" cy="240" fill="#3cddc7" r="6"></circle>
+<text class="font-label-xs text-[10px] fill-on-surface-variant font-medium" text-anchor="middle" x="870" y="272">Rasburicase</text>
+</g>
+<!-- Pruritus / Chvostek Sign -->
+<g class="cursor-pointer hover:opacity-100 transition-opacity" data-title="Hypocalcemia & Chvostek Sign" data-type="Electrolyte Sign">
+<circle cx="210" cy="590" fill="#1b1b25" r="16"></circle>
+<circle cx="210" cy="590" fill="#38bdf8" r="6"></circle>
+<text class="font-label-xs text-[10px] fill-on-surface-variant font-medium" text-anchor="middle" x="210" y="620">Chvostek / Ca2+</text>
+</g>
+<!-- Dialysis Refractory -->
+<g class="cursor-pointer hover:opacity-100 transition-opacity" data-title="Emergent Hemodialysis Indication (AEIOU)" data-type="Intervention">
+<circle cx="830" cy="560" fill="#1b1b25" r="19"></circle>
+<circle cx="830" cy="560" fill="#ecc22c" r="7"></circle>
+<text class="font-label-xs text-[10px] fill-on-surface-variant font-medium" text-anchor="middle" x="830" y="594">AEIOU Dialysis</text>
+</g>
+</g>
+<!-- Primary Ring 1 Nodes (Active, Vibrant Clinical Anchors) -->
+<g id="nodes-ring1">
+<!-- Node 1: Spironolactone (Green / Pharmacology Trigger) -->
+<g class="node-interactive group cursor-pointer" data-id="spiro" data-mcq="14" data-pearl="Competes at cortical collecting tubule mineralocorticoid receptors. Co-administration with ACE inhibitors escalates hyperkalemia risk 4-fold." data-title="Spironolactone / Eplerenone (Aldosterone Antagonist)" data-type="Pharmacology · K-Sparing Diuretic">
+<circle class="transition-transform group-hover:scale-110" cx="380" cy="170" fill="#1b1b25" r="28"></circle>
+<circle cx="380" cy="170" fill="#06bb63" fill-opacity="0.25" r="22"></circle>
+<circle cx="380" cy="170" fill="#4ae183" r="14"></circle>
+<text class="font-label-xs text-[10px] fill-on-secondary font-bold pointer-events-none" text-anchor="middle" x="380" y="174">Rx</text>
+<text class="font-label-xs text-[11px] fill-on-surface font-semibold pointer-events-none" text-anchor="middle" x="380" y="212">Spironolactone</text>
+<text class="font-label-xs text-[9px] fill-secondary font-medium pointer-events-none" text-anchor="middle" x="380" y="226">14 MCQs · K-Sparing</text>
+</g>
+<!-- Node 2: Addison Disease (Purple / Endocrine Insufficiency) -->
+<g class="node-interactive group cursor-pointer" data-id="addison" data-mcq="18" data-pearl="Autoimmune adrenalitis (21-hydroxylase Ab) causes salt-wasting, hyperkalemia, elevated ACTH, and buccal mucosal melanin pigmentation." data-title="Addison Disease (Primary Adrenal Insufficiency)" data-type="Endocrine Failure · Cortisol & Aldosterone Deficiency">
+<circle class="transition-transform group-hover:scale-110" cx="280" cy="210" fill="#1b1b25" r="32"></circle>
+<circle cx="280" cy="210" fill="#8e44ad" fill-opacity="0.3" r="26"></circle>
+<circle cx="280" cy="210" fill="#a78bfa" r="16"></circle>
+<text class="font-label-xs text-[10px] fill-surface-container-lowest font-bold pointer-events-none" text-anchor="middle" x="280" y="214">END</text>
+<text class="font-headline-sm text-[12px] fill-on-surface font-semibold pointer-events-none" text-anchor="middle" x="280" y="256">Addison Disease</text>
+<text class="font-label-xs text-[9px] fill-[#c4b5fd] font-medium pointer-events-none" text-anchor="middle" x="280" y="270">18 MCQs · 5 Flashcards</text>
+</g>
+<!-- Node 3: Tumor Lysis Syndrome (Rose / Oncologic Emergency) -->
+<g class="node-interactive group cursor-pointer" data-id="tls" data-mcq="22" data-pearl="Massive lysis releases potassium, phosphate, and purines. Hallmark triad: Hyperkalemia, Hyperuricemia, Hyperphosphatemia with Hypocalcemia." data-title="Tumor Lysis Syndrome (Uric Acid + K+ + PO4 Spike)" data-type="Oncologic Emergency · Cytolytic Release">
+<circle class="transition-transform group-hover:scale-110" cx="720" cy="180" fill="#1b1b25" r="32"></circle>
+<circle cx="720" cy="180" fill="#e74c3c" fill-opacity="0.25" r="26"></circle>
+<circle cx="720" cy="180" fill="#ffb4ab" r="16"></circle>
+<text class="font-label-xs text-[10px] fill-on-error-container font-bold pointer-events-none" text-anchor="middle" x="720" y="184">ONC</text>
+<text class="font-headline-sm text-[12px] fill-on-surface font-semibold pointer-events-none" text-anchor="middle" x="720" y="226">Tumor Lysis (TLS)</text>
+<text class="font-label-xs text-[9px] fill-error font-medium pointer-events-none" text-anchor="middle" x="720" y="240">22 MCQs · High Yield</text>
+</g>
+<!-- Node 4: Type IV RTA (Cyan / Nephrology) -->
+<g class="node-interactive group cursor-pointer" data-id="rta4" data-mcq="11" data-pearl="Commonly encountered in diabetic nephropathy. Normal anion gap metabolic acidosis with persistent hyperkalemia and impaired urine ammonium excretion." data-title="Type IV Renal Tubular Acidosis (Hyporeninemic Hypoaldosteronism)" data-type="Nephrology · Collecting Duct Defect">
+<circle class="transition-transform group-hover:scale-110" cx="740" cy="360" fill="#1b1b25" r="28"></circle>
+<circle cx="740" cy="360" fill="#006b5f" fill-opacity="0.35" r="22"></circle>
+<circle cx="740" cy="360" fill="#57f1db" r="14"></circle>
+<text class="font-label-xs text-[10px] fill-on-primary font-bold pointer-events-none" text-anchor="middle" x="740" y="364">REN</text>
+<text class="font-label-xs text-[11px] fill-on-surface font-semibold pointer-events-none" text-anchor="middle" x="740" y="402">Type IV RTA</text>
+<text class="font-label-xs text-[9px] fill-primary font-medium pointer-events-none" text-anchor="middle" x="740" y="416">11 MCQs · NAGMA</text>
+</g>
+<!-- Node 5: Succinylcholine Induced (Green / Anesthesia) -->
+<g class="node-interactive group cursor-pointer" data-id="sux" data-mcq="6" data-pearl="Transiently raises serum potassium by 0.5–1.0 mEq/L; lethal hyperkalemic arrest occurs in denervation injuries, burn victims, and crush trauma." data-title="Succinylcholine Induced Membrane Depolarization" data-type="Anesthesia Pharmacology · Depolarizing Blocker">
+<circle class="transition-transform group-hover:scale-110" cx="330" cy="520" fill="#1b1b25" r="26"></circle>
+<circle cx="330" cy="520" fill="#06bb63" fill-opacity="0.25" r="20"></circle>
+<circle cx="330" cy="520" fill="#4ae183" r="13"></circle>
+<text class="font-label-xs text-[9px] fill-on-secondary font-bold pointer-events-none" text-anchor="middle" x="330" y="524">ANE</text>
+<text class="font-label-xs text-[11px] fill-on-surface font-semibold pointer-events-none" text-anchor="middle" x="330" y="560">Succinylcholine</text>
+<text class="font-label-xs text-[9px] fill-secondary font-medium pointer-events-none" text-anchor="middle" x="330" y="574">6 MCQs · Burn Hazard</text>
+</g>
+<!-- Node 6: Sine-Wave Arrest (Rose / Fatal Arrhythmia) -->
+<g class="node-interactive group cursor-pointer" data-id="sinewave" data-mcq="19" data-pearl="Extreme hyperkalemia (>8.0 mEq/L) dissolves P-waves and merges prolonged QRS with T-wave into an undulating sinusoidal waveform." data-title="Ventricular Fibrillation & Sine-Wave Cardiac Arrest" data-type="Terminal Arrhythmia · Electrophysiologic Collapse">
+<circle class="transition-transform group-hover:scale-110" cx="520" cy="540" fill="#1b1b25" r="30"></circle>
+<circle cx="520" cy="540" fill="#93000a" fill-opacity="0.4" r="24"></circle>
+<circle cx="520" cy="540" fill="#ffb4ab" r="15"></circle>
+<text class="font-label-xs text-[10px] fill-on-error-container font-bold pointer-events-none" text-anchor="middle" x="520" y="544">CRIT</text>
+<text class="font-headline-sm text-[12px] fill-on-surface font-semibold pointer-events-none" text-anchor="middle" x="520" y="584">Sine-Wave Arrest</text>
+<text class="font-label-xs text-[9px] fill-error font-medium pointer-events-none" text-anchor="middle" x="520" y="598">19 MCQs · Fatal Sign</text>
+</g>
+<!-- Node 7: Calcium Gluconate (Mint / Immediate Antidote) -->
+<g class="node-interactive group cursor-pointer" data-id="calcium" data-mcq="16" data-pearl="Re-establishes normal threshold potential gradient; acts within 1-3 minutes but does NOT lower serum K+. Required immediately upon ECG widening." data-title="Calcium Gluconate 10% IV (Membrane Stabilization)" data-type="Critical Care Therapeutics · Cardioprotection">
+<circle class="transition-transform group-hover:scale-110" cx="680" cy="500" fill="#1b1b25" r="28"></circle>
+<circle cx="680" cy="500" fill="#00574d" fill-opacity="0.35" r="22"></circle>
+<circle cx="680" cy="500" fill="#3cddc7" r="14"></circle>
+<text class="font-label-xs text-[10px] fill-on-primary font-bold pointer-events-none" text-anchor="middle" x="680" y="504">STAB</text>
+<text class="font-label-xs text-[11px] fill-on-surface font-semibold pointer-events-none" text-anchor="middle" x="680" y="542">Calcium Gluconate</text>
+<text class="font-label-xs text-[9px] fill-primary font-medium pointer-events-none" text-anchor="middle" x="680" y="556">16 MCQs · First-Line</text>
+</g>
+</g>
+<!-- Central Epicenter Node: Primary Hub (Hyperkalemia / Tall Peaked T) -->
+<g class="node-interactive group cursor-pointer" data-id="central" data-mcq="42" data-pearl="Serum K+ > 5.5 mEq/L enhances repolarizing potassium current (IKr). Tall, symmetrical, narrow-base peaked T-waves are the earliest manifestation." data-title="Hyperkalemia / Tall Peaked T-Waves" data-type="Cardiotoxicity · Cardinal ECG Abnormality" id="central-hub-node">
+<!-- Pulsing Aura rings -->
+<circle class="animate-pulse" cx="490" cy="340" fill="url(#grad-pulse)" r="85"></circle>
+<circle cx="490" cy="340" fill="#1b1b25" filter="url(#glow-gold)" r="58"></circle>
+<circle cx="490" cy="340" fill="url(#grad-primary-hub)" r="46"></circle>
+<circle cx="490" cy="340" fill="#ffd651" r="20"></circle>
+<!-- Inner Symbol -->
+<text class="material-symbols-outlined text-[20px] fill-on-tertiary select-none pointer-events-none" text-anchor="middle" x="490" y="347">ecg_heart</text>
+<!-- Primary Labels -->
+<text class="font-headline-sm text-headline-sm fill-on-surface font-semibold tracking-tight pointer-events-none" text-anchor="middle" x="490" y="412">Hyperkalemia & Peaked T</text>
+<text class="font-label-xs text-label-xs fill-tertiary font-bold tracking-widest uppercase pointer-events-none" text-anchor="middle" x="490" y="428">CENTRAL HUB · 98% HY WEIGHT</text>
+</g>
+</svg>
+<!-- Floating Canvas Zoom & Orientation HUD (Bottom Left) -->
+<div class="absolute bottom-16 left-4 z-20 flex items-center gap-1.5 p-1.5 rounded-xl bg-surface-container/90 backdrop-blur-md shadow-lg">
+<button class="w-7 h-7 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface flex items-center justify-center transition-colors" id="zoomInBtn">
+<span class="material-symbols-outlined text-[16px]">add</span>
+</button>
+<button class="w-7 h-7 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface flex items-center justify-center transition-colors" id="zoomOutBtn">
+<span class="material-symbols-outlined text-[16px]">remove</span>
+</button>
+<button class="px-2 h-7 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-xs text-label-xs flex items-center justify-center transition-colors" id="zoomResetBtn">
+          100%
+        </button>
+<div class="h-4 w-px bg-outline-variant/40 mx-0.5"></div>
+<button class="w-7 h-7 rounded-lg bg-surface-container-high hover:bg-surface-bright text-primary flex items-center justify-center transition-colors" title="Fit to viewport">
+<span class="material-symbols-outlined text-[16px]">fit_screen</span>
+</button>
+<button class="w-7 h-7 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface-variant flex items-center justify-center transition-colors" title="3D Spatial Orbit Mode">
+<span class="material-symbols-outlined text-[16px]">orbit</span>
+</button>
+</div>
+<!-- Live Simulation Physics Legend Pill (Top Left Floating) -->
+<div class="absolute top-4 left-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-container/85 backdrop-blur-md shadow-sm">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">BARNES-HUT SIMULATION · θ = 0.5 · VERLET DT: 16ms</span>
+</div>
+<!-- Bottom Physics & Force Parameter Toolbar -->
+<div class="w-full bg-surface-container-low/95 backdrop-blur-xl px-4 py-2 flex flex-wrap items-center justify-between gap-y-2 gap-x-4 shadow-inner z-20">
+<!-- Physics Sliders -->
+<div class="flex items-center flex-wrap gap-4 text-on-surface-variant font-label-xs text-label-xs">
+<!-- Repulsion -->
+<div class="flex items-center gap-2">
+<span class="uppercase">Repulsion:</span>
+<input class="w-20 h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" max="3000" min="800" type="range" value="1850"/>
+<span class="text-on-surface font-mono font-medium">1850</span>
+</div>
+<!-- Link Distance -->
+<div class="flex items-center gap-2">
+<span class="uppercase">Link Dist:</span>
+<input class="w-20 h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" max="220" min="60" type="range" value="120"/>
+<span class="text-on-surface font-mono font-medium">120px</span>
+</div>
+<!-- Gravitation -->
+<div class="flex items-center gap-2 hidden sm:flex">
+<span class="uppercase">Gravity:</span>
+<input class="w-16 h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" max="1.0" min="0.1" step="0.05" type="range" value="0.35"/>
+<span class="text-on-surface font-mono font-medium">0.35</span>
+</div>
+<!-- Damping -->
+<div class="flex items-center gap-2 hidden md:flex">
+<span class="uppercase">Damping:</span>
+<input class="w-16 h-1 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" max="0.99" min="0.5" step="0.01" type="range" value="0.85"/>
+<span class="text-on-surface font-mono font-medium">0.85</span>
+</div>
+</div>
+<!-- Layout Dynamic Toggles -->
+<div class="flex items-center gap-3 font-label-xs text-label-xs">
+<label class="flex items-center gap-1.5 cursor-pointer text-on-surface">
+<input checked="" class="w-3.5 h-3.5 rounded bg-surface-container accent-primary" type="checkbox"/>
+<span>Edge Weights</span>
+</label>
+<label class="flex items-center gap-1.5 cursor-pointer text-on-surface">
+<input checked="" class="w-3.5 h-3.5 rounded bg-surface-container accent-primary" type="checkbox"/>
+<span>Labels: Always</span>
+</label>
+<div class="px-2 py-0.5 rounded bg-surface-container text-secondary font-label-xs font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">shield</span>
+<span>Collision Guard</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right-side Concept Inspector & Practice Launcher Panel (~370px) -->
+<div class="w-full lg:w-[380px] bg-surface-container-low/95 backdrop-blur-2xl flex flex-col justify-between shadow-2xl z-30" id="inspectorPanel">
+<!-- Panel Content Scroll Area -->
+<div class="p-5 overflow-y-auto space-y-4">
+<!-- Concept Status Header -->
+<div>
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-primary font-bold uppercase tracking-wider flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+              INSPECTED CONCEPT NODE · CENTRAL HUB
+            </span>
+<span class="px-2 py-0.5 rounded bg-tertiary/20 text-tertiary font-label-xs text-label-xs font-bold">
+              TOP 1% HY
+            </span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold mt-1.5 leading-snug" id="inspectorTitle">
+            Hyperkalemia & Peaked T-Waves
+          </h2>
+<div class="flex items-center gap-2 mt-2 flex-wrap">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs" id="inspectorTypeBadge">
+              ECG / Electrolyte Pathology
+            </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-tertiary">stars</span>
+              INI-CET / NEET-PG Score: 99th %ile
+            </span>
+</div>
+</div>
+<!-- Electro-Physiologic Clinical Mechanism Box -->
+<div class="p-3.5 rounded-xl bg-surface-container space-y-1.5 shadow-sm">
+<div class="flex items-center gap-1.5 text-primary font-label-xs text-label-xs font-bold tracking-wider uppercase">
+<span class="material-symbols-outlined text-[15px]">electric_bolt</span>
+<span>Pathophysiologic Axis</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed" id="inspectorMechanism">
+            Serum K<sup>+</sup> > 5.5 mEq/L leads to partial depolarization of resting membrane potential, accelerated Phase 3 repolarization via IKr channel enhancement, and subsequent widening of QRS progressing to ventricular sine-wave arrest.
+          </p>
+</div>
+<!-- High-Yield Board Pearl Box (Gold/Amber Accent) -->
+<div class="p-3.5 rounded-xl bg-tertiary/10 space-y-2 shadow-sm">
+<div class="flex items-center gap-1.5 text-tertiary font-label-xs text-label-xs font-bold uppercase tracking-wider">
+<span class="material-symbols-outlined text-[16px] text-tertiary" style="font-variation-settings: 'FILL' 1;">grade</span>
+<span>High-Yield Board Pearl</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface font-medium leading-relaxed" id="inspectorPearl">
+<strong class="text-tertiary">Calcium Gluconate</strong> antagonizes cardiac membrane excitability <em class="underline decoration-tertiary/50">WITHOUT</em> altering serum potassium levels. Regular Insulin + Dextrose (10U + 50mL D50W) shifts potassium intracellularly within 15 minutes.
+          </p>
+</div>
+<!-- Connected Differential Breakdown List -->
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Top Kinetic Differentials</span>
+<span class="font-label-xs text-label-xs text-secondary font-medium">Correlated Clustered</span>
+</div>
+<div class="space-y-2">
+<!-- Differential 1 -->
+<div class="p-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer group flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#a78bfa]"></span>
+<div>
+<div class="font-label-sm text-label-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Addison Disease</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Primary Hypoaldosteronism · Salt Wasting</div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-label-xs text-label-xs text-[#a78bfa] font-bold">92%</span>
+<div class="font-label-xs text-label-xs text-on-surface-variant">18 MCQs</div>
+</div>
+</div>
+<!-- Differential 2 -->
+<div class="p-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer group flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<div>
+<div class="font-label-sm text-label-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Spironolactone Toxicity</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">K-Sparing Aldosterone Antagonist Rx</div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-label-xs text-label-xs text-secondary font-bold">88%</span>
+<div class="font-label-xs text-label-xs text-on-surface-variant">14 MCQs</div>
+</div>
+</div>
+<!-- Differential 3 -->
+<div class="p-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer group flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<div>
+<div class="font-label-sm text-label-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Tumor Lysis Syndrome</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Chemotherapy Induced Cytolysis</div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-label-xs text-label-xs text-error font-bold">85%</span>
+<div class="font-label-xs text-label-xs text-on-surface-variant">22 MCQs</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ECG Visual Rhythm Telemetry Snippet -->
+<div class="p-3 rounded-xl bg-surface-container-lowest">
+<div class="flex items-center justify-between text-on-surface-variant font-label-xs text-label-xs mb-1.5">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-tertiary">monitor_heart</span> LEAD V2 ECG STRIP (12.5 mm/s)</span>
+<span class="text-tertiary">T-Wave Amp: 11.2mm</span>
+</div>
+<!-- Clean ECG Peaked Vector Representation -->
+<svg class="w-full h-12 text-tertiary" preserveaspectratio="none" viewbox="0 0 300 48">
+<path d="M0,24 L40,24 L50,22 L55,24 L75,24 L85,27 L95,6 L105,38 L115,24 L135,24 L165,3 L195,24 L300,24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+</div>
+</div>
+<!-- Bottom Pinned Action Tray -->
+<div class="p-4 bg-surface-container/95 backdrop-blur-md space-y-2 shadow-lg">
+<button class="w-full h-10 px-4 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md font-bold tracking-wide flex items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all shadow-md" id="drillQBankBtn">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+<span>DRILL CUSTOM QBANK BLOCK (42 MCQs)</span>
+</button>
+<div class="grid grid-cols-2 gap-2">
+<button class="h-8 px-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-xs text-label-xs flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[15px] text-secondary">style</span>
+<span>Push to FSRS (8)</span>
+</button>
+<button class="h-8 px-2 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-xs text-label-xs flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[15px] text-primary">menu_book</span>
+<span>Paired Note</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive State Script for Dynamic Node Selection & Physics Toggles -->
+<script>
+    (function initSpiderGraphEngine() {
+      const nodes = document.querySelectorAll('.node-interactive');
+      const inspectorTitle = document.getElementById('inspectorTitle');
+      const inspectorTypeBadge = document.getElementById('inspectorTypeBadge');
+      const inspectorPearl = document.getElementById('inspectorPearl');
+      const drillBtn = document.getElementById('drillQBankBtn');
+      const ring2Btn = document.getElementById('toggleRing2Btn');
+      const ring2Edges = document.getElementById('edges-ring2');
+      const ring2Nodes = document.getElementById('nodes-ring2');
+      const searchInput = document.getElementById('nodeSearchInput');
+      const svgCanvas = document.getElementById('spiderGraphSvg');
+
+      let ring2Visible = true;
+
+      // Node selection inspector updates
+      nodes.forEach(node => {
+        node.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const title = node.getAttribute('data-title');
+          const type = node.getAttribute('data-type');
+          const mcqCount = node.getAttribute('data-mcq') || '10';
+          const pearl = node.getAttribute('data-pearl');
+
+          if (title) inspectorTitle.innerText = title;
+          if (type) inspectorTypeBadge.innerText = type;
+          if (pearl) inspectorPearl.innerHTML = pearl;
+          if (drillBtn) {
+            drillBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">play_arrow</span><span>DRILL ' + mcqCount + ' LINKED MCQs</span>';
+          }
+
+          // Subtle visual feedback: briefly glow the selected node
+          nodes.forEach(n => n.classList.remove('opacity-60'));
+          nodes.forEach(n => {
+            if (n !== node) n.classList.add('opacity-70');
+          });
+          node.classList.remove('opacity-70');
+        });
+      });
+
+      // Canvas click resets focus
+      svgCanvas.addEventListener('click', () => {
+        nodes.forEach(n => n.classList.remove('opacity-70'));
+      });
+
+      // Ring 2 Toggle Behavior
+      if (ring2Btn && ring2Edges && ring2Nodes) {
+        ring2Btn.addEventListener('click', () => {
+          ring2Visible = !ring2Visible;
+          ring2Edges.style.display = ring2Visible ? 'block' : 'none';
+          ring2Nodes.style.display = ring2Visible ? 'block' : 'none';
+          ring2Btn.innerHTML = ring2Visible 
+            ? '<span class="material-symbols-outlined text-[15px]">scatter_plot</span><span>Collapse Ring 2</span>'
+            : '<span class="material-symbols-outlined text-[15px]">scatter_plot</span><span>Expand Ring 2 (+6)</span>';
+        });
+      }
+
+      // Quick filter node search
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          const val = e.target.value.toLowerCase().trim();
+          nodes.forEach(n => {
+            const title = (n.getAttribute('data-title') || '').toLowerCase();
+            if (!val || title.includes(val)) {
+              n.style.display = 'block';
+            } else {
+              n.style.display = 'none';
+            }
+          });
+        });
+      }
+
+      // Recenter/Simulation Reset Button
+      const recenterBtn = document.getElementById('recenterBtn');
+      if (recenterBtn) {
+        recenterBtn.addEventListener('click', () => {
+          nodes.forEach(n => {
+            n.style.display = 'block';
+            n.classList.remove('opacity-70');
+          });
+          if (searchInput) searchInput.value = '';
+        });
+      }
+    })();
+  </script>
+</div></main></div><footer class="fixed bottom-0 left-0 right-0 h-8 bg-surface-container-lowest/95 backdrop-blur-xl z-50 flex items-center justify-between px-space-md font-label-xs text-label-xs text-on-surface-variant"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-secondary-fixed-dim"></span><span class="text-on-surface font-medium">PHYSICS CORE</span><span>:</span><span>VERLET_V3 [ACTIVE]</span></div><div class="h-3 w-px bg-outline-variant/30"></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-outline">hub</span><span>NODES:</span><span class="text-on-surface font-medium">14,820 SYNCED</span></div><div class="h-3 w-px bg-outline-variant/30 hidden sm:block"></div><div class="hidden sm:flex items-center gap-space-xs"><span>ROOM CACHE:</span><span class="text-primary font-medium">0.0ms LATENCY</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-secondary">memory</span><span>HEAP:</span><span class="text-on-surface font-medium">42.8 MB / 512 MB</span></div><div class="h-3 w-px bg-outline-variant/30"></div><div class="flex items-center gap-space-xs text-secondary-fixed-dim"><span class="material-symbols-outlined text-[14px]">verified</span><span class="uppercase">Local State Immutable</span></div></div></footer></body></html>

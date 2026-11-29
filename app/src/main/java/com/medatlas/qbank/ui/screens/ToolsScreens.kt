@@ -1,0 +1,2142 @@
+package com.medatlas.qbank.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.medatlas.qbank.data.CurriculumCatalog
+import com.medatlas.qbank.data.FlashcardEntity
+import com.medatlas.qbank.data.QuestionEntity
+import com.medatlas.qbank.data.QuestionProgressEntity
+import com.medatlas.qbank.data.SavedArticleEntity
+import com.medatlas.qbank.data.StorageStats
+import com.medatlas.qbank.data.StudyModuleEntity
+import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
+import com.medatlas.qbank.ui.theme.LocalPaperColors
+import com.medatlas.qbank.ui.theme.NewsreaderFamily
+import com.medatlas.qbank.ui.theme.StitchContainer
+import com.medatlas.qbank.ui.theme.StitchEmerald
+import com.medatlas.qbank.ui.theme.StitchGold
+import com.medatlas.qbank.ui.theme.StitchHigh
+import com.medatlas.qbank.ui.theme.StitchHighest
+import com.medatlas.qbank.ui.theme.StitchLow
+import com.medatlas.qbank.ui.theme.StitchLowest
+import com.medatlas.qbank.ui.theme.StitchMintCore
+import com.medatlas.qbank.ui.theme.StitchOnPrimary
+import com.medatlas.qbank.ui.theme.StitchOnSurface
+import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
+import com.medatlas.qbank.ui.theme.StitchOutlineVariant
+import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
+import com.medatlas.qbank.ui.theme.StitchRose
+import com.medatlas.qbank.ui.theme.WarmPaperScope
+import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+
+enum class ToolSection(val key: String, val label: String, val icon: ImageVector) {
+    HUB("hub", "Tools Hub", Icons.Outlined.AutoAwesomeMosaic),
+    GRAPH("graph", "Syndrome Graph", Icons.Outlined.Hub),
+    BUILDER("builder", "Custom Test", Icons.Outlined.Tune),
+    ANALYTICS("analytics", "Analytics", Icons.Outlined.Analytics),
+    ARTICLES("web", "Articles", Icons.Outlined.Article),
+    LIBRARY("library", "Library & Vault", Icons.Outlined.LibraryBooks)
+}
+
+@Composable
+fun ToolsHubScreen(
+    isTablet: Boolean,
+    activeTool: ToolSection,
+    onSelectTool: (ToolSection) -> Unit,
+    questions: List<QuestionEntity>,
+    progressList: List<QuestionProgressEntity>,
+    flashcards: List<FlashcardEntity>,
+    articles: List<SavedArticleEntity>,
+    modules: List<StudyModuleEntity>,
+    storageStats: StorageStats,
+    downloadHistory: List<String>,
+    onFetchArticle: (String) -> Unit,
+    onPasteArticle: (title: String, source: String, body: String) -> Unit,
+    onTogglePinArticle: (SavedArticleEntity) -> Unit,
+    onDeleteArticle: (String) -> Unit,
+    onCreateCardFromArticle: (front: String, back: String) -> Unit,
+    onPushConceptToFlashcard: (label: String, pearl: String) -> Unit,
+    onLaunchCustomBlock: (title: String, qIds: List<String>, timed: Boolean) -> Unit,
+    onOpenSubjectInStudy: (String) -> Unit,
+    onOpenBuzzword: (String) -> Unit,
+    onOpenImport: () -> Unit,
+    onUpdateModuleMeta: (moduleId: String, title: String, institute: String, subjectId: String, vault: String) -> Unit,
+    onDeleteModule: (String) -> Unit,
+    onDeduplicate: () -> Unit,
+    onExportVault: (Uri, String) -> Unit,
+    onRestoreVault: (Uri, String) -> Unit,
+    onOptimizeMemory: () -> Unit,
+    onResetProgress: () -> Unit,
+    onWipeAll: () -> Unit
+) {
+    var expandRing2Initial by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Stitch Tool Sub-Navigation Strip
+        Surface(
+            color = StitchLowest,
+            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ToolSection.entries.forEach { sec ->
+                    val selected = activeTool == sec
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selected) StitchPrimaryGlow.copy(alpha = 0.18f) else StitchLow,
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.4f)
+                        ),
+                        modifier = Modifier
+                            .testTag("tool_tab_${sec.key}")
+                            .clickable { onSelectTool(sec) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                sec.icon,
+                                contentDescription = null,
+                                tint = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = sec.label,
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) StitchPrimaryGlow else StitchOnSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (activeTool) {
+                ToolSection.HUB -> ClinicalToolsHubLanding(
+                    isTablet = isTablet,
+                    questions = questions,
+                    progressList = progressList,
+                    flashcards = flashcards,
+                    articles = articles,
+                    modules = modules,
+                    storageStats = storageStats,
+                    onSelectTool = { sec ->
+                        expandRing2Initial = false
+                        onSelectTool(sec)
+                    },
+                    onOpenGraphRing2 = {
+                        expandRing2Initial = true
+                        onSelectTool(ToolSection.GRAPH)
+                    },
+                    onLaunchCustomBlock = onLaunchCustomBlock
+                )
+
+                ToolSection.ARTICLES -> ArticlesReaderPane(
+                    isTablet = isTablet,
+                    articles = articles,
+                    onFetchUrl = onFetchArticle,
+                    onPasteArticle = onPasteArticle,
+                    onTogglePin = onTogglePinArticle,
+                    onDelete = onDeleteArticle,
+                    onMakeFlashcard = onCreateCardFromArticle
+                )
+
+                ToolSection.GRAPH -> SyndromeSpiderGraphPane(
+                    isTablet = isTablet,
+                    initialExpandRing2 = expandRing2Initial,
+                    questions = questions,
+                    flashcards = flashcards,
+                    onLaunchConceptMcqs = { label, qIds ->
+                        if (qIds.isNotEmpty()) onLaunchCustomBlock("Syndrome Drill: $label", qIds, false)
+                    },
+                    onPushConceptToFlashcard = onPushConceptToFlashcard
+                )
+
+                ToolSection.BUILDER -> CustomBlockBuilderPane(
+                    questions = questions,
+                    progressList = progressList,
+                    onLaunchBlock = onLaunchCustomBlock
+                )
+
+                ToolSection.ANALYTICS -> AnalyticsLabPane(
+                    questions = questions,
+                    progressList = progressList,
+                    flashcards = flashcards,
+                    onOpenSubject = onOpenSubjectInStudy,
+                    onOpenBuzzword = onOpenBuzzword,
+                    onDrillQuestions = { title, ids -> onLaunchCustomBlock(title, ids, false) }
+                )
+
+                ToolSection.LIBRARY -> LibraryVaultPane(
+                    modules = modules,
+                    questions = questions,
+                    flashcards = flashcards,
+                    storageStats = storageStats,
+                    downloadHistory = downloadHistory,
+                    onOpenImport = onOpenImport,
+                    onUpdateModule = onUpdateModuleMeta,
+                    onDeleteModule = onDeleteModule,
+                    onDeduplicate = onDeduplicate,
+                    onExportVault = onExportVault,
+                    onRestoreVault = onRestoreVault,
+                    onOptimizeMemory = onOptimizeMemory,
+                    onResetProgress = onResetProgress,
+                    onWipeAll = onWipeAll
+                )
+            }
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// 0. STITCH CLINICAL TOOLS HUB (Tablet-First Bento Mission Control, Zero Placeholders)
+// -----------------------------------------------------------------------------
+@Composable
+private fun ClinicalToolsHubLanding(
+    isTablet: Boolean,
+    questions: List<QuestionEntity>,
+    progressList: List<QuestionProgressEntity>,
+    flashcards: List<FlashcardEntity>,
+    articles: List<SavedArticleEntity>,
+    modules: List<StudyModuleEntity>,
+    storageStats: StorageStats,
+    onSelectTool: (ToolSection) -> Unit,
+    onOpenGraphRing2: () -> Unit,
+    onLaunchCustomBlock: (title: String, qIds: List<String>, timed: Boolean) -> Unit
+) {
+    val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
+    val hyperKLinkedQs = remember(questions) {
+        questions.count {
+            it.buzzwordsCsv.contains("hyperkalemia") ||
+                it.stem.contains("hyperkalemia", true) ||
+                it.explanation.contains("hyperkalemia", true)
+        }
+    }
+    val hyperKLinkedCards = remember(flashcards) {
+        flashcards.count {
+            it.front.contains("hyperkalemia", true) || it.back.contains("hyperkalemia", true)
+        }
+    }
+
+    // Real weakest 2 subjects computed strictly from live Room progress
+    val weakestSubjects = remember(questions, progressMap) {
+        val bySub = questions.groupBy { it.subjectId }
+        CurriculumCatalog.SUBJECTS.mapNotNull { sub ->
+            val qs = bySub[sub.id].orEmpty()
+            val att = qs.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
+            if (att == 0) null else {
+                val hit = qs.count { progressMap[it.id]?.isCorrect == true }
+                val acc = ((hit * 100f) / att).toInt()
+                val wrongOrUnseenIds = qs.filter { progressMap[it.id]?.isCorrect != true }.map { it.id }
+                Triple(sub, acc, wrongOrUnseenIds)
+            }
+        }.sortedBy { it.second }.take(2)
+    }
+
+    val totalAttempted = remember(progressList) { progressList.count { it.selectedIndex >= 0 } }
+    val totalCorrect = remember(progressList) { progressList.count { it.isCorrect } }
+    val overallAcc = if (totalAttempted == 0) 0 else ((totalCorrect * 100f) / totalAttempted).toInt()
+
+    var previewPhase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            previewPhase = (previewPhase + 0.025f) % 6.283185f
+            delay(40L)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(if (isTablet) 22.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Header Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(StitchPrimaryGlow))
+                    Text(
+                        text = "DIAGNOSTIC MISSION CONTROL",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = StitchPrimaryGlow
+                    )
+                }
+                Text(
+                    text = "Clinical Tools Hub",
+                    fontFamily = NewsreaderFamily,
+                    fontSize = if (isTablet) 34.sp else 28.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = StitchOnSurface
+                )
+                Text(
+                    text = "Syndrome graph, custom test builder, analytics & encrypted offline vault",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StitchOnSurfaceVariant
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = StitchLow,
+                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(Icons.Outlined.Storage, contentDescription = null, tint = StitchEmerald, modifier = Modifier.size(13.dp))
+                    Text(
+                        text = "SQLite Active",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = StitchOnSurface
+                    )
+                }
+            }
+        }
+
+        // Live Interactive Syndrome Spider Matrix Preview Card
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = StitchLow,
+            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.42f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = StitchPrimaryGlow.copy(alpha = 0.14f),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.Hub, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Column {
+                            Text("Syndrome Spider Matrix", style = MaterialTheme.typography.titleMedium, color = StitchOnSurface)
+                            Text(
+                                "Kinetic Differential Map · ${CurriculumCatalog.CLINICAL_CONCEPTS.size} Concept Nodes",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                color = StitchOnSurfaceVariant
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = StitchPrimaryGlow.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = "LIVE SIM",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = StitchPrimaryGlow,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                // Live Dotted Canvas Preview
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (isTablet) 210.dp else 185.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(StitchLowest)
+                        .clickable { onSelectTool(ToolSection.GRAPH) }
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val step = 22.dp.toPx()
+                        var gx = step
+                        while (gx < size.width) {
+                            var gy = step
+                            while (gy < size.height) {
+                                drawCircle(Color(0xFF282838), radius = 1.dp.toPx(), center = Offset(gx, gy))
+                                gy += step
+                            }
+                            gx += step
+                        }
+                        val cx = size.width * 0.5f
+                        val cy = size.height * 0.44f
+                        val ringNodes = listOf(
+                            Triple("Addison", StitchGold, 0f),
+                            Triple("Spironolactone", StitchEmerald, 1.3f),
+                            Triple("Type IV RTA", StitchPrimaryGlow, 2.5f),
+                            Triple("Tumor Lysis", StitchRose, 3.8f),
+                            Triple("DKA Acidosis", Color(0xFFA78BFA), 5.0f)
+                        )
+                        val rx = size.width * 0.28f
+                        val ry = size.height * 0.30f
+
+                        ringNodes.forEach { (_, col, baseAngle) ->
+                            val a = baseAngle + previewPhase * 0.35f
+                            val nx = cx + cos(a) * rx
+                            val ny = cy + sin(a) * ry
+                            drawLine(
+                                color = col.copy(alpha = 0.5f),
+                                start = Offset(cx, cy),
+                                end = Offset(nx, ny),
+                                strokeWidth = 1.6.dp.toPx()
+                            )
+                            drawCircle(col.copy(alpha = 0.22f), radius = 14.dp.toPx(), center = Offset(nx, ny))
+                            drawCircle(col, radius = 6.5.dp.toPx(), center = Offset(nx, ny))
+                        }
+
+                        // Central glowing gold hub
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(StitchGold.copy(alpha = 0.36f), Color.Transparent),
+                                center = Offset(cx, cy),
+                                radius = 36.dp.toPx()
+                            ),
+                            radius = 36.dp.toPx(),
+                            center = Offset(cx, cy)
+                        )
+                        drawCircle(StitchGold, radius = 14.dp.toPx(), center = Offset(cx, cy))
+                    }
+
+                    // Bottom floating hub pill with real linked counts
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = StitchLow.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(Modifier.size(8.dp).clip(CircleShape).background(StitchGold))
+                                Column {
+                                    Text(
+                                        text = "Hyperkalemia / Peaked T-Waves",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = StitchGold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "$hyperKLinkedQs Linked MCQs · $hyperKLinkedCards Flashcards",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 9.5.sp,
+                                        color = StitchOnSurfaceVariant
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = StitchPrimaryGlow.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = "CENTRAL HUB",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = StitchPrimaryGlow,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { onSelectTool(ToolSection.GRAPH) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("hub_open_graph_button"),
+                        colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Outlined.Hub, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text("Open Full Force Graph", fontFamily = JetBrainsMonoFamily, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenGraphRing2,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.6f)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Expand 2° Rings", fontFamily = JetBrainsMonoFamily, fontSize = 11.5.sp, color = StitchOnSurface)
+                    }
+                }
+            }
+        }
+
+        // Clinical Modules Grid (2x2 on Tablets, Stacked on Phones)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "CLINICAL MODULES",
+                fontFamily = JetBrainsMonoFamily,
+                fontSize = 10.5.sp,
+                letterSpacing = 1.1.sp,
+                fontWeight = FontWeight.Bold,
+                color = StitchOnSurfaceVariant
+            )
+            Text(
+                text = "4 Units Offline-Ready",
+                fontFamily = JetBrainsMonoFamily,
+                fontSize = 10.5.sp,
+                color = StitchPrimaryGlow
+            )
+        }
+
+        val moduleTiles: List<@Composable (Modifier) -> Unit> = listOf(
+            { mod ->
+                HubModuleCard(
+                    modifier = mod,
+                    icon = Icons.Outlined.Tune,
+                    iconTint = StitchPrimaryGlow,
+                    badge = "Build Custom Block",
+                    badgeColor = StitchPrimaryGlow,
+                    title = "Custom Exam & Revision Builder",
+                    desc = "Filter ${questions.size} MCQs by institute, error tags (Why-Missed), & PYQ vaults.",
+                    footer = "Tutor & Timed (+4/-1) Simulation",
+                    footerColor = StitchEmerald,
+                    onClick = { onSelectTool(ToolSection.BUILDER) }
+                )
+            },
+            { mod ->
+                HubModuleCard(
+                    modifier = mod,
+                    icon = Icons.Outlined.Analytics,
+                    iconTint = StitchEmerald,
+                    badge = "19 Disciplines",
+                    badgeColor = StitchOnSurfaceVariant,
+                    title = "Analytics Lab & Mastery Matrix",
+                    desc = "19-Subject accuracy heatmap, error diagnostics, and high-yield buzzword drilldown.",
+                    footer = if (totalAttempted > 0) "$overallAcc% Accuracy · $totalAttempted Attempted" else "Solve Qs to populate heatmap",
+                    footerColor = StitchEmerald,
+                    onClick = { onSelectTool(ToolSection.ANALYTICS) }
+                )
+            },
+            { mod ->
+                HubModuleCard(
+                    modifier = mod,
+                    icon = Icons.Outlined.MenuBook,
+                    iconTint = StitchPrimaryGlow,
+                    badge = "Paper Engine",
+                    badgeColor = StitchPrimaryGlow,
+                    title = "Medical Article Reader & Clipper",
+                    desc = "LITFL ECG, Radiopaedia & StatPearls offline clipper with 1-tap FSRS card export.",
+                    footer = "${articles.size} clipped guides saved locally",
+                    footerColor = StitchOnSurfaceVariant,
+                    onClick = { onSelectTool(ToolSection.ARTICLES) }
+                )
+            },
+            { mod ->
+                HubModuleCard(
+                    modifier = mod,
+                    icon = Icons.Outlined.Shield,
+                    iconTint = StitchEmerald,
+                    badge = "AES-256-GCM",
+                    badgeColor = StitchEmerald,
+                    title = "Library & Encrypted Vault Manager",
+                    desc = "Local Room SQLite, 100% offline SAF import, deduplicator & PIN-encrypted backup.",
+                    footer = "${modules.size} imported modules · ${flashcards.size} cards",
+                    footerColor = StitchPrimaryGlow,
+                    onClick = { onSelectTool(ToolSection.LIBRARY) }
+                )
+            }
+        )
+
+        if (isTablet) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    moduleTiles[0](Modifier.weight(1f))
+                    moduleTiles[1](Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    moduleTiles[2](Modifier.weight(1f))
+                    moduleTiles[3](Modifier.weight(1f))
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                moduleTiles.forEach { it(Modifier.fillMaxWidth()) }
+            }
+        }
+
+        // Bottom Row: Attention Vectors + Local Repository Health (Side-by-side on Tablets!)
+        val attentionCard: @Composable (Modifier) -> Unit = { mod ->
+            Surface(
+                modifier = mod,
+                shape = RoundedCornerShape(18.dp),
+                color = StitchLow,
+                border = BorderStroke(1.dp, StitchRose.copy(alpha = 0.35f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = StitchRose, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = "ATTENTION VECTORS",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.5.sp,
+                                letterSpacing = 1.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StitchRose
+                            )
+                        }
+                        Text(
+                            text = "$totalAttempted Attempted",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.sp,
+                            color = StitchOnSurfaceVariant
+                        )
+                    }
+
+                    if (weakestSubjects.isEmpty()) {
+                        Text(
+                            text = "Answer questions across your imported subjects to automatically identify your lowest-accuracy disciplines here.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = StitchOnSurfaceVariant
+                        )
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            weakestSubjects.forEach { (sub, acc, _) ->
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = StitchContainer
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text(sub.name, style = MaterialTheme.typography.labelLarge, color = StitchOnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Text("$acc%", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (acc < 55) StitchRose else StitchGold)
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { (acc / 100f).coerceIn(0.05f, 1f) },
+                                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp)),
+                                            color = if (acc < 55) StitchRose else StitchGold,
+                                            trackColor = StitchHighest
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        val weakIds = weakestSubjects.flatMap { it.third }.distinct().take(25)
+                        if (weakIds.isNotEmpty()) {
+                            Button(
+                                onClick = { onLaunchCustomBlock("Weakest Subjects Drill (${weakIds.size} Qs)", weakIds, false) },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = StitchRose.copy(alpha = 0.18f),
+                                    contentColor = StitchRose
+                                ),
+                                border = BorderStroke(1.dp, StitchRose.copy(alpha = 0.45f)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Drill Weakest ${weakIds.size} Qs", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val healthCard: @Composable (Modifier) -> Unit = { mod ->
+            Surface(
+                modifier = mod,
+                shape = RoundedCornerShape(18.dp),
+                color = StitchLow,
+                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = StitchEmerald, modifier = Modifier.size(16.dp))
+                            Text("Local Repository Health", style = MaterialTheme.typography.titleSmall, color = StitchOnSurface)
+                        }
+                        Text(
+                            text = "ZERO LATENCY",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = StitchEmerald
+                        )
+                    }
+                    Text(
+                        text = "MedAtlasData: ${"%.1f".format(storageStats.totalDataMb)} MB cached (${storageStats.pdfCount} PDFs) · ${questions.size} MCQs · 100% Offline Durability",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.5.sp,
+                        color = StitchOnSurfaceVariant
+                    )
+                    // Real proportional segmented storage bar
+                    val totalUnits = (storageStats.pdfCount.coerceAtLeast(1) + modules.size + articles.size + 2).toFloat()
+                    val pdfFrac = (storageStats.pdfCount.coerceAtLeast(1) / totalUnits).coerceIn(0.12f, 0.7f)
+                    val deckFrac = ((modules.size + 1) / totalUnits).coerceIn(0.15f, 0.5f)
+                    val artFrac = ((articles.size + 1) / totalUnits).coerceIn(0.1f, 0.3f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(7.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(StitchHighest)
+                    ) {
+                        Box(Modifier.weight(pdfFrac).fillMaxHeight().background(StitchPrimaryGlow))
+                        Box(Modifier.weight(deckFrac).fillMaxHeight().background(StitchEmerald))
+                        Box(Modifier.weight(artFrac).fillMaxHeight().background(StitchGold))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        LegendDot("PDFs (${storageStats.pdfCount})", StitchPrimaryGlow)
+                        LegendDot("Decks (${flashcards.size})", StitchEmerald)
+                        LegendDot("Articles (${articles.size})", StitchGold)
+                        LegendDot("SQLite", StitchOnSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        if (isTablet) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                attentionCard(Modifier.weight(1f))
+                healthCard(Modifier.weight(1f))
+            }
+        } else {
+            attentionCard(Modifier.fillMaxWidth())
+            healthCard(Modifier.fillMaxWidth())
+        }
+
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun HubModuleCard(
+    icon: ImageVector,
+    iconTint: Color,
+    badge: String,
+    badgeColor: Color,
+    title: String,
+    desc: String,
+    footer: String,
+    footerColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = StitchLow,
+        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(11.dp),
+                    color = StitchContainer,
+                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f)),
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = badgeColor.copy(alpha = 0.14f)
+                ) {
+                    Text(
+                        text = badge,
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeColor,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = title,
+                fontFamily = NewsreaderFamily,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = StitchOnSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = desc,
+                style = MaterialTheme.typography.bodySmall,
+                color = StitchOnSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = footer,
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = 10.5.sp,
+                    color = footerColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = StitchOnSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(label: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+        Text(label, fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
+    }
+}
+
+// -----------------------------------------------------------------------------
+// 1. MEDICAL ARTICLE READER (CRISP CLINICAL PAPER READING MODE)
+// -----------------------------------------------------------------------------
+@Composable
+private fun ArticlesReaderPane(
+    isTablet: Boolean,
+    articles: List<SavedArticleEntity>,
+    onFetchUrl: (String) -> Unit,
+    onPasteArticle: (String, String, String) -> Unit,
+    onTogglePin: (SavedArticleEntity) -> Unit,
+    onDelete: (String) -> Unit,
+    onMakeFlashcard: (front: String, back: String) -> Unit
+) {
+    val ctx = LocalContext.current
+    val paper = LocalPaperColors.current
+    var urlInput by remember { mutableStateOf("") }
+    var activeId by remember { mutableStateOf<String?>(null) }
+    var showPasteDialog by remember { mutableStateOf(false) }
+    var showCardDialog by remember { mutableStateOf(false) }
+
+    val activeArticle = articles.firstOrNull { it.id == activeId } ?: articles.firstOrNull()
+
+    val managerPane: @Composable (Modifier) -> Unit = { mod ->
+        Column(
+            modifier = mod
+                .background(StitchLowest)
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("IMPORT CLINICAL ARTICLE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = urlInput,
+                    onValueChange = { urlInput = it },
+                    placeholder = { Text("https://litfl.com/…", style = MaterialTheme.typography.bodySmall) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                Button(
+                    onClick = { onFetchUrl(urlInput); urlInput = "" },
+                    enabled = urlInput.startsWith("http", ignoreCase = true),
+                    colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                ) { Text("Fetch", fontWeight = FontWeight.Bold) }
+            }
+            OutlinedButton(onClick = { showPasteDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Paste Webpage / Text")
+            }
+
+            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.4f))
+            Text("SAVED ARTICLES (${articles.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchEmerald)
+
+            if (articles.isEmpty()) {
+                Text(
+                    "No articles saved yet. Fetch a LITFL/StatPearls link or paste clinical notes.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StitchOnSurfaceVariant
+                )
+            } else {
+                articles.forEach { art ->
+                    val selected = art.id == activeArticle?.id
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { activeId = art.id },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) StitchPrimaryGlow.copy(alpha = 0.14f) else StitchLow,
+                        border = BorderStroke(1.dp, if (selected) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.35f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(art.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (art.sourceUrl.isNotBlank()) {
+                                    Text(art.sourceUrl, style = MaterialTheme.typography.labelSmall, color = StitchOnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            IconButton(onClick = { onTogglePin(art) }) {
+                                Icon(Icons.Outlined.PushPin, contentDescription = "Pin", tint = if (art.pinned) StitchGold else StitchOnSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(onClick = { onDelete(art.id) }) {
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete", tint = StitchRose, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.4f))
+            Text("TRUSTED FREE REFERENCES", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchGold)
+            CurriculumCatalog.FREE_MEDICAL_REFS.forEach { ref ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ref.url))) }
+                        },
+                    shape = RoundedCornerShape(10.dp),
+                    color = StitchLow,
+                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(ref.name, style = MaterialTheme.typography.titleSmall, color = StitchOnSurface)
+                            Text(ref.desc, style = MaterialTheme.typography.bodySmall, color = StitchOnSurfaceVariant)
+                        }
+                        Icon(Icons.Outlined.OpenInNew, contentDescription = "Open link", tint = StitchPrimaryGlow, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    val readerPane: @Composable (Modifier) -> Unit = { mod ->
+        WarmPaperScope {
+            Box(
+                modifier = mod
+                    .background(paper.background)
+                    .padding(16.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                if (activeArticle == null) {
+                    Surface(
+                        modifier = Modifier.widthIn(max = 520.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = paper.sheet,
+                        border = BorderStroke(1.dp, paper.border)
+                    ) {
+                        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Clinical Paper Article Reader", style = MaterialTheme.typography.headlineSmall, color = paper.ink)
+                            Text(
+                                "Fetch any free medical lesson (LITFL, Radiopaedia, StatPearls) or paste HTML/text to read distraction-free on crisp clinical paper and convert key pearls into FSRS flashcards.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = paper.muted
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        modifier = Modifier
+                            .widthIn(max = 820.dp)
+                            .fillMaxSize(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = paper.sheet,
+                        border = BorderStroke(1.dp, paper.border)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("OFFLINE CLINICAL ARTICLE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = paper.pearlBorder, fontWeight = FontWeight.Bold)
+                                Button(
+                                    onClick = { showCardDialog = true },
+                                    colors = ButtonDefaults.buttonColors(containerColor = paper.pearlBorder),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(Icons.Outlined.Style, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.White)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Excerpt → Card", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                            Text(
+                                text = activeArticle.title,
+                                fontFamily = NewsreaderFamily,
+                                fontSize = 24.sp,
+                                lineHeight = 32.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = paper.ink
+                            )
+                            if (activeArticle.sourceUrl.isNotBlank()) {
+                                Text(activeArticle.sourceUrl, style = MaterialTheme.typography.labelSmall, color = paper.coreBorder)
+                            }
+                            HorizontalDivider(color = paper.border)
+                            Text(
+                                text = activeArticle.bodyText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                lineHeight = 26.sp,
+                                color = paper.ink
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (isTablet) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            managerPane(Modifier.width(310.dp).fillMaxHeight())
+            Box(Modifier.width(1.dp).fillMaxHeight().background(StitchOutlineVariant.copy(alpha = 0.35f)))
+            readerPane(Modifier.weight(1f).fillMaxHeight())
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+            managerPane(Modifier.weight(0.45f).fillMaxWidth())
+            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.35f))
+            readerPane(Modifier.weight(0.55f).fillMaxWidth())
+        }
+    }
+
+    if (showPasteDialog) {
+        var t by remember { mutableStateOf("") }
+        var u by remember { mutableStateOf("") }
+        var b by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showPasteDialog = false },
+            containerColor = StitchLow,
+            title = { Text("Paste Medical Article") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = t, onValueChange = { t = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = u, onValueChange = { u = it }, label = { Text("Source URL (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = b, onValueChange = { b = it }, label = { Text("Article Text or HTML") }, minLines = 5, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { onPasteArticle(t, u, b); showPasteDialog = false },
+                    enabled = b.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary)
+                ) { Text("Save", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { showPasteDialog = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showCardDialog && activeArticle != null) {
+        var front by remember { mutableStateOf("High-yield takeaway from ${activeArticle.title}:") }
+        var back by remember { mutableStateOf(activeArticle.bodyText.take(220)) }
+        AlertDialog(
+            onDismissRequest = { showCardDialog = false },
+            containerColor = StitchLow,
+            title = { Text("Create FSRS Card from Article") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = front, onValueChange = { front = it }, label = { Text("Question / Cloze") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = back, onValueChange = { back = it }, label = { Text("Clinical Answer") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { onMakeFlashcard(front, back); showCardDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary)
+                ) { Text("Save Card", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { showCardDialog = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+// -----------------------------------------------------------------------------
+// 2. STITCH SYNDROME CONNECTOR SPIDER GRAPH (Tablet Force Physics + Inspector)
+// -----------------------------------------------------------------------------
+private class PhysicsNode(
+    val key: String,
+    val label: String,
+    val isDisease: Boolean,
+    var x: Float,
+    var y: Float,
+    var vx: Float = 0f,
+    var vy: Float = 0f,
+    val linkedQuestionIds: List<String> = emptyList(),
+    val linkedCardCount: Int = 0
+)
+
+private data class ConceptClinicalBrief(
+    val category: String,
+    val axis: String,
+    val pearl: String,
+    val showEcg: Boolean = false
+)
+
+private fun clinicalBriefFor(key: String, label: String, isDisease: Boolean): ConceptClinicalBrief = when (key) {
+    "hyperkalemia", "peaked_t" -> ConceptClinicalBrief(
+        category = "ECG / ELECTROLYTE PATHOLOGY",
+        axis = "Serum K+ > 5.5 mEq/L partially depolarizes resting membrane potential, accelerating Phase 3 repolarization (IKr) -> tall tented T waves, PR prolongation, and widening QRS toward sine-wave arrest.",
+        pearl = "IV Calcium Gluconate 10% stabilizes the cardiac membrane within 1–3 min WITHOUT lowering serum K+. Regular Insulin (10U) + D50W shifts K+ intracellularly within 15 min.",
+        showEcg = true
+    )
+    "addison", "hyperpigmentation" -> ConceptClinicalBrief(
+        category = "ENDOCRINE · ADRENAL CORTEX",
+        axis = "Primary adrenal insufficiency causes loss of cortisol and aldosterone -> hyponatremia, hyperkalemia, NAGMA, hypotension, and elevated POMC/ACTH driving mucosal hyperpigmentation.",
+        pearl = "Screen with morning cortisol + ACTH; confirm with Cosyntropin (ACTH) stimulation test. Treat adrenal crisis emergently with IV Hydrocortisone + 0.9% NS.",
+        showEcg = false
+    )
+    "apml", "auer_rods" -> ConceptClinicalBrief(
+        category = "HEMATOLOGY · ONCOLOGY",
+        axis = "Balanced translocation t(15;17) creates PML-RARA fusion arresting myeloid maturation at the promyelocyte stage; hypergranular blasts packed with Auer rods trigger consumptive DIC.",
+        pearl = "Initiate All-Trans Retinoic Acid (ATRA) + Arsenic Trioxide immediately upon morphologic suspicion before cytogenetics return to prevent fatal hemorrhage."
+    )
+    "nph", "magnetic_gait" -> ConceptClinicalBrief(
+        category = "NEUROLOGY · CSF DYNAMICS",
+        axis = "Communicating hydrocephalus with normal CSF opening pressure produces periventricular white matter stretch affecting frontal-subcortical gait & micturition tracts.",
+        pearl = "Classic triad: Wet (urinary incontinence), Wobbly (magnetic broad-based gait — earliest & most responsive), Wacky (subcortical dementia). Confirm with high-volume LP tap test."
+    )
+    "wilson", "kayser_fleischer" -> ConceptClinicalBrief(
+        category = "HEPATOLOGY · METABOLIC GENETICS",
+        axis = "Autosomal recessive ATP7B mutation (Chr 13q) impairs biliary copper excretion and ceruloplasmin incorporation -> toxic copper deposition in liver, basal ganglia, and Descemet membrane.",
+        pearl = "Look for low serum ceruloplasmin, elevated 24h urinary copper, and slit-lamp Kayser-Fleischer rings. Chelate with D-penicillamine or Trientine + oral Zinc."
+    )
+    "dka", "anion_gap" -> ConceptClinicalBrief(
+        category = "ENDOCRINE EMERGENCY",
+        axis = "Absolute insulin deficiency + glucagon surge drives unrestrained lipolysis and ketogenesis -> high anion gap metabolic acidosis, osmotic diuresis, and transcellular K+ shift.",
+        pearl = "Always check serum K+ BEFORE starting insulin infusion. If K+ < 3.3 mEq/L, hold insulin and replete potassium first to prevent lethal ventricular arrhythmias.",
+        showEcg = true
+    )
+    "mi", "st_elevation" -> ConceptClinicalBrief(
+        category = "CARDIOLOGY · ACS",
+        axis = "Plaque rupture with occlusive coronary thrombus causes transmural myocardial ischemia -> localized ST-segment elevation with reciprocal depressions and troponin rise.",
+        pearl = "Door-to-balloon primary PCI target <= 90 minutes. Avoid nitrates in right ventricular MI (inferior leads II, III, aVF + V4R elevation).",
+        showEcg = true
+    )
+    else -> ConceptClinicalBrief(
+        category = if (isDisease) "CLINICAL SYNDROME HUB" else "PATHOGNOMONIC SIGN / FINDING",
+        axis = "$label links across core pre-clinical and clinical organ systems in MedAtlas. Tap connected nodes to trace differential pathways and drill matching Room QBank questions.",
+        pearl = "Cross-link $label with its connected syndrome hubs in active recall and convert tricky differentiators directly into FSRS flashcards."
+    )
+}
+
+@Composable
+private fun SyndromeSpiderGraphPane(
+    isTablet: Boolean,
+    initialExpandRing2: Boolean,
+    questions: List<QuestionEntity>,
+    flashcards: List<FlashcardEntity>,
+    onLaunchConceptMcqs: (String, List<String>) -> Unit,
+    onPushConceptToFlashcard: (label: String, pearl: String) -> Unit
+) {
+    var repulsion by remember { mutableFloatStateOf(1850f) }
+    var linkDist by remember { mutableFloatStateOf(115f) }
+    var nodeRadius by remember { mutableFloatStateOf(15f) }
+    var zoomScale by remember { mutableFloatStateOf(1f) }
+    var expandRing2 by remember { mutableStateOf(initialExpandRing2) }
+    var showLabels by remember { mutableStateOf(true) }
+    var filterQuery by remember { mutableStateOf("") }
+    var hubMenuOpen by remember { mutableStateOf(false) }
+
+    var selectedKey by remember { mutableStateOf<String>("hyperkalemia") }
+    var draggedKey by remember { mutableStateOf<String?>(null) }
+    var resetCounter by remember { mutableIntStateOf(0) }
+    var tick by remember { mutableIntStateOf(0) }
+
+    val nodes = remember(questions, flashcards, resetCounter) {
+        val list = mutableStateListOf<PhysicsNode>()
+        val seeds = CurriculumCatalog.CLINICAL_CONCEPTS
+        seeds.forEachIndexed { idx, seed ->
+            val angle = (idx * 2.39996f)
+            val rad = if (seed.key == "hyperkalemia") 0f else 70f + (idx * 6.5f)
+            val linkedQs = questions.filter {
+                it.buzzwordsCsv.contains(seed.key) ||
+                    it.stem.contains(seed.label, true) ||
+                    it.explanation.contains(seed.label, true)
+            }.map { it.id }
+            val linkedFcs = flashcards.count {
+                it.front.contains(seed.label, true) || it.back.contains(seed.label, true)
+            }
+            list += PhysicsNode(
+                key = seed.key,
+                label = seed.label,
+                isDisease = seed.type == "disease",
+                x = 340f + cos(angle) * rad,
+                y = 260f + sin(angle) * rad,
+                linkedQuestionIds = linkedQs,
+                linkedCardCount = linkedFcs
+            )
+        }
+        list
+    }
+
+    val edges = remember(questions) {
+        val set = LinkedHashSet<Pair<String, String>>()
+        set.addAll(CurriculumCatalog.BASELINE_SYNDROME_EDGES)
+        for (q in questions) {
+            val buzz = q.buzzwordsCsv.split(",").filter { it.isNotBlank() }
+            for (i in buzz.indices) {
+                for (j in i + 1 until buzz.size) {
+                    set += buzz[i] to buzz[j]
+                }
+            }
+        }
+        set.toList()
+    }
+
+    // Determine focused cluster vs full Ring-2 expanded network
+    val ring1Keys = remember(selectedKey, edges) {
+        val set = mutableSetOf(selectedKey)
+        edges.forEach { (a, b) ->
+            if (a == selectedKey) set += b
+            if (b == selectedKey) set += a
+        }
+        set
+    }
+
+    val visibleNodes = remember(nodes, filterQuery, expandRing2, ring1Keys) {
+        val q = filterQuery.trim()
+        nodes.filter { n ->
+            val matchFilter = q.isBlank() || n.label.contains(q, true)
+            val matchRing = expandRing2 || q.isNotBlank() || n.key in ring1Keys || nodes.indexOf(n) < 14
+            matchFilter && matchRing
+        }
+    }
+
+    // Damped Verlet Physics Loop
+    LaunchedEffect(repulsion, linkDist, resetCounter) {
+        while (true) {
+            val byKey = nodes.associateBy { it.key }
+            val cx = 340f
+            val cy = 260f
+            for (i in nodes.indices) {
+                val a = nodes[i]
+                if (a.key == draggedKey) continue
+                if (a.key == selectedKey) {
+                    // Gently anchor selected hub near center
+                    a.x += (cx - a.x) * 0.08f
+                    a.y += (cy - a.y) * 0.08f
+                    a.vx = 0f; a.vy = 0f
+                    continue
+                }
+                var fx = (cx - a.x) * 0.014f
+                var fy = (cy - a.y) * 0.014f
+                for (j in nodes.indices) {
+                    if (i == j) continue
+                    val b = nodes[j]
+                    val dx = a.x - b.x
+                    val dy = a.y - b.y
+                    val d2 = (dx * dx + dy * dy).coerceAtLeast(220f)
+                    val force = repulsion / d2
+                    val dist = hypot(dx, dy).coerceAtLeast(1f)
+                    fx += (dx / dist) * force
+                    fy += (dy / dist) * force
+                }
+                a.vx = (a.vx + fx) * 0.82f
+                a.vy = (a.vy + fy) * 0.82f
+            }
+            for ((u, v) in edges) {
+                val a = byKey[u] ?: continue
+                val b = byKey[v] ?: continue
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val dist = hypot(dx, dy).coerceAtLeast(1f)
+                val pull = (dist - linkDist) * 0.025f
+                val px = (dx / dist) * pull
+                val py = (dy / dist) * pull
+                if (a.key != draggedKey && a.key != selectedKey) { a.vx += px; a.vy += py }
+                if (b.key != draggedKey && b.key != selectedKey) { b.vx -= px; b.vy -= py }
+            }
+            for (n in nodes) {
+                if (n.key == draggedKey || n.key == selectedKey) continue
+                n.x = (n.x + n.vx).coerceIn(48f, 632f)
+                n.y = (n.y + n.vy).coerceIn(48f, 472f)
+            }
+            tick++
+            delay(32L)
+        }
+    }
+
+    val selectedNode = nodes.firstOrNull { it.key == selectedKey } ?: nodes.first()
+    val selectedNeighbors = remember(selectedKey, edges) {
+        edges.mapNotNull { (a, b) ->
+            when (selectedKey) {
+                a -> b
+                b -> a
+                else -> null
+            }
+        }.distinct().mapNotNull { k -> nodes.firstOrNull { it.key == k } }
+    }
+    val brief = remember(selectedNode.key) { clinicalBriefFor(selectedNode.key, selectedNode.label, selectedNode.isDisease) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Stitch Top Command Header for Spider Graph
+        Surface(
+            color = StitchLow,
+            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = StitchPrimaryGlow.copy(alpha = 0.14f),
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.Hub, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(19.dp))
+                            }
+                        }
+                        Column {
+                            Text(
+                                text = "Syndrome Connector Spider Graph",
+                                fontFamily = NewsreaderFamily,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = StitchOnSurface
+                            )
+                            Text(
+                                text = "KINETIC DIFFERENTIAL ENGINE · ${visibleNodes.size} ACTIVE NODES · ${edges.size} EDGES",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 9.5.sp,
+                                color = StitchEmerald
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(
+                            onClick = { expandRing2 = !expandRing2 },
+                            border = BorderStroke(1.dp, if (expandRing2) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.6f)),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = if (expandRing2) "Ring 2: ON" else "Expand Ring 2",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.5.sp,
+                                color = if (expandRing2) StitchPrimaryGlow else StitchOnSurface
+                            )
+                        }
+                        IconButton(
+                            onClick = { resetCounter++; zoomScale = 1f },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Reset Physics", tint = StitchOnSurfaceVariant, modifier = Modifier.size(18.dp))
+                        }
+                        if (isTablet) {
+                            Button(
+                                onClick = {
+                                    if (selectedNode.linkedQuestionIds.isNotEmpty()) {
+                                        onLaunchConceptMcqs(selectedNode.label, selectedNode.linkedQuestionIds)
+                                    }
+                                },
+                                enabled = selectedNode.linkedQuestionIds.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)
+                            ) {
+                                Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    "LAUNCH BLOCK (${selectedNode.linkedQuestionIds.size})",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Hub Selector + Filter + Verlet Physics Sliders
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = StitchContainer,
+                            border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.45f)),
+                            modifier = Modifier.clickable { hubMenuOpen = true }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(StitchGold))
+                                Text(selectedNode.label, fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = StitchGold, fontWeight = FontWeight.Bold)
+                                Text("▾", color = StitchGold, fontSize = 11.sp)
+                            }
+                        }
+                        DropdownMenu(expanded = hubMenuOpen, onDismissRequest = { hubMenuOpen = false }) {
+                            nodes.forEach { n ->
+                                DropdownMenuItem(
+                                    text = { Text(n.label) },
+                                    onClick = { selectedKey = n.key; hubMenuOpen = false }
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = filterQuery,
+                        onValueChange = { filterQuery = it },
+                        placeholder = { Text("Filter nodes…", style = MaterialTheme.typography.bodySmall) },
+                        singleLine = true,
+                        modifier = Modifier.width(160.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+
+                    Text("REPULSION", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
+                    Slider(value = repulsion, onValueChange = { repulsion = it }, valueRange = 600f..3600f, modifier = Modifier.width(88.dp))
+                    Text("LINK DIST", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
+                    Slider(value = linkDist, onValueChange = { linkDist = it }, valueRange = 70f..180f, modifier = Modifier.width(88.dp))
+                    FilterChip(
+                        selected = showLabels,
+                        onClick = { showLabels = !showLabels },
+                        label = { Text("Labels", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp) }
+                    )
+                }
+            }
+        }
+
+        val graphCanvasPane: @Composable (Modifier) -> Unit = { mod ->
+            Box(
+                modifier = mod
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(StitchLowest)
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(visibleNodes.size, zoomScale) {
+                            detectTapGestures { offset ->
+                                val cxCanvas = size.width / 2f
+                                val cyCanvas = size.height / 2f
+                                val sx = (size.width / 680f) * zoomScale
+                                val sy = (size.height / 520f) * zoomScale
+                                val hit = visibleNodes.minByOrNull { n ->
+                                    val px = cxCanvas + (n.x - 340f) * sx
+                                    val py = cyCanvas + (n.y - 260f) * sy
+                                    hypot(px - offset.x, py - offset.y)
+                                }
+                                if (hit != null) {
+                                    val px = cxCanvas + (hit.x - 340f) * sx
+                                    val py = cyCanvas + (hit.y - 260f) * sy
+                                    if (hypot(px - offset.x, py - offset.y) < 44.dp.toPx()) {
+                                        selectedKey = hit.key
+                                    }
+                                }
+                            }
+                        }
+                        .pointerInput(visibleNodes.size, zoomScale) {
+                            detectDragGestures(
+                                onDragStart = { offset ->
+                                    val cxCanvas = size.width / 2f
+                                    val cyCanvas = size.height / 2f
+                                    val sx = (size.width / 680f) * zoomScale
+                                    val sy = (size.height / 520f) * zoomScale
+                                    val hit = visibleNodes.minByOrNull { n ->
+                                        val px = cxCanvas + (n.x - 340f) * sx
+                                        val py = cyCanvas + (n.y - 260f) * sy
+                                        hypot(px - offset.x, py - offset.y)
+                                    }
+                                    if (hit != null) {
+                                        val px = cxCanvas + (hit.x - 340f) * sx
+                                        val py = cyCanvas + (hit.y - 260f) * sy
+                                        if (hypot(px - offset.x, py - offset.y) < 46.dp.toPx()) {
+                                            draggedKey = hit.key
+                                            selectedKey = hit.key
+                                        }
+                                    }
+                                },
+                                onDragEnd = { draggedKey = null },
+                                onDragCancel = { draggedKey = null },
+                                onDrag = { change, _ ->
+                                    val key = draggedKey ?: return@detectDragGestures
+                                    val cxCanvas = size.width / 2f
+                                    val cyCanvas = size.height / 2f
+                                    val sx = (size.width / 680f) * zoomScale
+                                    val sy = (size.height / 520f) * zoomScale
+                                    nodes.firstOrNull { it.key == key }?.let { n ->
+                                        n.x = (((change.position.x - cxCanvas) / sx) + 340f).coerceIn(30f, 650f)
+                                        n.y = (((change.position.y - cyCanvas) / sy) + 260f).coerceIn(30f, 490f)
+                                        n.vx = 0f; n.vy = 0f
+                                    }
+                                }
+                            )
+                        }
+                ) {
+                    val unusedTick = tick
+                    // Dotted clinical coordinate grid
+                    val gridStep = 26.dp.toPx()
+                    var gx = gridStep
+                    while (gx < size.width) {
+                        var gy = gridStep
+                        while (gy < size.height) {
+                            drawCircle(Color(0xFF232333), radius = 1.dp.toPx(), center = Offset(gx, gy))
+                            gy += gridStep
+                        }
+                        gx += gridStep
+                    }
+
+                    val cxCanvas = size.width / 2f
+                    val cyCanvas = size.height / 2f
+                    val sx = (size.width / 680f) * zoomScale
+                    val sy = (size.height / 520f) * zoomScale
+                    val visibleSet = visibleNodes.associateBy { it.key }
+                    val dashed = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+
+                    val labelPaint = android.graphics.Paint().apply {
+                        isAntiAlias = true
+                        color = android.graphics.Color.parseColor("#E4E1F0")
+                        textSize = 11.sp.toPx()
+                    }
+
+                    edges.forEach { (u, v) ->
+                        val a = visibleSet[u] ?: return@forEach
+                        val b = visibleSet[v] ?: return@forEach
+                        val ax = cxCanvas + (a.x - 340f) * sx
+                        val ay = cyCanvas + (a.y - 260f) * sy
+                        val bx = cxCanvas + (b.x - 340f) * sx
+                        val by = cyCanvas + (b.y - 260f) * sy
+                        val isPrimary = selectedKey == u || selectedKey == v
+                        drawLine(
+                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.72f) else StitchOutlineVariant.copy(alpha = 0.45f),
+                            start = Offset(ax, ay),
+                            end = Offset(bx, by),
+                            strokeWidth = if (isPrimary) 2.2.dp.toPx() else 1.1.dp.toPx(),
+                            pathEffect = if (isPrimary) null else dashed
+                        )
+                    }
+
+                    val accentCycle = listOf(StitchPrimaryGlow, StitchEmerald, Color(0xFFA78BFA), StitchRose, Color(0xFF38BDF8))
+                    visibleNodes.forEachIndexed { idx, n ->
+                        val px = cxCanvas + (n.x - 340f) * sx
+                        val py = cyCanvas + (n.y - 260f) * sy
+                        val isHub = n.key == selectedKey
+                        val isRing1 = n.key in ring1Keys
+                        val fill = when {
+                            isHub -> StitchGold
+                            isRing1 -> accentCycle[idx % accentCycle.size]
+                            else -> StitchOnSurfaceVariant.copy(alpha = 0.55f)
+                        }
+                        val r = (if (isHub) nodeRadius + 10f else if (isRing1) nodeRadius + 2f else nodeRadius - 3f).dp.toPx() * 0.72f
+
+                        if (isHub) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(StitchGold.copy(alpha = 0.42f), Color.Transparent),
+                                    center = Offset(px, py),
+                                    radius = r * 2.5f
+                                ),
+                                radius = r * 2.5f,
+                                center = Offset(px, py)
+                            )
+                        } else if (isRing1) {
+                            drawCircle(fill.copy(alpha = 0.18f), radius = r * 1.55f, center = Offset(px, py))
+                        }
+
+                        drawCircle(fill, radius = r, center = Offset(px, py))
+                        drawCircle(StitchLowest, radius = r * 0.42f, center = Offset(px, py))
+
+                        if (showLabels && (isHub || isRing1 || zoomScale >= 1.1f)) {
+                            drawContext.canvas.nativeCanvas.drawText(
+                                n.label.take(22),
+                                px + r + 7f,
+                                py + 4f,
+                                labelPaint
+                            )
+                        }
+                    }
+                    if (unusedTick < 0) Unit
+                }
+
+                // Floating Bottom-Left Zoom HUD (Matches Stitch Screen)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = StitchLow.copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        IconButton(onClick = { zoomScale = (zoomScale + 0.15f).coerceAtMost(1.8f) }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Outlined.Add, contentDescription = "Zoom In", tint = StitchOnSurface, modifier = Modifier.size(16.dp))
+                        }
+                        IconButton(onClick = { zoomScale = (zoomScale - 0.15f).coerceAtLeast(0.65f) }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Outlined.Remove, contentDescription = "Zoom Out", tint = StitchOnSurface, modifier = Modifier.size(16.dp))
+                        }
+                        Text(
+                            text = "${(zoomScale * 100).toInt()}%",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.5.sp,
+                            color = StitchOnSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
+                        IconButton(onClick = { zoomScale = 1f; resetCounter++ }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "Recenter", tint = StitchPrimaryGlow, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        // Right-Side Stitch Concept Inspector Panel
+        val inspectorPane: @Composable (Modifier) -> Unit = { mod ->
+            Surface(
+                modifier = mod,
+                shape = RoundedCornerShape(16.dp),
+                color = StitchLow,
+                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(StitchPrimaryGlow))
+                                Text("INSPECTED CONCEPT NODE", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchPrimaryGlow, fontWeight = FontWeight.Bold)
+                            }
+                            Surface(shape = RoundedCornerShape(6.dp), color = StitchGold.copy(alpha = 0.16f)) {
+                                Text("HIGH YIELD", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = StitchGold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                            }
+                        }
+
+                        Text(
+                            text = selectedNode.label,
+                            fontFamily = NewsreaderFamily,
+                            fontSize = 25.sp,
+                            lineHeight = 31.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = StitchOnSurface
+                        )
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = StitchPrimaryGlow.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                text = brief.category,
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = StitchPrimaryGlow,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        // Pathophysiologic Axis Card
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = StitchContainer,
+                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Icon(Icons.Outlined.Bolt, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(14.dp))
+                                    Text("PATHOPHYSIOLOGIC AXIS", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = StitchPrimaryGlow)
+                                }
+                                Text(brief.axis, style = MaterialTheme.typography.bodySmall, lineHeight = 20.sp, color = StitchOnSurface)
+                            }
+                        }
+
+                        // High-Yield Board Pearl Card
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = StitchGold.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Icon(Icons.Outlined.StarOutline, contentDescription = null, tint = StitchGold, modifier = Modifier.size(14.dp))
+                                    Text("HIGH-YIELD BOARD PEARL", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = StitchGold)
+                                }
+                                Text(brief.pearl, style = MaterialTheme.typography.bodySmall, lineHeight = 20.sp, color = StitchOnSurface)
+                            }
+                        }
+
+                        // Connected Kinetic Differentials
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("CONNECTED DIFFERENTIALS", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
+                            Text("${selectedNeighbors.size} Linked", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchEmerald)
+                        }
+                        selectedNeighbors.forEach { nb ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedKey = nb.key },
+                                shape = RoundedCornerShape(11.dp),
+                                color = StitchContainer,
+                                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (nb.isDisease) StitchPrimaryGlow else StitchEmerald))
+                                        Text(nb.label, style = MaterialTheme.typography.titleSmall, color = StitchOnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Text("${nb.linkedQuestionIds.size} MCQs", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchOnSurfaceVariant)
+                                }
+                            }
+                        }
+
+                        // Subtle Native Canvas ECG Waveform Accent for Cardiac / Electrolyte Nodes
+                        if (brief.showEcg) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = StitchLowest,
+                                border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.3f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("LEAD V2 ECG WAVEFORM REFERENCE", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = StitchGold)
+                                    Canvas(modifier = Modifier.fillMaxWidth().height(40.dp)) {
+                                        val mid = size.height * 0.68f
+                                        val w = size.width
+                                        val path = Path().apply {
+                                            moveTo(0f, mid)
+                                            lineTo(w * 0.18f, mid)
+                                            lineTo(w * 0.23f, mid - 5.dp.toPx())
+                                            lineTo(w * 0.28f, mid)
+                                            lineTo(w * 0.35f, mid)
+                                            lineTo(w * 0.38f, mid + 6.dp.toPx())
+                                            lineTo(w * 0.42f, mid - 20.dp.toPx())
+                                            lineTo(w * 0.46f, mid + 8.dp.toPx())
+                                            lineTo(w * 0.50f, mid)
+                                            lineTo(w * 0.60f, mid - 22.dp.toPx()) // Tall tented T-wave
+                                            lineTo(w * 0.70f, mid)
+                                            lineTo(w, mid)
+                                        }
+                                        drawPath(path, color = StitchGold, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Bottom Inspector Action Buttons
+                    HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.35f))
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { onLaunchConceptMcqs(selectedNode.label, selectedNode.linkedQuestionIds) },
+                            enabled = selectedNode.linkedQuestionIds.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (selectedNode.linkedQuestionIds.isNotEmpty())
+                                    "DRILL LINKED MCQS (${selectedNode.linkedQuestionIds.size})"
+                                else "IMPORT QBANK TO DRILL MCQS",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { onPushConceptToFlashcard(selectedNode.label, brief.pearl) },
+                            modifier = Modifier.fillMaxWidth(),
+                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.55f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Outlined.Style, contentDescription = null, modifier = Modifier.size(15.dp), tint = StitchPrimaryGlow)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Push Pearl to FSRS (${selectedNode.linkedCardCount} linked)",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.sp,
+                                color = StitchOnSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isTablet) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                graphCanvasPane(Modifier.weight(1f).fillMaxHeight())
+                inspectorPane(Modifier.width(356.dp).fillMaxHeight())
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                graphCanvasPane(Modifier.weight(1f).fillMaxWidth())
+                inspectorPane(Modifier.weight(0.95f).fillMaxWidth())
+            }
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// 3. CUSTOM EXAM & REVISION BLOCK BUILDER
+// -----------------------------------------------------------------------------
+@Composable
+private fun CustomBlockBuilderPane(
+    questions: List<QuestionEntity>,
+    progressList: List<QuestionProgressEntity>,
+    onLaunchBlock: (title: String, qIds: List<String>, timed: Boolean) -> Unit
+) {
+    val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
+    val institutes = remember(questions) { listOf("all") + questions.map { it.institute }.distinct().sorted() }
+
+    var inst by remember { mutableStateOf("all") }
+    var vault by remember { mutableStateOf("all") }
+    var status by remember { mutableStateOf("all") }
+    var count by remember { mutableIntStateOf(25) }
+    var timed by remember { mutableStateOf(false) }
+    var selectedSubjects by remember { mutableStateOf(CurriculumCatalog.SUBJECTS.map { it.id }.toSet()) }
+
+    val matching = remember(questions, progressMap, inst, vault, status, selectedSubjects) {
+        val now = System.currentTimeMillis()
+        questions.filter { q ->
+            (inst == "all" || q.institute == inst) &&
+                (vault == "all" || q.vault == vault) &&
+                selectedSubjects.contains(q.subjectId) &&
+                when (status) {
+                    "unattempted" -> (progressMap[q.id]?.selectedIndex ?: -1) < 0
+                    "wrong" -> progressMap[q.id]?.let { it.selectedIndex >= 0 && !it.isCorrect } == true
+                    "bookmarked" -> progressMap[q.id]?.bookmarked == true
+                    "due" -> progressMap[q.id]?.let { it.dueAt in 1..now } == true
+                    "err_silly", "err_memory", "err_concept", "err_misread" -> progressMap[q.id]?.errorTag == status
+                    else -> true
+                }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = StitchLow,
+            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+        ) {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Custom Exam & Revision Block Builder", fontFamily = NewsreaderFamily, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = StitchOnSurface)
+                Text(
+                    "Mix questions across institutes, subjects, vaults, or error tags — launch in Tutor or Timed (+4/-1) INI-CET simulation mode.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StitchOnSurfaceVariant
+                )
+
+                Text("INSTITUTE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    institutes.forEach { i ->
+                        FilterChip(selected = inst == i, onClick = { inst = i }, label = { Text(if (i == "all") "All Institutes" else i) })
+                    }
+                }
+
+                Text("VAULT", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("all" to "All Vaults", "qbank" to "QBank", "pyq" to "PYQ Vault", "exam" to "GT / SWT").forEach { (k, l) ->
+                        FilterChip(selected = vault == k, onClick = { vault = k }, label = { Text(l) })
+                    }
+                }
+
+                Text("QUESTION POOL", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        "all" to "All Matching",
+                        "unattempted" to "Unattempted",
+                        "wrong" to "Incorrect",
+                        "bookmarked" to "Bookmarked",
+                        "due" to "Due Today",
+                        "err_silly" to "Silly Mistake",
+                        "err_memory" to "Memory Lapse",
+                        "err_concept" to "Concept Gap",
+                        "err_misread" to "Misread Stem"
+                    ).forEach { (k, l) ->
+                        FilterChip(selected = status == k, onClick = { status = k }, label = { Text(l) })
+                    }
+                }
+
+                Text("BLOCK SIZE & MODE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(10, 25, 50, 100, 200).forEach { n ->
+                        FilterChip(selected = count == n, onClick = { count = n }, label = { Text("$n Qs") })
+                    }
+                    FilterChip(selected = !timed, onClick = { timed = false }, label = { Text("Tutor Mode") })
+                    FilterChip(selected = timed, onClick = { timed = true }, label = { Text("Timed (+4/-1)") })
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("SUBJECTS (${selectedSubjects.size}/19)", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { selectedSubjects = CurriculumCatalog.SUBJECTS.map { it.id }.toSet() }) { Text("Select All") }
+                        TextButton(onClick = { selectedSubjects = emptySet() }) { Text("Clear") }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CurriculumCatalog.SUBJECTS.chunked(4).forEach { rowSubs ->
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowSubs.forEach { s ->
+                                val on = selectedSubjects.contains(s.id)
+                                FilterChip(
+                                    selected = on,
+                                    onClick = {
+                                        selectedSubjects = if (on) selectedSubjects - s.id else selectedSubjects + s.id
+                                    },
+                                    label = { Text(s.name) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.4f))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${matching.size} matching questions",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 12.sp,
+                        color = StitchPrimaryGlow
+                    )
+                    Button(
+                        onClick = {
+                            val picked = matching.shuffled().take(count).map { it.id }
+                            onLaunchBlock("Custom Block (${picked.size} Qs)", picked, timed)
+                        },
+                        enabled = matching.isNotEmpty(),
+                        modifier = Modifier.testTag("builder_launch_button"),
+                        colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Launch Custom Block", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
