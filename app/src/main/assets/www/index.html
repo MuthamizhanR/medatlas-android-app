@@ -3483,6 +3483,7 @@
           carry = inArray ? (objStart >= 0 ? buf.slice(objStart) : buf.slice(pos)) : '';
         }
         onProgress && onProgress(Math.min(92, Math.round(((offset + CHUNK_SIZE) / totalSize) * 90)), `Parsed ${chapters.length} chapters…`);
+        await new Promise(r => setTimeout(r, 0));
         if (!inArray && foundTestsList) break;
       }
 
@@ -3783,17 +3784,19 @@
     }
 
     async function saveModuleToIDB(modMeta, modChapters, modCards) {
-      const CHUNK_LEN = 35;
+      const CHUNK_LEN = 25;
       const chunkCount = Math.ceil(modChapters.length / CHUNK_LEN);
       modMeta.chunkCount = chunkCount;
       for (let c = 0; c < chunkCount; c++) {
         await idbSet(`mod_ch::${modMeta.id}::${c}`, modChapters.slice(c * CHUNK_LEN, (c + 1) * CHUNK_LEN));
+        if ((c & 3) === 3) await new Promise(r => setTimeout(r, 0));
       }
       const FC_CHUNK = 500;
       const fcChunkCount = Math.ceil(modCards.length / FC_CHUNK);
       modMeta.fcChunkCount = fcChunkCount;
       for (let c = 0; c < fcChunkCount; c++) {
         await idbSet(`mod_fc::${modMeta.id}::${c}`, modCards.slice(c * FC_CHUNK, (c + 1) * FC_CHUNK));
+        if ((c & 3) === 3) await new Promise(r => setTimeout(r, 0));
       }
       await idbSet('__modules_manifest__', state.modules);
     }
@@ -3804,24 +3807,35 @@
       state.modules = manifest;
       const allCh = [];
       const allFc = [];
+      let ops = 0;
       for (const m of manifest) {
         const cc = m.chunkCount || 0;
         for (let c = 0; c < cc; c++) {
           const chunk = await idbGet(`mod_ch::${m.id}::${c}`);
-          if (Array.isArray(chunk)) allCh.push(...chunk);
+          if (Array.isArray(chunk)) {
+            for (let i = 0; i < chunk.length; i++) allCh.push(chunk[i]);
+          }
+          if ((++ops & 5) === 0) await new Promise(r => setTimeout(r, 0));
         }
         if (m.fcChunkCount) {
           for (let c = 0; c < m.fcChunkCount; c++) {
             const fcChunk = await idbGet(`mod_fc::${m.id}::${c}`);
-            if (Array.isArray(fcChunk)) allFc.push(...fcChunk);
+            if (Array.isArray(fcChunk)) {
+              for (let i = 0; i < fcChunk.length; i++) allFc.push(fcChunk[i]);
+            }
+            if ((++ops & 5) === 0) await new Promise(r => setTimeout(r, 0));
           }
         } else {
           const fcs = await idbGet(`mod_fc::${m.id}`);
-          if (Array.isArray(fcs)) allFc.push(...fcs);
+          if (Array.isArray(fcs)) {
+            for (let i = 0; i < fcs.length; i++) allFc.push(fcs[i]);
+          }
         }
       }
       const manualCards = await idbGet('__manual_cards__');
-      if (Array.isArray(manualCards)) allFc.push(...manualCards);
+      if (Array.isArray(manualCards)) {
+        for (let i = 0; i < manualCards.length; i++) allFc.push(manualCards[i]);
+      }
       state.chapters = allCh;
       state.flashcards = allFc;
     }
@@ -3832,96 +3846,127 @@
     }
 
     /* =========================================================================
-       7. BUZZWORD INDEXING ENGINE
+       7. NON-BLOCKING TIME-SLICED BUZZWORD INDEXING ENGINE (150k+ MCQ SAFE)
        ========================================================================= */
+    let __buzzBuildToken = 0;
     function rebuildBuzzwordIndex() {
-      const rawIdx = {};
-      const graphNodes = {};
-      const totalDocs = state.chapters.reduce((s, c) => s + c.questions.length, 0) + state.flashcards.length;
-
-      const ensureNode = (id, label, type) => {
-        if (!graphNodes[id]) graphNodes[id] = { id, label, type, count: 0, neighbors: new Map(), institutes: new Set() };
-        return graphNodes[id];
-      };
-
-      const linkPair = (disId, disLbl, symId, symLbl, refObj, isCard, inst) => {
-        if (disId === symId) return;
-        const dn = ensureNode('D:' + disId, disLbl, 'disease');
-        const sn = ensureNode('S:' + symId, symLbl, 'symptom');
-        dn.count++; sn.count++;
-        dn.institutes.add(inst); sn.institutes.add(inst);
-        const addEdge = (from, toId) => {
-          if (!from.neighbors.has(toId)) from.neighbors.set(toId, { weight: 0, mcqs: [], cards: [] });
-          const edge = from.neighbors.get(toId);
-          edge.weight++;
-          if (isCard) { if (edge.cards.length < 40) edge.cards.push(refObj); }
-          else { if (edge.mcqs.length < 40) edge.mcqs.push(refObj); }
+      const myToken = ++__buzzBuildToken;
+      (async () => {
+        const rawIdx = {};
+        const graphNodes = {};
+        const totalDocs = state.chapters.reduce((s, c) => s + c.questions.length, 0) + state.flashcards.length;
+        // For mega-banks (1.5 lakh+ MCQs), sample stride keeps graph & buzzwords ultra-fast without RAM bloat
+        const qStride = totalDocs > 25000 ? Math.max(2, Math.floor(totalDocs / 18000)) : 1;
+        let sliceStart = performance.now();
+        const maybeYield = async () => {
+          if (performance.now() - sliceStart > 10) {
+            await new Promise(r => setTimeout(r, 0));
+            sliceStart = performance.now();
+            return myToken !== __buzzBuildToken;
+          }
+          return false;
         };
-        addEdge(dn, sn.id);
-        addEdge(sn, dn.id);
-      };
 
-      for (const ch of state.chapters) {
-        for (let qi = 0; qi < ch.questions.length; qi++) {
-          const q = ch.questions[qi];
-          const text = `${q.stem} ${q.explanation || ''}`;
-          const mined = extractDynamicConceptsFromText(text);
-          q._rawConcepts = mined.concepts.map(([k]) => k);
-          const ref = { chapterId: ch.id, qIdx: qi, qKey: qKeyOf(ch.id, q.id) };
+        const ensureNode = (id, label, type) => {
+          if (!graphNodes[id]) graphNodes[id] = { id, label, type, count: 0, neighbors: new Map(), institutes: new Set() };
+          return graphNodes[id];
+        };
+
+        const linkPair = (disId, disLbl, symId, symLbl, refObj, isCard, inst) => {
+          if (disId === symId) return;
+          const dn = ensureNode('D:' + disId, disLbl, 'disease');
+          const sn = ensureNode('S:' + symId, symLbl, 'symptom');
+          dn.count++; sn.count++;
+          dn.institutes.add(inst); sn.institutes.add(inst);
+          const addEdge = (from, toId) => {
+            if (!from.neighbors.has(toId)) from.neighbors.set(toId, { weight: 0, mcqs: [], cards: [] });
+            const edge = from.neighbors.get(toId);
+            edge.weight++;
+            if (isCard) { if (edge.cards.length < 40) edge.cards.push(refObj); }
+            else { if (edge.mcqs.length < 40) edge.mcqs.push(refObj); }
+          };
+          addEdge(dn, sn.id);
+          addEdge(sn, dn.id);
+        };
+
+        for (const ch of state.chapters) {
+          for (let qi = 0; qi < ch.questions.length; qi += qStride) {
+            if (await maybeYield()) return;
+            const q = ch.questions[qi];
+            const text = `${q.stem} ${(q.explanation || '').slice(0, 600)}`;
+            const mined = extractDynamicConceptsFromText(text);
+            q._rawConcepts = mined.concepts.map(([k]) => k);
+            const ref = { chapterId: ch.id, qIdx: qi, qKey: qKeyOf(ch.id, q.id) };
+            for (const [k, lbl] of mined.concepts) {
+              if (!rawIdx[k]) rawIdx[k] = { id: k, label: lbl, mcqs: [], cards: [], subjects: new Set(), institutes: new Set() };
+              if (rawIdx[k].mcqs.length < 150) rawIdx[k].mcqs.push(ref);
+              rawIdx[k].subjects.add(ch.subjectId);
+              rawIdx[k].institutes.add(ch.institute);
+            }
+            const dList = mined.diseases.slice(0, 4);
+            const sList = mined.symptoms.slice(0, 6);
+            for (const [dk, dl] of dList) {
+              for (const [sk, sl] of sList) linkPair(dk, dl, sk, sl, ref, false, ch.institute);
+            }
+          }
+        }
+
+        const fcStride = state.flashcards.length > 12000 ? Math.max(2, Math.floor(state.flashcards.length / 8000)) : 1;
+        for (let fi = 0; fi < state.flashcards.length; fi += fcStride) {
+          if (await maybeYield()) return;
+          const fc = state.flashcards[fi];
+          const clozes = [];
+          const czRe = /\{\{c\d+::([^}:]+)(?:::[^}]+)?\}\}/gi;
+          let cm;
+          while ((cm = czRe.exec(fc.front || '')) !== null) clozes.push(cm[1].trim());
+          const mined = extractDynamicConceptsFromText(`${fc.front} ${(fc.back || '').slice(0, 400)}`, clozes);
+          fc._rawConcepts = mined.concepts.map(([k]) => k);
           for (const [k, lbl] of mined.concepts) {
             if (!rawIdx[k]) rawIdx[k] = { id: k, label: lbl, mcqs: [], cards: [], subjects: new Set(), institutes: new Set() };
-            rawIdx[k].mcqs.push(ref);
-            rawIdx[k].subjects.add(ch.subjectId);
-            rawIdx[k].institutes.add(ch.institute);
+            if (rawIdx[k].cards.length < 150) rawIdx[k].cards.push(fc.id);
+            rawIdx[k].subjects.add(fc.subjectId);
+            rawIdx[k].institutes.add(fc.institute);
           }
-          // Build dynamic Syndrome <-> Symptom edges
           const dList = mined.diseases.slice(0, 4);
           const sList = mined.symptoms.slice(0, 6);
           for (const [dk, dl] of dList) {
-            for (const [sk, sl] of sList) linkPair(dk, dl, sk, sl, ref, false, ch.institute);
+            for (const [sk, sl] of sList) linkPair(dk, dl, sk, sl, fc.id, true, fc.institute);
           }
         }
-      }
 
-      for (const fc of state.flashcards) {
-        const clozes = [];
-        const czRe = /\{\{c\d+::([^}:]+)(?:::[^}]+)?\}\}/gi;
-        let cm;
-        while ((cm = czRe.exec(fc.front || '')) !== null) clozes.push(cm[1].trim());
-        const mined = extractDynamicConceptsFromText(`${fc.front} ${fc.back}`, clozes);
-        fc._rawConcepts = mined.concepts.map(([k]) => k);
-        for (const [k, lbl] of mined.concepts) {
-          if (!rawIdx[k]) rawIdx[k] = { id: k, label: lbl, mcqs: [], cards: [], subjects: new Set(), institutes: new Set() };
-          rawIdx[k].cards.push(fc.id);
-          rawIdx[k].subjects.add(fc.subjectId);
-          rawIdx[k].institutes.add(fc.institute);
-        }
-        const dList = mined.diseases.slice(0, 4);
-        const sList = mined.symptoms.slice(0, 6);
-        for (const [dk, dl] of dList) {
-          for (const [sk, sl] of sList) linkPair(dk, dl, sk, sl, fc.id, true, fc.institute);
-        }
-      }
-
-      // Also mine concepts & Syndrome<->Symptom edges dynamically from Saved Medical Articles & CoreBTR Blocks!
-      if (typeof v3State !== 'undefined' && Array.isArray(v3State.savedArticles)) {
-        for (const art of v3State.savedArticles) {
-          const mined = extractDynamicConceptsFromText(`${art.title} ${art.plainText || ''}`);
-          for (const [dk, dl] of mined.diseases.slice(0, 6)) {
-            for (const [sk, sl] of mined.symptoms.slice(0, 8)) linkPair(dk, dl, sk, sl, art.id, true, 'Articles');
+        if (typeof v3State !== 'undefined' && Array.isArray(v3State.savedArticles)) {
+          for (const art of v3State.savedArticles) {
+            const mined = extractDynamicConceptsFromText(`${art.title} ${(art.plainText || '').slice(0, 1200)}`);
+            for (const [dk, dl] of mined.diseases.slice(0, 6)) {
+              for (const [sk, sl] of mined.symptoms.slice(0, 8)) linkPair(dk, dl, sk, sl, art.id, true, 'Articles');
+            }
           }
         }
-      }
-      if (typeof COREBTR_BLOCKS !== 'undefined') {
-        for (const blk of COREBTR_BLOCKS) {
-          const mined = extractDynamicConceptsFromText(`${blk.title} ${blk.topics}`);
-          for (const [dk, dl] of mined.diseases.slice(0, 4)) {
-            for (const [sk, sl] of mined.symptoms.slice(0, 6)) linkPair(dk, dl, sk, sl, blk.id, true, 'CoreBTR');
+        if (typeof COREBTR_BLOCKS !== 'undefined') {
+          for (const blk of COREBTR_BLOCKS) {
+            const mined = extractDynamicConceptsFromText(`${blk.title} ${blk.topics}`);
+            for (const [dk, dl] of mined.diseases.slice(0, 4)) {
+              for (const [sk, sl] of mined.symptoms.slice(0, 6)) linkPair(dk, dl, sk, sl, blk.id, true, 'CoreBTR');
+            }
           }
         }
-      }
 
-      // Prune noise: require df >= 2 (or df >= 1 if library is tiny < 15 items) and df <= 25% of corpus
+        if (myToken !== __buzzBuildToken) return;
+        const minDf = totalDocs >= 15 ? 2 : 1;
+        const maxDf = Math.max(12, Math.floor(totalDocs * 0.25));
+        const finalIdx = {};
+        for (const [k, v] of Object.entries(rawIdx)) {
+          const df = v.mcqs.length + v.cards.length;
+          if (df >= minDf && df <= maxDf) finalIdx[k] = v;
+        }
+        state.buzzIndex = finalIdx;
+        state.graphNodes = graphNodes;
+      })();
+      return;
+    }
+
+    function _legacyBuzzTailUnused() {
+      const totalDocs = 0, rawIdx = {};
       const minDf = totalDocs >= 15 ? 2 : 1;
       const maxDf = Math.max(12, Math.floor(totalDocs * 0.25));
       const kept = {};
@@ -5560,8 +5605,10 @@
           };
 
           state.modules.push(modMeta);
-          state.chapters.push(...modChapters);
-          state.flashcards.push(...modCards);
+          for (let ci = 0; ci < modChapters.length; ci++) state.chapters.push(modChapters[ci]);
+          for (let fci = 0; fci < modCards.length; fci++) state.flashcards.push(modCards[fci]);
+          setImportProgress(95, `[${fi + 1}/${filesArr.length}] Saving ${qCount.toLocaleString()} MCQs to offline vault…`, runInBg);
+          await new Promise(r => setTimeout(r, 0));
           await saveModuleToIDB(modMeta, modChapters, modCards);
 
           totalNewQs += qCount;
@@ -6388,11 +6435,9 @@
       if (!cur) return;
       v3State.activePdfId = cur.id;
 
+      // Remove Drive iframe redirect — use native offline Samsung Notes PDF Studio!
       const frame = document.getElementById('pdfFrame');
-      if (frame.dataset.loadedId !== cur.id) {
-        frame.src = cur.url;
-        frame.dataset.loadedId = cur.id;
-      }
+      if (frame) { frame.src = 'about:blank'; frame.style.display = 'none'; }
 
       // Check if paired Annotated / Blank exists
       const pairBtn = document.getElementById('pdfTogglePairBtn');
@@ -6401,7 +6446,9 @@
       pairBtn.onclick = () => { if (alt) { v3State.activePdfId = alt.id; renderPdfStudio(); } };
 
       syncActiveTabMeta('pdf', `PDF · ${cur.title.split('—')[0].trim().slice(0, 14)}`);
-      redrawPdfAnnotations();
+      if (typeof window.__openSamsungNotesPdf === 'function') {
+        window.__openSamsungNotesPdf(cur);
+      }
     }
 
     function redrawPdfAnnotations() {
@@ -6771,12 +6818,19 @@
       document.getElementById('localPdfInput').addEventListener('change', (e) => {
         const f = e.target.files?.[0];
         if (!f) return;
-        const objUrl = URL.createObjectURL(f);
         const pid = `local_pdf_${Date.now()}`;
-        v3State.pdfs.unshift({ id: pid, blockId: '', variant: 'local', title: `Local · ${f.name}`, url: objUrl });
-        v3State.activePdfId = pid;
-        renderPdfStudio();
-        showToast(`Opened ${f.name}`);
+        const reader = new FileReader();
+        reader.onload = () => {
+          const bridge = window.AndroidBridge || window.MedAtlasNative;
+          if (bridge && typeof bridge.saveLocalPdfBase64 === 'function') {
+            bridge.saveLocalPdfBase64(pid, String(reader.result || ''));
+          }
+          v3State.pdfs.unshift({ id: pid, blockId: '', variant: 'local', title: `Local · ${f.name}`, url: '' });
+          v3State.activePdfId = pid;
+          renderPdfStudio();
+          showToast(`Saved offline & opened ${f.name}`);
+        };
+        reader.readAsDataURL(f);
         e.target.value = '';
       });
       document.getElementById('pdfDrawToggleBtn').addEventListener('click', (e) => {

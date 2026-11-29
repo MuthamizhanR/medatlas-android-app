@@ -4,12 +4,16 @@ import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.app.PictureInPictureParams
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.util.Base64
 import android.util.Rational
 import android.view.HapticFeedbackConstants
@@ -33,7 +37,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -63,6 +69,17 @@ class MainActivity : AppCompatActivity() {
         val dir = File(getPersistentDataDir(), "img_cache")
         if (!dir.exists()) dir.mkdirs()
         return dir
+    }
+
+    private fun getPdfCacheDir(): File {
+        val dir = File(getPersistentDataDir(), "pdfs")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun safePdfFile(pdfId: String): File {
+        val safe = pdfId.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        return File(getPdfCacheDir(), "$safe.pdf")
     }
 
     private fun md5(input: String): String {
@@ -175,6 +192,130 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getDataDirPath(): String = getPersistentDataDir().absolutePath
+
+        @JavascriptInterface
+        fun isPdfCached(pdfId: String): Boolean {
+            val f = safePdfFile(pdfId)
+            return f.exists() && f.length() > 512
+        }
+
+        @JavascriptInterface
+        fun downloadPdfOffline(rawUrl: String, pdfId: String): String {
+            return try {
+                val outFile = safePdfFile(pdfId)
+                if (outFile.exists() && outFile.length() > 512) {
+                    val pages = getPdfPageCount(pdfId)
+                    if (pages > 0) return """{"ok":true,"pages":$pages,"cached":true}"""
+                }
+                var targetUrl = rawUrl.trim()
+                val driveMatch = Regex("drive\\.google\\.com/(?:file/d/|open\\?id=|uc\\?(?:.*&)?id=)([a-zA-Z0-9_-]{15,})").find(targetUrl)
+                if (driveMatch != null) {
+                    val gid = driveMatch.groupValues[1]
+                    targetUrl = "https://drive.usercontent.google.com/download?id=$gid&export=download&confirm=t"
+                }
+
+                var currentUrl = targetUrl
+                var conn: HttpURLConnection? = null
+                for (hop in 0..6) {
+                    conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 20000
+                        readTimeout = 45000
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Tab S7 FE) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+                    }
+                    val code = conn.responseCode
+                    if (code in 301..308) {
+                        val loc = conn.getHeaderField("Location") ?: break
+                        currentUrl = URL(URL(currentUrl), loc).toString()
+                        conn.disconnect()
+                    } else {
+                        break
+                    }
+                }
+                if (conn == null || conn.responseCode !in 200..299) {
+                    return """{"ok":false,"error":"HTTP ${conn?.responseCode ?: 0}"}"""
+                }
+                val tmpFile = File(getPdfCacheDir(), "${outFile.name}.part")
+                conn.inputStream.use { input ->
+                    FileOutputStream(tmpFile).use { output ->
+                        val buf = ByteArray(32768)
+                        var n: Int
+                        while (input.read(buf).also { n = it } != -1) {
+                            output.write(buf, 0, n)
+                        }
+                    }
+                }
+                // Verify PDF magic header (%PDF)
+                val header = ByteArray(8)
+                val readLen = tmpFile.inputStream().use { it.read(header) }
+                val headStr = if (readLen > 0) String(header, 0, readLen, Charsets.US_ASCII) else ""
+                if (!headStr.contains("%PDF")) {
+                    tmpFile.delete()
+                    return """{"ok":false,"error":"Downloaded file is not a valid PDF (Drive permission or login required)"}"""
+                }
+                if (outFile.exists()) outFile.delete()
+                tmpFile.renameTo(outFile)
+                val pages = getPdfPageCount(pdfId)
+                val mb = String.format("%.2f", outFile.length() / (1024.0 * 1024.0))
+                """{"ok":true,"pages":$pages,"sizeMB":"$mb"}"""
+            } catch (e: Exception) {
+                """{"ok":false,"error":"${(e.message ?: "Download failed").replace("\"", "'")}"}"""
+            }
+        }
+
+        @JavascriptInterface
+        fun saveLocalPdfBase64(pdfId: String, b64: String): String {
+            return try {
+                val clean = b64.substringAfter("base64,", b64)
+                val bytes = Base64.decode(clean, Base64.DEFAULT)
+                val outFile = safePdfFile(pdfId)
+                outFile.writeBytes(bytes)
+                val pages = getPdfPageCount(pdfId)
+                """{"ok":true,"pages":$pages}"""
+            } catch (e: Exception) {
+                """{"ok":false,"error":"${(e.message ?: "Save failed").replace("\"", "'")}"}"""
+            }
+        }
+
+        @JavascriptInterface
+        fun getPdfPageCount(pdfId: String): Int {
+            return try {
+                val f = safePdfFile(pdfId)
+                if (!f.exists() || f.length() < 128) return 0
+                ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer ->
+                        renderer.pageCount
+                    }
+                }
+            } catch (_: Exception) { 0 }
+        }
+
+        @JavascriptInterface
+        fun renderPdfPage(pdfId: String, pageIndex: Int, targetWidth: Int): String {
+            return try {
+                val f = safePdfFile(pdfId)
+                if (!f.exists()) return ""
+                ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer ->
+                        if (pageIndex < 0 || pageIndex >= renderer.pageCount) return ""
+                        renderer.openPage(pageIndex).use { page ->
+                            val w = targetWidth.coerceIn(480, 2200)
+                            val scale = w.toFloat() / page.width.coerceAtLeast(1)
+                            val h = (page.height * scale).toInt().coerceIn(480, 3200)
+                            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                            val canvas = Canvas(bmp)
+                            canvas.drawColor(Color.WHITE)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val baos = ByteArrayOutputStream()
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 90, baos)
+                            bmp.recycle()
+                            val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+                            "data:image/jpeg;base64,$b64"
+                        }
+                    }
+                }
+            } catch (_: Exception) { "" }
+        }
 
         @JavascriptInterface
         fun downloadFile(url: String, filename: String) {
