@@ -38,25 +38,16 @@
     const splash = document.createElement('div');
     splash.id = 'ma-boot-splash';
     splash.innerHTML = `
-      <div class="ma-boot-logo-wrap">
-        <div class="ma-boot-ring"></div>
-        <svg width="84" height="84" viewBox="0 0 108 108" fill="none">
-          <defs>
-            <linearGradient id="maGrad" x1="28" y1="22" x2="80" y2="86" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#38BDF8"/>
-              <stop offset="100%" stop-color="#2DD4BF"/>
-            </linearGradient>
-          </defs>
-          <path d="M54 14L86 32.5V69.5L54 88L22 69.5V32.5L54 14Z" stroke="url(#maGrad)" stroke-width="2.5" fill="rgba(20,20,31,0.85)"/>
-          <path d="M48 31H60V45H74V57H60V71H48V57H34V45H48V31Z" fill="url(#maGrad)" opacity="0.92"/>
-          <path class="ma-boot-ecg" d="M26 51H41L45 40L51 62L57 37L62 56L66 51H82" stroke="#0a0a14" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
+      <div class="ma-boot-logo-wrap" id="ma-boot-tvg"></div>
       <div class="ma-boot-title">MEDATLAS OS</div>
-      <div class="ma-boot-sub">Offline Clinical Studio · v4.0</div>
+      <div class="ma-boot-sub">Offline Clinical Studio · v4.1</div>
       <div class="ma-boot-bar-track"><div class="ma-boot-bar-fill" id="ma-boot-fill"></div></div>
     `;
     document.body.appendChild(splash);
+    const bootWrap = splash.querySelector('#ma-boot-tvg');
+    if (window.ThorVGRenderer && window.ThorVGRenderer.mountBootLogo) {
+      window.ThorVGRenderer.mountBootLogo(bootWrap);
+    }
     const fill = splash.querySelector('#ma-boot-fill');
     requestAnimationFrame(() => { fill.style.width = '48%'; });
     setTimeout(() => { fill.style.width = '86%'; }, 240);
@@ -214,6 +205,8 @@
     const gardenTreesEl = modal.querySelector('#ma-garden-trees');
     const gardenStatsEl = modal.querySelector('#ma-garden-stats');
 
+    let tvgTreePlayer = null, tvgTreeSpeciesId = null;
+
     const updateUI = () => {
       const sp = SPECIES[speciesIdx], total = durationMins * 60;
       const prog = Math.max(0, Math.min(1, (total - remainingSec) / total));
@@ -225,7 +218,15 @@
 
       ringEl.style.stroke = sp.leaf;
       ringEl.style.strokeDashoffset = String(590.6 * (1 - prog));
-      treeHolder.innerHTML = renderTreeSvg(timerId ? Math.max(0.08, prog) : 0.05, sp);
+      if (window.ThorVGRenderer && window.ThorVGRenderer.mountForestTree) {
+        if (!tvgTreePlayer || tvgTreeSpeciesId !== sp.id) {
+          tvgTreePlayer = window.ThorVGRenderer.mountForestTree(treeHolder, sp.leaf, sp.leaf2);
+          tvgTreeSpeciesId = sp.id;
+        }
+        window.ThorVGRenderer.seekProgress(tvgTreePlayer, timerId ? Math.max(0.06, prog) : 0.08);
+      } else {
+        treeHolder.innerHTML = renderTreeSvg(timerId ? Math.max(0.08, prog) : 0.05, sp);
+      }
 
       if (!timerId) stageLbl.textContent = `Ready to plant ${sp.name} (${durationMins} min)`;
       else if (prog < 0.25) stageLbl.textContent = '🌱 Sprouting — stay in deep focus...';
