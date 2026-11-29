@@ -923,7 +923,7 @@ fun ImportFilesDialog(
                 }
 
                 Text(
-                    "Files parse in the background on Dispatchers.IO with live progress so you can continue studying uninterrupted.",
+                    "Supports Marrow, PrepLadder, DAMS, Cerebellum, DBMCI & BTR HTML QBanks (with images & chapters), .zip packs, Anki .apkg decks, .json, .csv, .tsv & .txt. Parses in the background with anti-bot cleaning.",
                     style = MaterialTheme.typography.bodySmall,
                     color = StitchPrimaryGlow
                 )
@@ -975,14 +975,14 @@ fun ImportFilesDialog(
                 ) {
                     Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Select HTML / .apkg / .tsv / .json Files", fontWeight = FontWeight.Bold)
+                    Text("Select HTML / .zip / .apkg / .json / .csv Files", fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
                     onClick = { showPaste = !showPaste },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (showPaste) "Hide Direct Paste" else "Or Paste Questions / TSV Cards Directly")
+                    Text(if (showPaste) "Hide Direct Paste" else "Or Paste HTML / JSON / MCQs / CSV / TSV Directly")
                 }
 
                 if (showPaste) {
@@ -996,7 +996,7 @@ fun ImportFilesDialog(
                     OutlinedTextField(
                         value = pasteBody,
                         onValueChange = { pasteBody = it },
-                        label = { Text("Paste HTML, JSON, Q1/A-D text, or Front<TAB>Back") },
+                        label = { Text("Paste HTML, JSON, Q1/A-D MCQs, CSV, or Front<TAB>Back") },
                         minLines = 4,
                         modifier = Modifier.fillMaxWidth()
                     )

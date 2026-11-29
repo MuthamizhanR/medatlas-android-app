@@ -61,6 +61,12 @@ class OfflineMediaManager(private val context: Context) {
         return dir
     }
 
+    fun getImagesDir(): File {
+        val dir = File(getPersistentDataDir(), "images")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
     fun getPdfFile(pdfId: String): File {
         val safe = pdfId.replace(Regex("[^a-zA-Z0-9._-]"), "_")
         return File(getPdfDir(), "$safe.pdf")

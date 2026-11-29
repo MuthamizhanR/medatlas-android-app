@@ -493,37 +493,85 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
             val total = uris.size
             var importedQs = 0
             var importedCards = 0
+            var importedModules = 0
             var failed = 0
+            var firstError: String? = null
+            var firstImportedQuestions: List<QuestionEntity>? = null
+
             uris.forEachIndexed { idx, uri ->
                 val name = resolveDisplayName(uri)
                 _transfer.value = BackgroundTransferState(
                     active = true,
                     title = "Importing ${idx + 1} / $total",
                     subtitle = name,
-                    progress = (idx.toFloat() / total.toFloat()).coerceIn(0.05f, 0.95f)
+                    progress = ((idx.toFloat() + 0.25f) / total.toFloat()).coerceIn(0.05f, 0.95f)
                 )
                 runCatching {
-                    val res = ImportersAndCrypto.importFromUri(
+                    val results = ImportersAndCrypto.importUriMulti(
                         getApplication(), uri, name, instituteOverride, subjectOverride, vaultOverride
                     )
-                    dao.upsertModule(res.module)
-                    if (res.questions.isNotEmpty()) {
-                        dao.upsertQuestions(res.questions)
-                        importedQs += res.questions.size
+                    var fileQs = 0
+                    var fileCards = 0
+                    for (res in results) {
+                        if (res.questions.isEmpty() && res.flashcards.isEmpty()) continue
+                        dao.upsertModule(res.module)
+                        importedModules++
+                        if (res.questions.isNotEmpty()) {
+                            res.questions.chunked(500).forEach { batch -> dao.upsertQuestions(batch) }
+                            fileQs += res.questions.size
+                            if (firstImportedQuestions == null) firstImportedQuestions = res.questions
+                        }
+                        if (res.flashcards.isNotEmpty()) {
+                            res.flashcards.chunked(500).forEach { batch -> dao.upsertFlashcards(batch) }
+                            fileCards += res.flashcards.size
+                        }
                     }
-                    if (res.flashcards.isNotEmpty()) {
-                        dao.upsertFlashcards(res.flashcards)
-                        importedCards += res.flashcards.size
+                    if (fileQs == 0 && fileCards == 0) {
+                        throw IllegalStateException("No MCQs or flashcards found in $name")
                     }
-                }.onFailure { failed++ }
+                    importedQs += fileQs
+                    importedCards += fileCards
+                    val logDetail = buildString {
+                        append("Imported $name:")
+                        if (fileQs > 0) append(" +$fileQs MCQs")
+                        if (fileCards > 0) append(" +$fileCards cards")
+                    }
+                    recordTransferLog(logDetail)
+                }.onFailure { err ->
+                    failed++
+                    val reason = err.message?.take(140) ?: err.javaClass.simpleName
+                    if (firstError == null) firstError = reason
+                    recordTransferLog("Import error ($name): $reason")
+                }
             }
             _transfer.value = BackgroundTransferState(active = false)
             refreshStorageStats()
+
+            // If no study session is currently loaded, auto-open the first newly imported chapter
+            val autoQs = firstImportedQuestions
+            if (_study.value.questionIds.isEmpty() && !autoQs.isNullOrEmpty()) {
+                val firstQ = autoQs.first()
+                val chapterQs = autoQs.filter { it.chapterId == firstQ.chapterId }
+                _study.value = StudySessionState(
+                    title = firstQ.chapterTitle,
+                    subtitle = "${firstQ.institute} · ${firstQ.vault.uppercase()} · ${chapterQs.size} Qs",
+                    subjectId = firstQ.subjectId,
+                    chapterId = firstQ.chapterId,
+                    questionIds = chapterQs.map { it.id },
+                    currentIndex = 0,
+                    isTimedMode = false,
+                    questionOpenedAtMs = System.currentTimeMillis()
+                )
+            }
+
             val summary = buildString {
                 if (importedQs > 0) append("+$importedQs MCQs ")
                 if (importedCards > 0) append("+$importedCards cards ")
-                if (failed > 0) append("($failed failed)")
-            }.ifBlank { "No valid items detected in selected files" }
+                if (importedModules > 1) append("($importedModules packs) ")
+                if (failed > 0) {
+                    append(if (importedQs == 0 && importedCards == 0) "Import failed: ${firstError ?: "$failed file(s)"}" else "· $failed failed (${firstError ?: "unreadable"})")
+                }
+            }.ifBlank { "No valid questions or flashcards detected in selected files" }
             showToast(summary.trim())
         }
     }
@@ -537,17 +585,54 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     ) {
         if (rawText.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            _transfer.value = BackgroundTransferState(true, "Importing pasted study content…", title.ifBlank { "Custom Pack" }, 0.45f)
+            val label = title.ifBlank { "Custom Pack" }
+            _transfer.value = BackgroundTransferState(true, "Importing pasted study content…", label, 0.45f)
             runCatching {
-                val res = ImportersAndCrypto.importFromText(title, rawText, instituteOverride, subjectOverride, vaultOverride)
+                val res = ImportersAndCrypto.importFromText(
+                    title = title,
+                    rawText = rawText,
+                    instituteOverride = instituteOverride,
+                    subjectOverride = subjectOverride,
+                    vaultOverride = vaultOverride,
+                    imagesDir = mediaManager.getImagesDir()
+                )
+                if (res.questions.isEmpty() && res.flashcards.isEmpty()) {
+                    throw IllegalStateException("No MCQs or flashcards detected in pasted text")
+                }
                 dao.upsertModule(res.module)
-                if (res.questions.isNotEmpty()) dao.upsertQuestions(res.questions)
-                if (res.flashcards.isNotEmpty()) dao.upsertFlashcards(res.flashcards)
-                val msg = if (res.questions.isNotEmpty()) "Imported ${res.questions.size} MCQs"
-                else "Imported ${res.flashcards.size} flashcards"
+                if (res.questions.isNotEmpty()) {
+                    res.questions.chunked(500).forEach { dao.upsertQuestions(it) }
+                    if (_study.value.questionIds.isEmpty()) {
+                        val firstQ = res.questions.first()
+                        val chQs = res.questions.filter { it.chapterId == firstQ.chapterId }
+                        _study.value = StudySessionState(
+                            title = firstQ.chapterTitle,
+                            subtitle = "${firstQ.institute} · ${firstQ.vault.uppercase()} · ${chQs.size} Qs",
+                            subjectId = firstQ.subjectId,
+                            chapterId = firstQ.chapterId,
+                            questionIds = chQs.map { it.id },
+                            currentIndex = 0,
+                            isTimedMode = false,
+                            questionOpenedAtMs = System.currentTimeMillis()
+                        )
+                    }
+                }
+                if (res.flashcards.isNotEmpty()) {
+                    res.flashcards.chunked(500).forEach { dao.upsertFlashcards(it) }
+                }
+                val msg = buildString {
+                    append("Imported ")
+                    if (res.questions.isNotEmpty()) append("${res.questions.size} MCQs")
+                    if (res.questions.isNotEmpty() && res.flashcards.isNotEmpty()) append(" & ")
+                    if (res.flashcards.isNotEmpty()) append("${res.flashcards.size} flashcards")
+                }
+                recordTransferLog("Pasted ($label): $msg")
+                refreshStorageStats()
                 showToast(msg)
             }.onFailure {
-                showToast("Import failed: ${it.message}")
+                val reason = it.message ?: "Unrecognized format"
+                recordTransferLog("Paste import error: $reason")
+                showToast("Import failed: $reason")
             }
             _transfer.value = BackgroundTransferState(active = false)
         }
@@ -842,9 +927,9 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                     ?: throw IllegalStateException("Cannot read backup file")
                 val backup = ImportersAndCrypto.decryptVault(raw, passphrase)
                 backup.modules.forEach { dao.upsertModule(it) }
-                if (backup.questions.isNotEmpty()) dao.upsertQuestions(backup.questions)
-                if (backup.progress.isNotEmpty()) dao.upsertProgressList(backup.progress)
-                if (backup.flashcards.isNotEmpty()) dao.upsertFlashcards(backup.flashcards)
+                if (backup.questions.isNotEmpty()) backup.questions.chunked(500).forEach { dao.upsertQuestions(it) }
+                if (backup.progress.isNotEmpty()) backup.progress.chunked(500).forEach { dao.upsertProgressList(it) }
+                if (backup.flashcards.isNotEmpty()) backup.flashcards.chunked(500).forEach { dao.upsertFlashcards(it) }
                 if (backup.articles.isNotEmpty()) dao.upsertArticles(backup.articles)
                 if (backup.videoNotes.isNotEmpty()) dao.upsertVideoNotes(backup.videoNotes)
                 if (backup.customVideos.isNotEmpty()) dao.upsertCustomVideos(backup.customVideos)
