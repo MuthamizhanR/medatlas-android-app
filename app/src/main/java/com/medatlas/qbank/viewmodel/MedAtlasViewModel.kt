@@ -500,41 +500,59 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
 
             uris.forEachIndexed { idx, uri ->
                 val name = resolveDisplayName(uri)
+                val baseProgress = idx.toFloat() / total.toFloat()
+                val sliceWeight = 1f / total.toFloat()
                 _transfer.value = BackgroundTransferState(
                     active = true,
                     title = "Importing ${idx + 1} / $total",
                     subtitle = name,
-                    progress = ((idx.toFloat() + 0.25f) / total.toFloat()).coerceIn(0.05f, 0.95f)
+                    progress = (baseProgress + sliceWeight * 0.05f).coerceIn(0.05f, 0.95f)
                 )
                 runCatching {
-                    val results = ImportersAndCrypto.importUriMulti(
-                        getApplication(), uri, name, instituteOverride, subjectOverride, vaultOverride
-                    )
-                    var fileQs = 0
-                    var fileCards = 0
-                    for (res in results) {
-                        if (res.questions.isEmpty() && res.flashcards.isEmpty()) continue
-                        dao.upsertModule(res.module)
-                        importedModules++
-                        if (res.questions.isNotEmpty()) {
-                            res.questions.chunked(500).forEach { batch -> dao.upsertQuestions(batch) }
-                            fileQs += res.questions.size
-                            if (firstImportedQuestions == null) firstImportedQuestions = res.questions
+                    val outcome = ImportersAndCrypto.importUriStreaming(
+                        context = getApplication(),
+                        uri = uri,
+                        displayName = name,
+                        instituteOverride = instituteOverride,
+                        subjectOverride = subjectOverride,
+                        vaultOverride = vaultOverride,
+                        onProgress = { pct, status ->
+                            _transfer.value = BackgroundTransferState(
+                                active = true,
+                                title = "Importing ${idx + 1} / $total · $name",
+                                subtitle = status,
+                                progress = (baseProgress + sliceWeight * pct).coerceIn(0.05f, 0.98f)
+                            )
+                        },
+                        onQuestionBatch = { batch ->
+                            kotlinx.coroutines.runBlocking {
+                                batch.chunked(500).forEach { dao.upsertQuestions(it) }
+                            }
+                        },
+                        onFlashcardBatch = { batch ->
+                            kotlinx.coroutines.runBlocking {
+                                batch.chunked(500).forEach { dao.upsertFlashcards(it) }
+                            }
                         }
-                        if (res.flashcards.isNotEmpty()) {
-                            res.flashcards.chunked(500).forEach { batch -> dao.upsertFlashcards(batch) }
-                            fileCards += res.flashcards.size
+                    )
+                    for (mod in outcome.modules) {
+                        if (mod.itemCount > 0) {
+                            dao.upsertModule(mod)
+                            importedModules++
                         }
                     }
-                    if (fileQs == 0 && fileCards == 0) {
+                    if (outcome.totalQuestions == 0 && outcome.totalFlashcards == 0) {
                         throw IllegalStateException("No MCQs or flashcards found in $name")
                     }
-                    importedQs += fileQs
-                    importedCards += fileCards
+                    if (firstImportedQuestions == null && outcome.firstQuestions.isNotEmpty()) {
+                        firstImportedQuestions = outcome.firstQuestions
+                    }
+                    importedQs += outcome.totalQuestions
+                    importedCards += outcome.totalFlashcards
                     val logDetail = buildString {
                         append("Imported $name:")
-                        if (fileQs > 0) append(" +$fileQs MCQs")
-                        if (fileCards > 0) append(" +$fileCards cards")
+                        if (outcome.totalQuestions > 0) append(" +${outcome.totalQuestions} MCQs")
+                        if (outcome.totalFlashcards > 0) append(" +${outcome.totalFlashcards} cards")
                     }
                     recordTransferLog(logDetail)
                 }.onFailure { err ->

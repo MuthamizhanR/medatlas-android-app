@@ -240,4 +240,99 @@ class ImporterParserTest {
         assertEquals(2, tsvRes.flashcards.size)
         assertEquals("Triad of NPH", tsvRes.flashcards[0].front)
     }
+
+    @Test
+    fun streamsMedAtlasTestsListMultiSubjectChaptersWithImagesAndTrailingCommas() {
+        val html = """
+            <!doctype html>
+            <html>
+            <head><title>Marrow Master Bank</title></head>
+            <body>
+            <script>
+            const TESTS_LIST = [
+              {
+                "title": "Brachial Plexus",
+                "path": ["Marrow", "Anatomy", "Upper Limb"],
+                "questions": [
+                  {
+                    "id": "m1",
+                    "raw_text": "Erb-Duchenne palsy involves which nerve roots? <span style='display:none'>@marrowbot</span>",
+                    "question_images": ["https://cdn.example.com/erb.png"],
+                    "options": [
+                      { "label": "A", "text": "C5-C6", "correct": true },
+                      { "label": "B", "text": "C8-T1", "correct": false },
+                      { "label": "C", "text": "C3-C4", "correct": false },
+                      { "label": "D", "text": "T1-T2", "correct": false },
+                    ],
+                    "explanation": "Upper trunk injury (C5-C6) produces waiter's tip deformity. See https://cdn.example.com/plexus.jpg",
+                  }
+                ]
+              },
+              {
+                "title": "INI-CET 2024 Autonomic Drugs",
+                "breadcrumbs": "PrepLadder > Pharmacology > PYQ",
+                "questions": [
+                  {
+                    "id": "m2",
+                    "text": "Drug of choice for organophosphate poisoning?",
+                    "options": [
+                      { "label": "A", "text": "Physostigmine" },
+                      { "label": "B", "text": "Atropine" },
+                      { "label": "C", "text": "Neostigmine" },
+                      { "label": "D", "text": "Pilocarpine" }
+                    ],
+                    "correct_answer": "B",
+                    "explanation": "Atropine reverses muscarinic toxicity; pralidoxime reactivates AChE.",
+                    "explanation_images": [{ "url": "https://cdn.example.com/op_rx.webp" }]
+                  }
+                ]
+              }
+            ];
+            </script>
+            </body>
+            </html>
+        """.trimIndent()
+
+        val res = ImportersAndCrypto.importFromText("Master_QBank.html", html)
+        assertEquals(2, res.questions.size)
+
+        val q1 = res.questions[0]
+        assertEquals("anatomy", q1.subjectId)
+        assertEquals("Marrow", q1.institute)
+        assertEquals("qbank", q1.vault)
+        assertEquals("Brachial Plexus", q1.chapterTitle)
+        assertEquals(0, q1.correctIndex)
+        assertFalse(q1.stem.contains("@marrowbot"))
+        val q1Imgs = json.decodeFromString<List<String>>(q1.imageUrlsJson)
+        assertTrue(q1Imgs.contains("https://cdn.example.com/erb.png"))
+        assertTrue(q1Imgs.contains("https://cdn.example.com/plexus.jpg"))
+
+        val q2 = res.questions[1]
+        assertEquals("pharmacology", q2.subjectId)
+        assertEquals("PrepLadder", q2.institute)
+        assertEquals("pyq", q2.vault)
+        assertEquals(1, q2.correctIndex)
+        assertTrue(q1.chapterId < q2.chapterId) // Preserves exact sourceOrder
+        val q2Imgs = json.decodeFromString<List<String>>(q2.imageUrlsJson)
+        assertTrue(q2Imgs.contains("https://cdn.example.com/op_rx.webp"))
+    }
+
+    @Test
+    fun resolvesSubjectAliasesAndDynamicClinicalConceptsFromMedAtlasParser() {
+        assertEquals("ent", com.medatlas.qbank.data.StreamingHtmlParser.normalizeSubjectId(listOf("Marrow/E.N.T./Otology")))
+        assertEquals("dermatology", com.medatlas.qbank.data.StreamingHtmlParser.normalizeSubjectId(listOf("Skin & VD Notes")))
+        assertEquals("ophthalmology", com.medatlas.qbank.data.StreamingHtmlParser.normalizeSubjectId(listOf("Opthal_PYQ_2024.html")))
+        assertEquals("obg", com.medatlas.qbank.data.StreamingHtmlParser.normalizeSubjectId(listOf("Marrow/Ed8/Obstetrics & Gynaecology/Labor")))
+        assertEquals("anaesthesia", com.medatlas.qbank.data.StreamingHtmlParser.normalizeSubjectId(listOf("Anasthesia_GT.html")))
+        assertEquals("fmt", com.medatlas.qbank.data.StreamingHtmlParser.normalizeSubjectId(listOf("Forensic Medicine and Toxicology")))
+
+        val mined = com.medatlas.qbank.data.StreamingHtmlParser.extractDynamicConceptsFromText(
+            "Patient with Marfan syndrome has ectopia lentis, PML-RARA t(15;17), HLA-B27 positivity, and massive splenomegaly."
+        )
+        val keys = mined.concepts.map { it.first }
+        assertTrue(keys.any { it.contains("marfan syndrome") })
+        assertTrue(keys.any { it.contains("pml-rara") })
+        assertTrue(keys.any { it.contains("hla-b27") })
+        assertTrue(keys.any { it.contains("splenomegaly") })
+    }
 }

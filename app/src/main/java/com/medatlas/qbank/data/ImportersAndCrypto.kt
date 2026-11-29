@@ -1,16 +1,13 @@
 package com.medatlas.qbank.data
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.provider.OpenableColumns
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.parser.Parser
 import java.io.BufferedInputStream
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.Charset
@@ -18,7 +15,6 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
-import java.util.zip.ZipFile
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
@@ -29,6 +25,13 @@ data class ImportResult(
     val module: StudyModuleEntity,
     val questions: List<QuestionEntity> = emptyList(),
     val flashcards: List<FlashcardEntity> = emptyList()
+)
+
+data class StreamingImportOutcome(
+    val modules: List<StudyModuleEntity>,
+    val totalQuestions: Int,
+    val totalFlashcards: Int,
+    val firstQuestions: List<QuestionEntity>
 )
 
 object ImportersAndCrypto {
@@ -114,15 +117,14 @@ object ImportersAndCrypto {
                     urls += fixed
                 }
             }
+            // Also capture plain external image URLs embedded in text/explanations (from medatlas_parser.js)
+            for (plainUrl in StreamingHtmlParser.extractPlainImageUrls(cleaned)) {
+                urls += plainUrl
+            }
         }
         return urls.toList()
     }
 
-    /**
-     * Converts raw image sources (base64 data URIs, relative ZIP paths, or remote URLs)
-     * into lightweight local `file://` URIs inside [imagesDir] (avoiding Room CursorWindow 2MB crashes
-     * and enabling native Coil offline rendering).
-     */
     internal fun persistImagesOffline(
         rawUrls: List<String>,
         imagesDir: File?,
@@ -146,7 +148,6 @@ object ImportersAndCrypto {
                     }
                 }
                 else -> {
-                    // Relative path inside a ZIP pack or HTML folder (e.g. "images/q12.png" or "./q12.png")
                     val normalized = u.removePrefix("./").removePrefix("/").substringBefore('?').substringBefore('#')
                     val byPath = relativeImageMap[normalized.lowercase()]
                         ?: relativeImageMap[normalized.substringAfterLast('/').lowercase()]
@@ -172,10 +173,10 @@ object ImportersAndCrypto {
         val b64Payload = m.groupValues[2].replace(Regex("\\s+"), "")
         val bytes = runCatching { Base64.getMimeDecoder().decode(b64Payload) }.getOrNull() ?: return null
         if (bytes.size < 32) return null
-        return writeHashedImage(bytes, ext, imagesDir)
+        return writeHashedImagePublic(bytes, ext, imagesDir)
     }
 
-    private fun writeHashedImage(bytes: ByteArray, ext: String, imagesDir: File): String? {
+    internal fun writeHashedImagePublic(bytes: ByteArray, ext: String, imagesDir: File): String? {
         return runCatching {
             if (!imagesDir.exists()) imagesDir.mkdirs()
             val hash = sha256Hex(bytes).take(16)
@@ -197,43 +198,21 @@ object ImportersAndCrypto {
     }
 
     fun detectInstitute(filename: String, sample: String, override: String): String {
-        if (override != "auto" && override.isNotBlank()) return override
-        val cleanSample = if (sample.contains("<style", true) || sample.contains("<script", true)) {
-            cleanAntiBotText(sample).take(1600)
-        } else {
-            sample.take(1600)
-        }
-        val hay = "$filename $cleanSample".lowercase().replace(Regex("[_\\-]+"), " ")
-        return when {
-            hay.contains("marrow") -> "Marrow"
-            hay.contains("prepladder") || hay.contains("prep ladder") -> "PrepLadder"
-            hay.contains("dams") || hay.contains("emedicoz") -> "DAMS"
-            hay.contains("dbmci") || hay.contains("bhatia") || hay.contains("egurukul") || hay.contains("e gurukul") -> "DBMCI / Bhatia"
-            hay.contains("cerebellum") -> "Cerebellum"
-            hay.contains("btr") || hay.contains("zainab") -> "BTR"
-            hay.contains("first aid") || hay.contains("usmle") -> "First Aid"
-            hay.contains("uworld") || hay.contains("amboss") || hay.contains("doctutorials") -> "UWorld / Amboss"
-            hay.contains(".apkg") || hay.contains("anki") -> "Anki"
-            else -> "Custom"
-        }
-    }
-
-    fun detectVault(filename: String, sample: String, override: String): String {
-        if (override != "auto" && override.isNotBlank()) return override
         val cleanSample = if (sample.contains("<style", true) || sample.contains("<script", true)) {
             cleanAntiBotText(sample).take(1200)
         } else {
             sample.take(1200)
         }
-        val hay = "$filename $cleanSample".lowercase().replace(Regex("[_\\-]+"), " ")
-        return when {
-            hay.contains("pyq") || hay.contains("inicet") || hay.contains("ini cet") ||
-                hay.contains("neet pg 20") || hay.contains("neetpg 20") || hay.contains("aiims 20") ||
-                hay.contains("fmge 20") || hay.contains("recall") || hay.contains("previous year") -> "pyq"
-            hay.contains("grand test") || hay.contains("mock test") || hay.contains("mock exam") ||
-                Regex("\\b(?:gt|swt|cbt)\\s*\\d*\\b").containsMatchIn(hay) -> "exam"
-            else -> "qbank"
+        return StreamingHtmlParser.detectInstituteWithPath(filename, emptyList(), cleanSample, override)
+    }
+
+    fun detectVault(filename: String, sample: String, override: String): String {
+        val cleanSample = if (sample.contains("<style", true) || sample.contains("<script", true)) {
+            cleanAntiBotText(sample).take(800)
+        } else {
+            sample.take(800)
         }
+        return StreamingHtmlParser.detectVaultType(filename, emptyList(), cleanSample, override)
     }
 
     fun detectSubjectId(filename: String, sample: String, override: String): String {
@@ -241,39 +220,166 @@ object ImportersAndCrypto {
             return override
         }
         val cleanSample = if (sample.contains("<style", true) || sample.contains("<script", true)) {
-            cleanAntiBotText(sample).take(1600)
+            cleanAntiBotText(sample).take(1200)
         } else {
-            sample.take(1600)
+            sample.take(1200)
         }
-        // Check filename first (strongest signal), then sample text
-        val fileHay = filename.lowercase().replace(Regex("[_\\-.]+"), " ")
-        for ((alias, subId) in CurriculumCatalog.SUBJECT_ALIASES) {
-            if (Regex("\\b${Regex.escape(alias)}\\b").containsMatchIn(fileHay)) {
-                return subId
-            }
+        val candidates = buildList {
+            if (filename.isNotBlank()) add(filename)
+            if (cleanSample.isNotBlank()) add(cleanSample)
         }
-        val sampleHay = cleanSample.lowercase().replace(Regex("[_\\-]+"), " ")
-        for ((alias, subId) in CurriculumCatalog.SUBJECT_ALIASES) {
-            if (alias.length >= 4 && Regex("\\b${Regex.escape(alias)}\\b").containsMatchIn(sampleHay)) {
-                return subId
-            }
-        }
-        return "medicine"
+        return StreamingHtmlParser.normalizeSubjectId(candidates, filename)
     }
 
     fun extractBuzzwords(text: String): List<String> {
         val lower = text.lowercase()
-        val matched = mutableListOf<String>()
+        val matched = LinkedHashSet<String>()
         for (concept in CurriculumCatalog.CLINICAL_CONCEPTS) {
             if (lower.contains(concept.label.lowercase()) || lower.contains(concept.key.replace("_", " "))) {
                 matched += concept.key
             }
         }
-        return matched.distinct().take(8)
+        // Dynamic concept miner from medatlas_parser.js
+        val dynamic = StreamingHtmlParser.extractDynamicConceptsFromText(text)
+        for ((key, _) in dynamic.concepts) {
+            if (matched.size >= 10) break
+            matched += key.replace(' ', '_')
+        }
+        return matched.take(10).toList()
+    }
+
+    private fun queryFileSize(context: Context, uri: Uri): Long {
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L
+            }
+        }.getOrNull() ?: -1L
     }
 
     /**
-     * Single-result entrypoint preserved for compatibility.
+     * Memory-safe streaming URI importer combining the exact `medatlas_parser.js` engine:
+     *  - 400 MB – 2 GB safe random-access `.apkg` / `.zip` via FileChannel
+     *  - 100+ MB safe 4 MB-chunked `TESTS_LIST` / `QUIZ_DATA` / `QBANK_DATA` HTML streaming
+     *  - Full Jsoup DOMParser + multi-schema JSON + CSV/TSV + plaintext heuristic fallback
+     */
+    fun importUriStreaming(
+        context: Context,
+        uri: Uri,
+        displayName: String,
+        instituteOverride: String,
+        subjectOverride: String,
+        vaultOverride: String,
+        onProgress: ((Float, String) -> Unit)? = null,
+        onQuestionBatch: (List<QuestionEntity>) -> Unit,
+        onFlashcardBatch: (List<FlashcardEntity>) -> Unit
+    ): StreamingImportOutcome {
+        val imagesDir = OfflineMediaManager(context).getImagesDir()
+        val fileSize = queryFileSize(context, uri)
+        val lowerName = displayName.lowercase()
+
+        // Peek magic bytes (PK\x03\x04) to detect ZIP / .apkg even when SAF filename lacks an extension
+        val isZipMagic = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val header = ByteArray(4)
+                val n = input.read(header)
+                n >= 4 && header[0] == 0x50.toByte() && header[1] == 0x4B.toByte() &&
+                    (header[2] == 0x03.toByte() || header[2] == 0x05.toByte() || header[2] == 0x07.toByte())
+            } ?: false
+        }.getOrDefault(false)
+
+        if (isZipMagic || lowerName.endsWith(".apkg") || lowerName.endsWith(".zip")) {
+            val zipOut = SlicedZipApkgReader.importZipOrApkgStreaming(
+                context = context,
+                uri = uri,
+                displayName = displayName,
+                fileSizeBytes = fileSize,
+                instituteOverride = instituteOverride,
+                subjectOverride = subjectOverride,
+                vaultOverride = vaultOverride,
+                imagesDir = imagesDir,
+                onProgress = onProgress,
+                onQuestionBatch = onQuestionBatch,
+                onFlashcardBatch = onFlashcardBatch
+            )
+            return StreamingImportOutcome(
+                modules = zipOut.modules,
+                totalQuestions = zipOut.totalQuestions,
+                totalFlashcards = zipOut.totalFlashcards,
+                firstQuestions = zipOut.firstQuestions
+            )
+        }
+
+        // PASS 1 (medatlas_parser.js): Stream-scan HTML files in 4 MB chunks for TESTS_LIST / QUIZ_DATA / QBANK_DATA
+        // Handles 100+ MB Marrow / PrepLadder / DAMS HTMLs without ever loading the whole file into RAM!
+        if (lowerName.endsWith(".html") || lowerName.endsWith(".htm") || fileSize > 8L * 1024 * 1024) {
+            val moduleId = "mod_${UUID.randomUUID().toString().take(8)}"
+            val streamSummary = context.contentResolver.openInputStream(uri)?.use { input ->
+                StreamingHtmlParser.streamParseHtml(
+                    inputStream = BufferedInputStream(input, 64 * 1024),
+                    totalBytes = fileSize,
+                    filename = displayName,
+                    moduleId = moduleId,
+                    instituteOverride = instituteOverride,
+                    subjectOverride = subjectOverride,
+                    vaultOverride = vaultOverride,
+                    imagesDir = imagesDir,
+                    onProgress = onProgress,
+                    onChapterBatch = onQuestionBatch
+                )
+            }
+            if (streamSummary != null && streamSummary.totalQuestions > 0) {
+                val cleanTitle = displayName.substringBeforeLast(".").ifBlank { "Imported QBank" }
+                val mod = StudyModuleEntity(
+                    id = moduleId,
+                    title = cleanTitle,
+                    institute = streamSummary.primaryInstitute,
+                    subjectId = streamSummary.primarySubjectId,
+                    vault = streamSummary.primaryVault,
+                    itemCount = streamSummary.totalQuestions,
+                    moduleType = "qbank"
+                )
+                return StreamingImportOutcome(
+                    modules = listOf(mod),
+                    totalQuestions = streamSummary.totalQuestions,
+                    totalFlashcards = 0,
+                    firstQuestions = streamSummary.firstChapterQuestions
+                )
+            }
+            if (fileSize > 25L * 1024 * 1024) {
+                throw IllegalStateException("Large file (${fileSize / 1_048_576} MB) did not contain a TESTS_LIST/QBANK_DATA block and exceeds 25 MB DOM fallback limit.")
+            }
+        }
+
+        // PASS 2: Generic HTML DOM / JSON / CSV / TSV / Plaintext parser (< 25 MB)
+        onProgress?.invoke(0.45f, "Parsing $displayName…")
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw IllegalStateException("Unable to open file \"$displayName\"")
+        val text = decodeTextSmartPublic(bytes)
+        if (text.isBlank()) throw IllegalStateException("File \"$displayName\" is empty")
+
+        val res = importFromText(
+            title = displayName,
+            rawText = text,
+            instituteOverride = instituteOverride,
+            subjectOverride = subjectOverride,
+            vaultOverride = vaultOverride,
+            imagesDir = imagesDir
+        )
+        if (res.questions.isEmpty() && res.flashcards.isEmpty()) {
+            return StreamingImportOutcome(emptyList(), 0, 0, emptyList())
+        }
+        if (res.questions.isNotEmpty()) onQuestionBatch(res.questions)
+        if (res.flashcards.isNotEmpty()) onFlashcardBatch(res.flashcards)
+        return StreamingImportOutcome(
+            modules = listOf(res.module),
+            totalQuestions = res.questions.size,
+            totalFlashcards = res.flashcards.size,
+            firstQuestions = res.questions
+        )
+    }
+
+    /**
+     * Compatibility wrapper returning a single ImportResult.
      */
     fun importFromUri(
         context: Context,
@@ -283,88 +389,30 @@ object ImportersAndCrypto {
         subjectOverride: String,
         vaultOverride: String
     ): ImportResult {
-        val all = importUriMulti(context, uri, displayName, instituteOverride, subjectOverride, vaultOverride)
-        if (all.isEmpty()) {
-            throw IllegalStateException("No questions or flashcards detected in $displayName")
-        }
-        if (all.size == 1) return all.first()
-        val first = all.first().module
-        val mergedQs = all.flatMap { it.questions }
-        val mergedFcs = all.flatMap { it.flashcards }
-        val type = if (mergedQs.isNotEmpty()) "qbank" else "flashcards"
-        val count = if (mergedQs.isNotEmpty()) mergedQs.size else mergedFcs.size
-        return ImportResult(
-            module = first.copy(itemCount = count, moduleType = type),
-            questions = mergedQs,
-            flashcards = mergedFcs
-        )
-    }
-
-    /**
-     * Full multi-result URI importer supporting `.html`, `.htm`, `.json`, `.apkg`, `.zip` (multi-file packs
-     * with embedded images), `.csv`, `.tsv`, and `.txt` — with ZIP magic-byte detection & UTF-8 BOM handling.
-     */
-    fun importUriMulti(
-        context: Context,
-        uri: Uri,
-        displayName: String,
-        instituteOverride: String,
-        subjectOverride: String,
-        vaultOverride: String
-    ): List<ImportResult> {
-        val imagesDir = OfflineMediaManager(context).getImagesDir()
-        val lowerName = displayName.lowercase()
-
-        val rawStream = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalStateException("Unable to open file \"$displayName\"")
-
-        val buffered = BufferedInputStream(rawStream, 16 * 1024)
-        buffered.mark(8)
-        val header = ByteArray(4)
-        val read = buffered.read(header)
-        buffered.reset()
-
-        val isZipMagic = read >= 4 &&
-            header[0] == 0x50.toByte() && header[1] == 0x4B.toByte() &&
-            (header[2] == 0x03.toByte() || header[2] == 0x05.toByte() || header[2] == 0x07.toByte())
-
-        if (isZipMagic || lowerName.endsWith(".apkg") || lowerName.endsWith(".zip")) {
-            buffered.use { stream ->
-                return importZipOrApkgStream(
-                    context = context,
-                    stream = stream,
-                    displayName = displayName,
-                    instituteOverride = instituteOverride,
-                    subjectOverride = subjectOverride,
-                    vaultOverride = vaultOverride,
-                    imagesDir = imagesDir
-                )
-            }
-        }
-
-        val bytes = buffered.use { it.readBytes() }
-        val text = decodeTextSmart(bytes)
-        if (text.isBlank()) {
-            throw IllegalStateException("File \"$displayName\" is empty")
-        }
-        val res = importFromText(
-            title = displayName,
-            rawText = text,
+        val qs = mutableListOf<QuestionEntity>()
+        val fcs = mutableListOf<FlashcardEntity>()
+        val out = importUriStreaming(
+            context = context,
+            uri = uri,
+            displayName = displayName,
             instituteOverride = instituteOverride,
             subjectOverride = subjectOverride,
             vaultOverride = vaultOverride,
-            imagesDir = imagesDir
+            onQuestionBatch = { qs += it },
+            onFlashcardBatch = { fcs += it }
         )
-        return if (res.questions.isEmpty() && res.flashcards.isEmpty()) emptyList() else listOf(res)
+        val mod = out.modules.firstOrNull()
+            ?: throw IllegalStateException("No questions or flashcards detected in $displayName")
+        val type = if (qs.isNotEmpty()) "qbank" else "flashcards"
+        val count = if (qs.isNotEmpty()) qs.size else fcs.size
+        return ImportResult(mod.copy(itemCount = count, moduleType = type), qs, fcs)
     }
 
-    private fun decodeTextSmart(bytes: ByteArray): String {
+    internal fun decodeTextSmartPublic(bytes: ByteArray): String {
         if (bytes.isEmpty()) return ""
-        // Strip UTF-8 BOM
         if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
             return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
         }
-        // UTF-16 LE / BE BOM
         if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) {
             return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE)
         }
@@ -372,7 +420,6 @@ object ImportersAndCrypto {
             return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
         }
         val utf8 = String(bytes, Charsets.UTF_8)
-        // If decoded UTF-8 contains lots of replacement chars, fall back to Windows-1252 / ISO-8859-1
         val badChars = utf8.take(4000).count { it == '\uFFFD' }
         return if (badChars > 12) String(bytes, Charset.forName("ISO-8859-1")) else utf8
     }
@@ -390,6 +437,37 @@ object ImportersAndCrypto {
         val moduleId = "mod_${UUID.randomUUID().toString().take(8)}"
         val lowerTitle = title.lowercase()
         val trimmed = stripZeroWidth(rawText).trim()
+
+        // 0. Check for TESTS_LIST / QUIZ_DATA / QBANK_DATA streaming format inside HTML/JS text
+        if (rawText.contains("TESTS_LIST", true) || rawText.contains("QUIZ_DATA", true) || rawText.contains("QBANK_DATA", true)) {
+            val collectedQs = mutableListOf<QuestionEntity>()
+            val summary = StreamingHtmlParser.streamParseHtml(
+                inputStream = ByteArrayInputStream(rawText.toByteArray(Charsets.UTF_8)),
+                totalBytes = rawText.length.toLong(),
+                filename = title.ifBlank { "study.html" },
+                moduleId = moduleId,
+                instituteOverride = instituteOverride,
+                subjectOverride = subjectOverride,
+                vaultOverride = vaultOverride,
+                imagesDir = imagesDir,
+                relativeImageMap = relativeImageMap,
+                onChapterBatch = { collectedQs += it }
+            )
+            if (collectedQs.isNotEmpty()) {
+                return ImportResult(
+                    module = StudyModuleEntity(
+                        id = moduleId,
+                        title = cleanTitle,
+                        institute = summary.primaryInstitute,
+                        subjectId = summary.primarySubjectId,
+                        vault = summary.primaryVault,
+                        itemCount = collectedQs.size,
+                        moduleType = "qbank"
+                    ),
+                    questions = collectedQs
+                )
+            }
+        }
 
         // 1. JSON array/object (All QBank schemas, nested chapters, MedAtlas backups, Flashcards)
         if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
@@ -423,14 +501,13 @@ object ImportersAndCrypto {
             }
         }
 
-        // Clean text for auto-detection & plaintext / delimited formats
         val stripped = cleanAntiBotText(rawText)
         val inst = detectInstitute(title, stripped, instituteOverride)
         val subId = detectSubjectId(title, stripped, subjectOverride)
         val vault = detectVault(title, stripped, vaultOverride)
 
         // 3. TSV / Tab-separated (MCQs or Flashcards)
-        val nonEmptyLines = trimmed.lines().filter { it.isNotBlank() }
+        val nonEmptyLines = trimmed.lines().filter { it.isNotBlank() && !it.trimStart().startsWith("#") }
         val tabLines = nonEmptyLines.count { it.contains('\t') }
         if (lowerTitle.endsWith(".tsv") || (tabLines >= 2 && tabLines >= nonEmptyLines.size / 2)) {
             val tsvParsed = StructuredParsers.parseDelimitedContent(trimmed, '\t', moduleId, cleanTitle, inst, subId, vault)
@@ -457,7 +534,7 @@ object ImportersAndCrypto {
             )
         }
 
-        // 6. Final Fallback: save meaningful note paragraphs as Flashcards (never CSS/garbage)
+        // 6. Final Fallback: meaningful note paragraphs as Flashcards
         val fallbackCards = stripped.split("\n\n")
             .map { it.trim() }
             .filter { it.length >= 25 }
@@ -479,262 +556,6 @@ object ImportersAndCrypto {
             module = StudyModuleEntity(moduleId, cleanTitle, inst, subId, vault, fallbackCards.size, "flashcards"),
             flashcards = fallbackCards
         )
-    }
-
-    // -------------------------------------------------------------------------
-    // ZIP ARCHIVE & ANKI .APKG IMPORTER
-    // -------------------------------------------------------------------------
-    private fun importZipOrApkgStream(
-        context: Context,
-        stream: BufferedInputStream,
-        displayName: String,
-        instituteOverride: String,
-        subjectOverride: String,
-        vaultOverride: String,
-        imagesDir: File
-    ): List<ImportResult> {
-        val tempZip = File(context.cacheDir, "medatlas_zip_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}.zip")
-        try {
-            FileOutputStream(tempZip).use { out -> stream.copyTo(out) }
-            ZipFile(tempZip).use { zip ->
-                val entries = zip.entries().toList().filter { e ->
-                    !e.isDirectory &&
-                        !e.name.contains("..") &&
-                        !e.name.startsWith("/") &&
-                        !e.name.startsWith("__MACOSX/") &&
-                        !e.name.substringAfterLast('/').startsWith("._")
-                }
-
-                // Detect whether this ZIP is an Anki .apkg package
-                val anki21 = entries.firstOrNull { it.name.substringAfterLast('/').equals("collection.anki21", true) }
-                val anki2 = entries.firstOrNull { it.name.substringAfterLast('/').equals("collection.anki2", true) }
-                val anki21b = entries.firstOrNull { it.name.substringAfterLast('/').equals("collection.anki21b", true) }
-
-                if (anki21 != null || anki2 != null || anki21b != null) {
-                    val apkgRes = parseAnkiZip(
-                        context = context,
-                        zip = zip,
-                        entries = entries,
-                        anki21Entry = anki21,
-                        anki2Entry = anki2,
-                        hasAnki21b = anki21b != null,
-                        displayName = displayName,
-                        instituteOverride = instituteOverride,
-                        subjectOverride = subjectOverride,
-                        imagesDir = imagesDir
-                    )
-                    return if (apkgRes.flashcards.isNotEmpty()) listOf(apkgRes) else emptyList()
-                }
-
-                // Otherwise, treat as a QBank / Study Pack .zip archive!
-                // Step 1: Extract embedded images so relative <img src="images/q1.png"> links work offline
-                val imageExts = setOf("png", "jpg", "jpeg", "webp", "gif")
-                val relativeImageMap = HashMap<String, String>()
-                for (e in entries) {
-                    val ext = e.name.substringAfterLast('.', "").lowercase()
-                    if (ext in imageExts && e.size in 32..12_000_000) {
-                        val bytes = zip.getInputStream(e).use { it.readBytes() }
-                        val uriStr = writeHashedImage(bytes, if (ext == "jpeg") "jpg" else ext, imagesDir)
-                        if (uriStr != null) {
-                            val normPath = e.name.removePrefix("./").removePrefix("/").lowercase()
-                            relativeImageMap[normPath] = uriStr
-                            relativeImageMap[normPath.substringAfterLast('/')] = uriStr
-                        }
-                    }
-                }
-
-                // Step 2: Parse every supported document file inside the ZIP archive
-                val docExts = setOf("html", "htm", "json", "tsv", "csv", "txt")
-                val results = mutableListOf<ImportResult>()
-                val zipBase = displayName.substringBeforeLast(".")
-
-                for (e in entries) {
-                    val ext = e.name.substringAfterLast('.', "").lowercase()
-                    if (ext !in docExts) continue
-                    val entryBytes = zip.getInputStream(e).use { it.readBytes() }
-                    val text = decodeTextSmart(entryBytes)
-                    if (text.isBlank()) continue
-
-                    val entryName = e.name.substringAfterLast('/')
-                    val entryTitle = entryName.ifBlank { zipBase }
-                    // Inherit zip filename cues for institute/subject if overrides are "auto"
-                    val effInst = if (instituteOverride == "auto") {
-                        val fromZip = detectInstitute(zipBase, "", "auto")
-                        if (fromZip != "Custom") fromZip else "auto"
-                    } else instituteOverride
-
-                    val res = runCatching {
-                        importFromText(
-                            title = entryTitle,
-                            rawText = text,
-                            instituteOverride = effInst,
-                            subjectOverride = subjectOverride,
-                            vaultOverride = vaultOverride,
-                            imagesDir = imagesDir,
-                            relativeImageMap = relativeImageMap
-                        )
-                    }.getOrNull()
-
-                    if (res != null && (res.questions.isNotEmpty() || res.flashcards.isNotEmpty())) {
-                        results += res
-                    }
-                }
-
-                if (results.isEmpty()) {
-                    throw IllegalStateException("No readable HTML, JSON, CSV, TSV, or TXT study files found inside \"$displayName\"")
-                }
-                return results
-            }
-        } finally {
-            tempZip.delete()
-        }
-    }
-
-    private fun parseAnkiZip(
-        context: Context,
-        zip: ZipFile,
-        entries: List<java.util.zip.ZipEntry>,
-        anki21Entry: java.util.zip.ZipEntry?,
-        anki2Entry: java.util.zip.ZipEntry?,
-        hasAnki21b: Boolean,
-        displayName: String,
-        instituteOverride: String,
-        subjectOverride: String,
-        imagesDir: File
-    ): ImportResult {
-        val dbEntry = anki21Entry ?: anki2Entry
-            ?: throw IllegalStateException("This .apkg uses Anki 23.10+ zstd format (.anki21b). Re-export in Anki with 'Support older Anki versions' enabled.")
-
-        val fallbackDeckName = displayName.substringBeforeLast(".").ifBlank { "Anki Deck" }
-        val moduleId = "apkg_${UUID.randomUUID().toString().take(8)}"
-        val inst = if (instituteOverride == "auto") "Anki" else instituteOverride
-        val defaultSubId = detectSubjectId(fallbackDeckName, "", subjectOverride)
-
-        // Extract Anki media mapping ("0": "ecg.jpg") to offline cache if small enough
-        val mediaEntry = entries.firstOrNull { it.name.substringAfterLast('/').equals("media", true) }
-        val mediaMap = HashMap<String, String>()
-        if (mediaEntry != null) {
-            runCatching {
-                val mediaJsonStr = zip.getInputStream(mediaEntry).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                if (mediaJsonStr.trim().startsWith("{")) {
-                    val obj = json.parseToJsonElement(mediaJsonStr).jsonObject
-                    val entryByName = entries.associateBy { it.name.substringAfterLast('/') }
-                    var extractedCount = 0
-                    for ((numKey, filenameEl) in obj) {
-                        if (extractedCount >= 400) break
-                        val fname = filenameEl.jsonPrimitive.contentOrNull ?: continue
-                        val ext = fname.substringAfterLast('.', "").lowercase()
-                        if (ext !in setOf("png", "jpg", "jpeg", "webp", "gif")) continue
-                        val zipEntry = entryByName[numKey] ?: continue
-                        if (zipEntry.size > 4_000_000) continue
-                        val bytes = zip.getInputStream(zipEntry).use { it.readBytes() }
-                        val saved = writeHashedImage(bytes, if (ext == "jpeg") "jpg" else ext, imagesDir)
-                        if (saved != null) {
-                            mediaMap[fname.lowercase()] = saved
-                            extractedCount++
-                        }
-                    }
-                }
-            }
-        }
-
-        val tempDb = File(context.cacheDir, "medatlas_anki_${System.currentTimeMillis()}.sqlite")
-        try {
-            zip.getInputStream(dbEntry).use { input ->
-                FileOutputStream(tempDb).use { out -> input.copyTo(out) }
-            }
-
-            val cards = mutableListOf<FlashcardEntity>()
-            val db = SQLiteDatabase.openDatabase(tempDb.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
-            db.use { sqlite ->
-                // 1. Read real deck names from `col.decks` JSON (Anki2/Anki21) or `decks` table
-                val deckNames = HashMap<Long, String>()
-                runCatching {
-                    sqlite.rawQuery("SELECT decks FROM col LIMIT 1", null).use { c ->
-                        if (c.moveToFirst()) {
-                            val decksJson = c.getString(0) ?: ""
-                            if (decksJson.trim().startsWith("{")) {
-                                val rootObj = json.parseToJsonElement(decksJson).jsonObject
-                                for ((didStr, deckEl) in rootObj) {
-                                    val did = didStr.toLongOrNull() ?: continue
-                                    val dObj = deckEl as? JsonObject ?: continue
-                                    val name = dObj["name"]?.jsonPrimitive?.contentOrNull?.trim()
-                                    if (!name.isNullOrBlank() && !name.equals("Default", true)) {
-                                        deckNames[did] = name
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (deckNames.isEmpty()) {
-                    runCatching {
-                        sqlite.rawQuery("SELECT id, name FROM decks", null).use { c ->
-                            while (c.moveToNext()) {
-                                val did = c.getLong(0)
-                                val name = c.getString(1)?.replace('\u001f', ':')?.trim()
-                                if (!name.isNullOrBlank() && !name.equals("Default", true)) {
-                                    deckNames[did] = name
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 2. Read notes joined with cards so each note gets its true sub-deck name
-                val query = """
-                    SELECT n.id, n.flds, COALESCE(MIN(c.did), 1)
-                    FROM notes n
-                    LEFT JOIN cards c ON c.nid = n.id
-                    GROUP BY n.id
-                    LIMIT 30000
-                """.trimIndent()
-
-                var sawAnki21bStub = false
-                sqlite.rawQuery(query, null).use { cursor ->
-                    var count = 0
-                    while (cursor.moveToNext()) {
-                        val flds = cursor.getString(1) ?: continue
-                        val did = cursor.getLong(2)
-                        val parts = flds.split('\u001f')
-                        val front = cleanAntiBotText(parts.getOrNull(0))
-                        val back = cleanAntiBotText(parts.drop(1).filter { it.isNotBlank() }.joinToString("\n\n"))
-
-                        if (front.contains("Please update to the latest Anki version", ignoreCase = true)) {
-                            sawAnki21bStub = true
-                            continue
-                        }
-                        if (front.isBlank()) continue
-
-                        val resolvedDeck = deckNames[did]?.ifBlank { fallbackDeckName } ?: fallbackDeckName
-                        val cardSub = detectSubjectId(resolvedDeck, front.take(200), subjectOverride.ifBlank { defaultSubId })
-                        count++
-                        cards += FlashcardEntity(
-                            id = "${moduleId}_c_$count",
-                            moduleId = moduleId,
-                            deckName = resolvedDeck,
-                            subjectId = cardSub,
-                            institute = inst,
-                            front = front,
-                            back = back.ifBlank { front }
-                        )
-                    }
-                }
-
-                if (cards.isEmpty() && (hasAnki21b || sawAnki21bStub)) {
-                    throw IllegalStateException(
-                        "This .apkg uses Anki 23.10+ zstd format (.anki21b). Re-export in Anki with 'Support older Anki versions' checked."
-                    )
-                }
-            }
-
-            return ImportResult(
-                module = StudyModuleEntity(moduleId, fallbackDeckName, inst, defaultSubId, "qbank", cards.size, "flashcards"),
-                flashcards = cards
-            )
-        } finally {
-            tempDb.delete()
-        }
     }
 
     // -------------------------------------------------------------------------
