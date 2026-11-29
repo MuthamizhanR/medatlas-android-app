@@ -469,7 +469,11 @@ class MainActivity : AppCompatActivity() {
 
         webView.webViewClient = object : WebViewClientCompat() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(request.url)
+                val resp = assetLoader.shouldInterceptRequest(request.url)
+                if (resp != null && request.url.path?.endsWith(".wasm", ignoreCase = true) == true) {
+                    resp.mimeType = "application/wasm"
+                }
+                return resp
             }
         }
 
