@@ -304,8 +304,10 @@ class ImporterParserTest {
         assertEquals(0, q1.correctIndex)
         assertFalse(q1.stem.contains("@marrowbot"))
         val q1Imgs = json.decodeFromString<List<String>>(q1.imageUrlsJson)
+        val q1ExpImgs = json.decodeFromString<List<String>>(q1.explanationImagesJson)
         assertTrue(q1Imgs.contains("https://cdn.example.com/erb.png"))
-        assertTrue(q1Imgs.contains("https://cdn.example.com/plexus.jpg"))
+        assertFalse(q1Imgs.contains("https://cdn.example.com/plexus.jpg"))
+        assertTrue(q1ExpImgs.contains("https://cdn.example.com/plexus.jpg"))
 
         val q2 = res.questions[1]
         assertEquals("pharmacology", q2.subjectId)
@@ -313,8 +315,8 @@ class ImporterParserTest {
         assertEquals("pyq", q2.vault)
         assertEquals(1, q2.correctIndex)
         assertTrue(q1.chapterId < q2.chapterId) // Preserves exact sourceOrder
-        val q2Imgs = json.decodeFromString<List<String>>(q2.imageUrlsJson)
-        assertTrue(q2Imgs.contains("https://cdn.example.com/op_rx.webp"))
+        val q2ExpImgs = json.decodeFromString<List<String>>(q2.explanationImagesJson)
+        assertTrue(q2ExpImgs.contains("https://cdn.example.com/op_rx.webp"))
     }
 
     @Test
