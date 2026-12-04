@@ -125,6 +125,8 @@ object ImportersAndCrypto {
         return urls.toList()
     }
 
+    private val driveImgIdRegex = Regex("(?:drive\\.google\\.com/(?:file/d/|open\\?id=|uc\\?(?:.*&)?id=)|/d/)([a-zA-Z0-9_-]{15,})")
+
     internal fun persistImagesOffline(
         rawUrls: List<String>,
         imagesDir: File?,
@@ -137,7 +139,11 @@ object ImportersAndCrypto {
             if (u.isBlank()) continue
             when {
                 u.startsWith("file://", true) || u.startsWith("http://", true) || u.startsWith("https://", true) -> {
-                    resolved += u
+                    val normalizedUrl = if (u.contains("drive.google.com", ignoreCase = true)) {
+                        val m = driveImgIdRegex.find(u)
+                        if (m != null) "https://lh3.googleusercontent.com/d/${m.groupValues[1]}" else u
+                    } else u
+                    resolved += normalizedUrl
                 }
                 u.startsWith("data:image/", true) -> {
                     if (imagesDir != null) {
@@ -534,27 +540,36 @@ object ImportersAndCrypto {
             )
         }
 
-        // 6. Final Fallback: meaningful note paragraphs as Flashcards
-        val fallbackCards = stripped.split("\n\n")
-            .map { it.trim() }
-            .filter { it.length >= 25 }
-            .take(80)
-            .mapIndexed { idx, block ->
-                val firstLine = block.substringBefore('\n').take(180).trim()
-                val rest = block.substringAfter('\n', block).trim()
-                FlashcardEntity(
-                    id = "${moduleId}_fc_$idx",
-                    moduleId = moduleId,
-                    deckName = cleanTitle,
-                    subjectId = subId,
-                    institute = inst,
-                    front = firstLine,
-                    back = rest.ifBlank { firstLine }
+        // 6. Final Fallback: meaningful note paragraphs as Flashcards (plain text only, never raw HTML pages)
+        if (!lowerTitle.endsWith(".html") && !lowerTitle.endsWith(".htm") && !HtmlQbankParser.looksLikeHtml(trimmed)) {
+            val fallbackCards = stripped.split("\n\n")
+                .map { it.trim() }
+                .filter { it.length >= 25 }
+                .take(80)
+                .mapIndexed { idx, block ->
+                    val firstLine = block.substringBefore('\n').take(180).trim()
+                    val rest = block.substringAfter('\n', block).trim()
+                    FlashcardEntity(
+                        id = "${moduleId}_fc_$idx",
+                        moduleId = moduleId,
+                        deckName = cleanTitle,
+                        subjectId = subId,
+                        institute = inst,
+                        front = firstLine,
+                        back = rest.ifBlank { firstLine }
+                    )
+                }
+            if (fallbackCards.isNotEmpty()) {
+                return ImportResult(
+                    module = StudyModuleEntity(moduleId, cleanTitle, inst, subId, vault, fallbackCards.size, "flashcards"),
+                    flashcards = fallbackCards
                 )
             }
+        }
         return ImportResult(
-            module = StudyModuleEntity(moduleId, cleanTitle, inst, subId, vault, fallbackCards.size, "flashcards"),
-            flashcards = fallbackCards
+            module = StudyModuleEntity(moduleId, cleanTitle, inst, subId, vault, 0, "qbank"),
+            questions = emptyList(),
+            flashcards = emptyList()
         )
     }
 
@@ -606,13 +621,14 @@ object ImportersAndCrypto {
 
     // -------------------------------------------------------------------------
     // AES-256-GCM VAULT ENCRYPTION / DECRYPTION (PBKDF2WithHmacSHA256)
+    // Supports v5 MEDATLAS_V5_AESGCM and legacy MedAtlas-AES256-Vault JSON
     // -------------------------------------------------------------------------
     fun encryptVault(backup: EncryptedVaultBackup, passphrase: String): String {
         require(passphrase.length >= 4) { "Passphrase must be at least 4 characters" }
         val plaintext = json.encodeToString(backup).toByteArray(Charsets.UTF_8)
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-        val key = deriveAesKey(passphrase, salt)
+        val key = deriveAesKey(passphrase, salt, 65536)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
         val ciphertext = cipher.doFinal(plaintext)
@@ -626,6 +642,19 @@ object ImportersAndCrypto {
     fun decryptVault(payload: String, passphrase: String): EncryptedVaultBackup {
         val trimmed = payload.trim()
         if (trimmed.startsWith("{")) {
+            val root = runCatching { json.parseToJsonElement(trimmed) as? kotlinx.serialization.json.JsonObject }.getOrNull()
+            val fmt = (root?.get("format") as? kotlinx.serialization.json.JsonPrimitive)?.content
+            if (root != null && fmt == "MedAtlas-AES256-Vault") {
+                val dec = Base64.getMimeDecoder()
+                val salt = dec.decode((root["salt"] as kotlinx.serialization.json.JsonPrimitive).content)
+                val iv = dec.decode((root["iv"] as kotlinx.serialization.json.JsonPrimitive).content)
+                val ciphertext = dec.decode((root["data"] as kotlinx.serialization.json.JsonPrimitive).content)
+                val key = deriveAesKey(passphrase, salt, 100000)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+                val plaintext = cipher.doFinal(ciphertext)
+                return json.decodeFromString(String(plaintext, Charsets.UTF_8))
+            }
             return json.decodeFromString(trimmed)
         }
         val parts = trimmed.split(":")
@@ -634,16 +663,16 @@ object ImportersAndCrypto {
         val salt = dec.decode(parts[1])
         val iv = dec.decode(parts[2])
         val ciphertext = dec.decode(parts[3])
-        val key = deriveAesKey(passphrase, salt)
+        val key = deriveAesKey(passphrase, salt, 65536)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
         val plaintext = cipher.doFinal(ciphertext)
         return json.decodeFromString(String(plaintext, Charsets.UTF_8))
     }
 
-    private fun deriveAesKey(passphrase: String, salt: ByteArray): SecretKeySpec {
+    private fun deriveAesKey(passphrase: String, salt: ByteArray, iterations: Int = 65536): SecretKeySpec {
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val spec = PBEKeySpec(passphrase.toCharArray(), salt, 65536, 256)
+        val spec = PBEKeySpec(passphrase.toCharArray(), salt, iterations, 256)
         return SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
     }
 }

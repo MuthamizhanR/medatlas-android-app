@@ -39,7 +39,7 @@ data class StreamParseSummary(
 object StreamingHtmlParser {
 
     private val testsListStartRegex = Regex(
-        "(?:const|let|var|window\\.)\\s*(?:TESTS_LIST|QUIZ_DATA|QBANK_DATA|QUESTIONS_LIST|CHAPTERS_DATA)\\s*=\\s*\\[",
+        "(?:(?:const|let|var|window\\.)\\s*)?(?:TESTS_LIST|QUIZ_DATA|QBANK_DATA|QUESTIONS_LIST|CHAPTERS_DATA|questions|mcqs|qbank|data|DATA)\\s*=\\s*\\[",
         RegexOption.IGNORE_CASE
     )
     private val trailingCommaRegex = Regex(",\\s*([\\}\\]])")
@@ -601,7 +601,7 @@ object StreamingHtmlParser {
         val flatQuestionAccumulator = mutableListOf<QuestionEntity>()
 
         fun processParsedObject(parsed: JsonObject) {
-            val qArr = parsed["questions"] as? JsonArray
+            val qArr = (parsed["questions"] ?: parsed["mcqs"]) as? JsonArray
             if (qArr != null && qArr.isNotEmpty()) {
                 val pathArr = extractPathSegments(parsed)
                 val baseTitle = ImportersAndCrypto.cleanAntiBotText(

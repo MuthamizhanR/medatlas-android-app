@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.medatlas.qbank.data.AmbientSoundMode
 import com.medatlas.qbank.data.CoreBtrVideo
 import com.medatlas.qbank.data.CurriculumCatalog
@@ -509,6 +510,30 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                     progress = (baseProgress + sliceWeight * 0.05f).coerceIn(0.05f, 0.95f)
                 )
                 runCatching {
+                    val pendingQs = ArrayList<QuestionEntity>(4096)
+                    val pendingFcs = ArrayList<FlashcardEntity>(2048)
+
+                    fun flushPending(force: Boolean) {
+                        if (pendingQs.size >= 4000 || (force && pendingQs.isNotEmpty())) {
+                            val toWrite = pendingQs.toList()
+                            pendingQs.clear()
+                            kotlinx.coroutines.runBlocking {
+                                db.withTransaction {
+                                    toWrite.chunked(500).forEach { dao.upsertQuestions(it) }
+                                }
+                            }
+                        }
+                        if (pendingFcs.size >= 2000 || (force && pendingFcs.isNotEmpty())) {
+                            val toWrite = pendingFcs.toList()
+                            pendingFcs.clear()
+                            kotlinx.coroutines.runBlocking {
+                                db.withTransaction {
+                                    toWrite.chunked(500).forEach { dao.upsertFlashcards(it) }
+                                }
+                            }
+                        }
+                    }
+
                     val outcome = ImportersAndCrypto.importUriStreaming(
                         context = getApplication(),
                         uri = uri,
@@ -525,20 +550,21 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                             )
                         },
                         onQuestionBatch = { batch ->
-                            kotlinx.coroutines.runBlocking {
-                                batch.chunked(500).forEach { dao.upsertQuestions(it) }
-                            }
+                            pendingQs.addAll(batch)
+                            flushPending(force = false)
                         },
                         onFlashcardBatch = { batch ->
-                            kotlinx.coroutines.runBlocking {
-                                batch.chunked(500).forEach { dao.upsertFlashcards(it) }
-                            }
+                            pendingFcs.addAll(batch)
+                            flushPending(force = false)
                         }
                     )
-                    for (mod in outcome.modules) {
-                        if (mod.itemCount > 0) {
-                            dao.upsertModule(mod)
-                            importedModules++
+                    flushPending(force = true)
+                    db.withTransaction {
+                        for (mod in outcome.modules) {
+                            if (mod.itemCount > 0) {
+                                dao.upsertModule(mod)
+                                importedModules++
+                            }
                         }
                     }
                     if (outcome.totalQuestions == 0 && outcome.totalFlashcards == 0) {
@@ -944,14 +970,16 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                     ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                     ?: throw IllegalStateException("Cannot read backup file")
                 val backup = ImportersAndCrypto.decryptVault(raw, passphrase)
-                backup.modules.forEach { dao.upsertModule(it) }
-                if (backup.questions.isNotEmpty()) backup.questions.chunked(500).forEach { dao.upsertQuestions(it) }
-                if (backup.progress.isNotEmpty()) backup.progress.chunked(500).forEach { dao.upsertProgressList(it) }
-                if (backup.flashcards.isNotEmpty()) backup.flashcards.chunked(500).forEach { dao.upsertFlashcards(it) }
-                if (backup.articles.isNotEmpty()) dao.upsertArticles(backup.articles)
-                if (backup.videoNotes.isNotEmpty()) dao.upsertVideoNotes(backup.videoNotes)
-                if (backup.customVideos.isNotEmpty()) dao.upsertCustomVideos(backup.customVideos)
-                if (backup.focusSessions.isNotEmpty()) dao.insertFocusSessions(backup.focusSessions)
+                db.withTransaction {
+                    backup.modules.forEach { dao.upsertModule(it) }
+                    if (backup.questions.isNotEmpty()) backup.questions.chunked(500).forEach { dao.upsertQuestions(it) }
+                    if (backup.progress.isNotEmpty()) backup.progress.chunked(500).forEach { dao.upsertProgressList(it) }
+                    if (backup.flashcards.isNotEmpty()) backup.flashcards.chunked(500).forEach { dao.upsertFlashcards(it) }
+                    if (backup.articles.isNotEmpty()) dao.upsertArticles(backup.articles)
+                    if (backup.videoNotes.isNotEmpty()) dao.upsertVideoNotes(backup.videoNotes)
+                    if (backup.customVideos.isNotEmpty()) dao.upsertCustomVideos(backup.customVideos)
+                    if (backup.focusSessions.isNotEmpty()) dao.insertFocusSessions(backup.focusSessions)
+                }
                 showToast("Restored ${backup.questions.size} MCQs & ${backup.flashcards.size} cards")
             }.onFailure {
                 showToast("Restore failed: check PIN or file format")

@@ -884,6 +884,7 @@ fun ImportFilesDialog(
     onImportPaste: (title: String, rawText: String, institute: String, subject: String, vault: String) -> Unit
 ) {
     var inst by remember { mutableStateOf("auto") }
+    var customInst by remember { mutableStateOf("") }
     var sub by remember { mutableStateOf("auto") }
     var vault by remember { mutableStateOf("auto") }
     var instMenu by remember { mutableStateOf(false) }
@@ -892,11 +893,13 @@ fun ImportFilesDialog(
     var pasteTitle by remember { mutableStateOf("") }
     var pasteBody by remember { mutableStateOf("") }
 
+    val resolvedInst = if (inst == "Custom" && customInst.isNotBlank()) customInst.trim() else inst
+
     val multiFilePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            onImportUris(uris, inst, sub, vault)
+            onImportUris(uris, resolvedInst, sub, vault)
             onDismiss()
         }
     }
@@ -958,6 +961,16 @@ fun ImportFilesDialog(
                     }
                 }
 
+                if (inst == "Custom") {
+                    OutlinedTextField(
+                        value = customInst,
+                        onValueChange = { customInst = it },
+                        label = { Text("Custom Institute Name (e.g., DocTutorials)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("auto" to "Auto Vault", "qbank" to "QBank", "pyq" to "PYQ", "exam" to "GT / Exam").forEach { (k, lbl) ->
                         FilterChip(selected = vault == k, onClick = { vault = k }, label = { Text(lbl) })
@@ -1002,7 +1015,7 @@ fun ImportFilesDialog(
                     )
                     Button(
                         onClick = {
-                            onImportPaste(pasteTitle, pasteBody, inst, sub, vault)
+                            onImportPaste(pasteTitle, pasteBody, resolvedInst, sub, vault)
                             onDismiss()
                         },
                         enabled = pasteBody.isNotBlank(),

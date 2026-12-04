@@ -335,4 +335,45 @@ class ImporterParserTest {
         assertTrue(keys.any { it.contains("hla-b27") })
         assertTrue(keys.any { it.contains("splenomegaly") })
     }
+
+    @Test
+    fun normalizesDriveImagesAndRoundtripsEncryptedVault() {
+        val html = """
+            <html><body><script>
+            const TESTS_LIST = [{
+                "title": "CVS ECGs",
+                "subject": "Medicine",
+                "questions": [{
+                    "text": "Identify this ECG finding.",
+                    "question_images": ["https://drive.google.com/file/d/1mQPJsw74O9wNWdj6UrmCNqL_-Nm8nGxh/view"],
+                    "options": [
+                        {"label": "A", "text": "Atrial fibrillation", "correct": false},
+                        {"label": "B", "text": "Hyperkalemia peaked T waves", "correct": true}
+                    ],
+                    "explanation": "Tall tented T waves indicate hyperkalemia."
+                }]
+            }];
+            </script></body></html>
+        """.trimIndent()
+        val res = ImportersAndCrypto.importFromText("Marrow_CVS.html", html)
+        assertEquals(1, res.questions.size)
+        assertEquals(1, res.questions[0].correctIndex)
+        assertTrue(res.questions[0].imageUrlsJson.contains("lh3.googleusercontent.com/d/1mQPJsw74O9wNWdj6UrmCNqL_-Nm8nGxh"))
+
+        val backup = com.medatlas.qbank.data.EncryptedVaultBackup(
+            exportedAt = 1700000000000L,
+            modules = listOf(res.module),
+            questions = res.questions,
+            progress = emptyList(),
+            flashcards = emptyList(),
+            articles = emptyList(),
+            videoNotes = emptyList(),
+            customVideos = emptyList(),
+            focusSessions = emptyList()
+        )
+        val encrypted = ImportersAndCrypto.encryptVault(backup, "medatlas2026")
+        val decrypted = ImportersAndCrypto.decryptVault(encrypted, "medatlas2026")
+        assertEquals(1, decrypted.questions.size)
+        assertEquals("CVS ECGs", decrypted.questions[0].chapterTitle)
+    }
 }

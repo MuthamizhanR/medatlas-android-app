@@ -521,7 +521,6 @@ internal object SlicedZipApkgReader {
                     FROM notes n
                     LEFT JOIN cards c ON c.nid = n.id
                     GROUP BY n.id
-                    LIMIT 50000
                 """.trimIndent()
 
                 var sawAnki21bStub = false
