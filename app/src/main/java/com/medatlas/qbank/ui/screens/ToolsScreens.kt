@@ -287,7 +287,8 @@ fun ToolsHubScreen(
                     flashcards = flashcards,
                     onOpenSubject = onOpenSubjectInStudy,
                     onOpenBuzzword = onOpenBuzzword,
-                    onDrillWeakest = { onDrillWeakest(null) }
+                    onDrillWeakest = { onDrillWeakest(null) },
+                    onDrillQuestions = { title, ids -> onLaunchCustomBlock(title, ids, false) }
                 )
 
                 ToolSection.LIBRARY -> LibraryVaultPane(

@@ -94,7 +94,8 @@ fun AnalyticsLabPane(
     flashcards: List<FlashcardEntity>,
     onOpenSubject: (String) -> Unit,
     onOpenBuzzword: (String) -> Unit,
-    onDrillWeakest: () -> Unit
+    onDrillWeakest: () -> Unit,
+    onDrillQuestions: (String, List<String>) -> Unit
 ) {
     val attemptedProgress = remember(progressList) {
         progressList.filter { it.selectedIndex >= 0 }
