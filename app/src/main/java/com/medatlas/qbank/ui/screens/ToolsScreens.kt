@@ -1336,30 +1336,28 @@ private fun SyndromeSpiderGraphPane(
     var hubMenuOpen by remember { mutableStateOf(false) }
 
     var buzzRows by remember { mutableStateOf<List<QuestionBuzzwordProjection>>(emptyList()) }
+    var selectedSubjectFilter by remember { mutableStateOf("all") }
     var selectedKey by remember { mutableStateOf<String>(CurriculumCatalog.CLINICAL_CONCEPTS.first().key) }
     var draggedKey by remember { mutableStateOf<String?>(null) }
     var resetCounter by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        val loaded = onLoadBuzzwords()
-        buzzRows = loaded
-        val freq = HashMap<String, Int>()
-        for (r in loaded) {
-            r.buzzwordsCsv.split(",").forEach { raw ->
-                val k = raw.trim()
-                if (k.isNotEmpty()) freq[k] = (freq[k] ?: 0) + 1
-            }
-        }
-        val topKey = freq.maxByOrNull { it.value }?.key
-        if (!topKey.isNullOrBlank()) {
-            selectedKey = topKey
-        }
+        buzzRows = onLoadBuzzwords()
     }
 
-    val nodes = remember(buzzRows, flashcards, resetCounter) {
+    val availableSubjects = remember(buzzRows) {
+        buzzRows.map { it.subjectId }.distinct().sorted()
+    }
+
+    val filteredBuzzRows = remember(buzzRows, selectedSubjectFilter) {
+        if (selectedSubjectFilter == "all") buzzRows
+        else buzzRows.filter { it.subjectId == selectedSubjectFilter }
+    }
+
+    val nodes = remember(filteredBuzzRows, flashcards, resetCounter) {
         val byKey = HashMap<String, MutableList<String>>()
-        for (r in buzzRows) {
+        for (r in filteredBuzzRows) {
             r.buzzwordsCsv.split(",").forEach { raw ->
                 val k = raw.trim()
                 if (k.isNotEmpty()) byKey.getOrPut(k) { mutableListOf() }.add(r.id)
@@ -1387,7 +1385,7 @@ private fun SyndromeSpiderGraphPane(
         val list = mutableStateListOf<PhysicsNode>()
         dynamicKeys.forEachIndexed { idx, (key, label, isDisease) ->
             val angle = (idx * 2.39996f)
-            val rad = if (key == selectedKey || idx == 0) 0f else 68f + (idx * 5.2f)
+            val rad = if (idx == 0) 0f else 68f + (idx * 5.2f)
             val linkedQs = byKey[key].orEmpty()
             val linkedFcs = flashcards.count {
                 it.front.contains(label, true) || it.back.contains(label, true)
@@ -1405,10 +1403,16 @@ private fun SyndromeSpiderGraphPane(
         list
     }
 
-    val edges = remember(buzzRows, nodes) {
+    LaunchedEffect(nodes) {
+        if (nodes.isNotEmpty() && nodes.none { it.key == selectedKey }) {
+            selectedKey = nodes.first().key
+        }
+    }
+
+    val edges = remember(filteredBuzzRows, nodes) {
         val nodeKeySet = nodes.map { it.key }.toHashSet()
         val pairWeight = HashMap<Pair<String, String>, Int>()
-        for (q in buzzRows) {
+        for (q in filteredBuzzRows) {
             val buzz = q.buzzwordsCsv.split(",").map { it.trim() }.filter { it in nodeKeySet }.distinct()
             for (i in buzz.indices) {
                 for (j in i + 1 until buzz.size) {
@@ -1422,9 +1426,10 @@ private fun SyndromeSpiderGraphPane(
             .take(140)
             .map { it.key }
             .toMutableList()
-        // Include baseline clinical edges for any preset nodes present
-        CurriculumCatalog.BASELINE_SYNDROME_EDGES.forEach { e ->
-            if (e.first in nodeKeySet && e.second in nodeKeySet) dynamicEdges += e
+        if (dynamicEdges.isEmpty()) {
+            CurriculumCatalog.BASELINE_SYNDROME_EDGES.forEach { e ->
+                if (e.first in nodeKeySet && e.second in nodeKeySet) dynamicEdges += e
+            }
         }
         dynamicEdges.distinct()
     }
@@ -1656,6 +1661,29 @@ private fun SyndromeSpiderGraphPane(
                         label = { Text("Labels", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp) }
                     )
                 }
+                if (availableSubjects.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilterChip(
+                            selected = selectedSubjectFilter == "all",
+                            onClick = { selectedSubjectFilter = "all" },
+                            label = { Text("All Subjects (${buzzRows.size} Qs)", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp) }
+                        )
+                        availableSubjects.forEach { subId ->
+                            val subName = CurriculumCatalog.SUBJECT_BY_ID[subId]?.name ?: subId.replaceFirstChar { it.uppercase() }
+                            FilterChip(
+                                selected = selectedSubjectFilter == subId,
+                                onClick = { selectedSubjectFilter = subId },
+                                label = { Text(subName, fontFamily = JetBrainsMonoFamily, fontSize = 10.sp) }
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -1770,6 +1798,18 @@ private fun SyndromeSpiderGraphPane(
                         textSize = 11.sp.toPx()
                     }
 
+                    val pillBgPaint = android.graphics.Paint().apply {
+                        isAntiAlias = true
+                        color = android.graphics.Color.argb(215, 11, 14, 22)
+                        style = android.graphics.Paint.Style.FILL
+                    }
+                    val pillBorderPaint = android.graphics.Paint().apply {
+                        isAntiAlias = true
+                        color = android.graphics.Color.argb(140, 56, 217, 192)
+                        style = android.graphics.Paint.Style.STROKE
+                        strokeWidth = 1.dp.toPx()
+                    }
+
                     edges.forEachIndexed { eIdx, (u, v) ->
                         val a = visibleSet[u] ?: return@forEachIndexed
                         val b = visibleSet[v] ?: return@forEachIndexed
@@ -1778,29 +1818,46 @@ private fun SyndromeSpiderGraphPane(
                         val bx = cxCanvas + (b.x - 340f) * sx
                         val by = cyCanvas + (b.y - 260f) * sy
                         val isPrimary = selectedKey == u || selectedKey == v
-                        drawLine(
-                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.68f) else StitchOutlineVariant.copy(alpha = 0.36f),
-                            start = Offset(ax, ay),
-                            end = Offset(bx, by),
-                            strokeWidth = if (isPrimary) 2.2.dp.toPx() else 1.0.dp.toPx(),
-                            pathEffect = if (isPrimary) null else dashed
+
+                        // Subtle organic curve control point perpendicular to edge
+                        val mx = (ax + bx) * 0.5f
+                        val my = (ay + by) * 0.5f
+                        val dx = bx - ax
+                        val dy = by - ay
+                        val curveSign = if (eIdx % 2 == 0) 1f else -1f
+                        val cpx = mx - dy * 0.14f * curveSign
+                        val cpy = my + dx * 0.14f * curveSign
+
+                        val edgePath = Path().apply {
+                            moveTo(ax, ay)
+                            quadraticTo(cpx, cpy, bx, by)
+                        }
+                        drawPath(
+                            path = edgePath,
+                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.65f) else StitchOutlineVariant.copy(alpha = 0.42f),
+                            style = Stroke(
+                                width = if (isPrimary) 2.2.dp.toPx() else 1.0.dp.toPx(),
+                                pathEffect = if (isPrimary) null else dashed,
+                                cap = StrokeCap.Round
+                            )
                         )
-                        // Animated neural-synapse light packet streaming outward from selected hub!
+                        // Animated neural-synapse light packet riding along the quadratic Bezier curve!
                         if (isPrimary) {
                             val fromX = if (selectedKey == u) ax else bx
                             val fromY = if (selectedKey == u) ay else by
                             val toX = if (selectedKey == u) bx else ax
                             val toY = if (selectedKey == u) by else ay
                             val t = (synapsePhase + (eIdx % 7) * 0.14f) % 1f
-                            val pxPulse = fromX + (toX - fromX) * t
-                            val pyPulse = fromY + (toY - fromY) * t
+                            val omt = 1f - t
+                            val pxPulse = omt * omt * fromX + 2f * omt * t * cpx + t * t * toX
+                            val pyPulse = omt * omt * fromY + 2f * omt * t * cpy + t * t * toY
                             drawCircle(
                                 color = StitchGold.copy(alpha = (1f - t) * 0.45f),
-                                radius = 7.dp.toPx(),
+                                radius = 7.5.dp.toPx(),
                                 center = Offset(pxPulse, pyPulse)
                             )
                             drawCircle(
-                                color = Color.White.copy(alpha = (1f - t) * 0.9f),
+                                color = Color.White.copy(alpha = (1f - t) * 0.92f),
                                 radius = 2.8.dp.toPx(),
                                 center = Offset(pxPulse, pyPulse)
                             )
@@ -1822,7 +1879,6 @@ private fun SyndromeSpiderGraphPane(
                         val r = ((if (isHub) nodeRadius + 10f else if (isRing1) nodeRadius + 2f + freqBoost else nodeRadius - 3f)).dp.toPx() * 0.72f
 
                         if (isHub) {
-                            // Breathing concentric orbital radar rings + tap shockwave ripple
                             val auraR = r * (2.3f + breath * 0.65f)
                             drawCircle(
                                 brush = Brush.radialGradient(
@@ -1855,10 +1911,21 @@ private fun SyndromeSpiderGraphPane(
                         drawCircle(StitchLowest, radius = r * 0.42f, center = Offset(px, py))
 
                         if (showLabels && (isHub || isRing1 || zoomScale >= 1.1f)) {
+                            val text = n.label.take(22)
+                            val tw = labelPaint.measureText(text)
+                            val padH = 6.dp.toPx()
+                            val padV = 4.dp.toPx()
+                            val rxLeft = px + r + 5f
+                            val ryTop = py - 9.dp.toPx()
+                            val rect = android.graphics.RectF(rxLeft, ryTop, rxLeft + tw + padH * 2f, ryTop + 17.dp.toPx())
+                            drawContext.canvas.nativeCanvas.drawRoundRect(rect, 8.dp.toPx(), 8.dp.toPx(), pillBgPaint)
+                            if (isHub) {
+                                drawContext.canvas.nativeCanvas.drawRoundRect(rect, 8.dp.toPx(), 8.dp.toPx(), pillBorderPaint)
+                            }
                             drawContext.canvas.nativeCanvas.drawText(
-                                n.label.take(22),
-                                px + r + 7f,
-                                py + 4f,
+                                text,
+                                rxLeft + padH,
+                                py + padV,
                                 labelPaint
                             )
                         }

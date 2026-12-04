@@ -32,8 +32,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
@@ -305,48 +307,112 @@ fun MediaScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onSelectVideo(vid) },
-                                shape = RoundedCornerShape(14.dp),
-                                color = SlateSurface,
-                                border = BorderStroke(1.dp, SlateOutline)
+                                shape = RoundedCornerShape(16.dp),
+                                color = StitchLow,
+                                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.65f))
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(vid.subject, style = MaterialTheme.typography.labelSmall, color = DiagnosticCyan)
-                                        Text(vid.size, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    Text(
-                                        text = vid.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (hasPdf) {
-                                            Surface(shape = RoundedCornerShape(6.dp), color = AmberGold.copy(alpha = 0.16f)) {
-                                                Text(
-                                                    "Paired PDF",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = AmberGold,
-                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                Column {
+                                    // Cinema Gradient Thumbnail Header
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(74.dp)
+                                            .background(
+                                                Brush.linearGradient(
+                                                    listOf(
+                                                        Color(0xFF0E1726),
+                                                        StitchPrimaryGlow.copy(alpha = 0.22f),
+                                                        Color(0xFF131B2E)
+                                                    )
                                                 )
-                                            }
-                                        } else {
-                                            Spacer(Modifier.width(1.dp))
+                                            )
+                                            .padding(12.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color(0xAA090B10),
+                                            modifier = Modifier.align(Alignment.TopStart)
+                                        ) {
+                                            Text(
+                                                vid.subject.uppercase(),
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = StitchPrimaryGlow,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
                                         }
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = ClinicalTeal, modifier = Modifier.size(16.dp))
-                                            Text("Open Studio", style = MaterialTheme.typography.labelLarge, color = ClinicalTeal)
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color(0xAA090B10),
+                                            modifier = Modifier.align(Alignment.TopEnd)
+                                        ) {
+                                            Text(
+                                                vid.size,
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 9.5.sp,
+                                                color = StitchOnSurfaceVariant,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .align(Alignment.BottomEnd)
+                                                .clip(CircleShape)
+                                                .background(StitchPrimaryGlow),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.PlayArrow,
+                                                contentDescription = "Play lecture",
+                                                tint = StitchOnPrimary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                    }
+                                    Column(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(
+                                            text = vid.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = StitchOnSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            if (hasPdf) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = AmberGold.copy(alpha = 0.14f),
+                                                    border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.35f))
+                                                ) {
+                                                    Text(
+                                                        "Video + PDF Split",
+                                                        fontFamily = JetBrainsMonoFamily,
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = AmberGold,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                            } else {
+                                                Spacer(Modifier.width(1.dp))
+                                            }
+                                            Text(
+                                                "Open Studio →",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = StitchPrimaryGlow
+                                            )
                                         }
                                     }
                                 }

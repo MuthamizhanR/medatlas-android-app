@@ -47,38 +47,38 @@ val JetBrainsMonoFamily = FontFamily(
 )
 
 // -----------------------------------------------------------------------------
-// Stitch MedAtlas OS Material 3 Tonal Palette ("Tactile Clinical Glassmorphism")
+// MedAtlas OS Flagship Obsidian-Editorial Tonal Palette
 // -----------------------------------------------------------------------------
-val StitchLowest = Color(0xFF0D0D17)           // Studio Rail, Topbar, Canvas Wells, Footer
-val StitchSurface = Color(0xFF12121D)          // Primary Workspace Canvas
-val StitchLow = Color(0xFF1B1B25)              // Level-1 Cards, Subject Cards, Inspector
-val StitchContainer = Color(0xFF1F1F29)        // Nested Telemetry Tiles & Sub-Cards
-val StitchHigh = Color(0xFF292934)             // Raised Buttons, Active Chapter Card, Chips
-val StitchHighest = Color(0xFF34343F)          // Progress Tracks & Raised Highlights
+val StitchLowest = Color(0xFF090B10)           // Deepest Rail, Topbar, Canvas Wells, Footer
+val StitchSurface = Color(0xFF0E1117)          // Primary Workspace Canvas
+val StitchLow = Color(0xFF151923)              // Level-1 Elevated Cards & Inspector
+val StitchContainer = Color(0xFF1B202E)        // Nested Telemetry Tiles & Sub-Cards
+val StitchHigh = Color(0xFF232A3B)             // Raised Buttons, Active Chapter Card, Chips
+val StitchHighest = Color(0xFF2E374D)          // Progress Tracks & Raised Highlights
 
-val StitchOnSurface = Color(0xFFE4E1F0)
-val StitchOnSurfaceVariant = Color(0xFFBACAC5)
-val StitchOutline = Color(0xFF859490)
-val StitchOutlineVariant = Color(0xFF3C4A46)
+val StitchOnSurface = Color(0xFFF1F5F9)
+val StitchOnSurfaceVariant = Color(0xFF94A3B8)
+val StitchOutline = Color(0xFF475569)
+val StitchOutlineVariant = Color(0xFF262E42)
 
-val StitchPrimaryGlow = Color(0xFF57F1DB)      // Primary Mint Glow
-val StitchMintCore = Color(0xFF2DD4BF)         // Primary Container / Active Rail Pill
-val StitchPrimaryDim = Color(0xFF3CDDC7)
-val StitchOnPrimary = Color(0xFF003731)
-val StitchOnPrimaryContainer = Color(0xFF00574D)
+val StitchPrimaryGlow = Color(0xFF38D9C0)      // Refined Clinical Mint-Teal Accent
+val StitchMintCore = Color(0xFF14B8A6)         // Active Rail Pill / Primary Container
+val StitchPrimaryDim = Color(0xFF2DD4BF)
+val StitchOnPrimary = Color(0xFF042F2E)
+val StitchOnPrimaryContainer = Color(0xFF064E3B)
 
-val StitchEmerald = Color(0xFF4AE183)          // Secondary / Focus Forest / Accuracy Good
-val StitchEmeraldContainer = Color(0xFF06BB63)
-val StitchOnEmerald = Color(0xFF003919)
+val StitchEmerald = Color(0xFF34D399)          // Secondary / Focus Forest / Accuracy Good
+val StitchEmeraldContainer = Color(0xFF059669)
+val StitchOnEmerald = Color(0xFF022C22)
 
-val StitchGold = Color(0xFFFFD651)             // Tertiary / High-Yield Pearl / Bookmarks
-val StitchGoldContainer = Color(0xFFE3BA23)
-val StitchOnGold = Color(0xFF3C2F00)
+val StitchGold = Color(0xFFF5B942)             // Tertiary / Warm Champagne-Amber Pearl
+val StitchGoldContainer = Color(0xFFD97706)
+val StitchOnGold = Color(0xFF3B1F00)
 
-val StitchRose = Color(0xFFFFB4AB)             // Error / Wrong Answer / Attention Vector
-val StitchRoseContainer = Color(0xFF93000A)
-val StitchOnRose = Color(0xFF690005)
-val StitchOnRoseContainer = Color(0xFFFFDAD6)
+val StitchRose = Color(0xFFFB7185)             // Refined Coral-Rose Error / Attention
+val StitchRoseContainer = Color(0xFF9F1239)
+val StitchOnRose = Color(0xFF4C0519)
+val StitchOnRoseContainer = Color(0xFFFFE4E6)
 
 // Semantic Aliases (Propagates Stitch Palette Across Every Screen Seamlessly)
 val ObsidianBg = StitchSurface

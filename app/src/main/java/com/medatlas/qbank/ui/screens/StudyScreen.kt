@@ -114,6 +114,11 @@ import com.medatlas.qbank.ui.theme.WarmPaperScope
 import com.medatlas.qbank.viewmodel.StudySessionState
 import kotlinx.coroutines.launch
 
+private val stemImageCueRegex = Regex(
+    "\\b(?:image|figure|picture|photo|shown|below|given|marked|arrow|identify|radiograph|x[\\-\\s]?ray|ecg|ekg|ct\\s*scan|mri|ultrasound|usg|histolog|biopsy|smear|stain|micrograph|slide|fundus|rash|lesion|diagram|chart|graph|table|scan|angiogram)\\b",
+    RegexOption.IGNORE_CASE
+)
+
 private data class ChapterGroup(
     val chapterId: String,
     val title: String,
@@ -954,11 +959,15 @@ private fun StitchStudyStage(
                 val options = remember(currentQ.id) {
                     runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.optionsJson) }.getOrDefault(emptyList())
                 }
-                val images = remember(currentQ.id) {
-                    runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.imageUrlsJson) }.getOrDefault(emptyList())
-                }
-                val explanationImages = remember(currentQ.id) {
-                    runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.explanationImagesJson) }.getOrDefault(emptyList())
+                val (images, explanationImages) = remember(currentQ.id) {
+                    val rawQ = runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.imageUrlsJson) }.getOrDefault(emptyList())
+                    val rawE = runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.explanationImagesJson) }.getOrDefault(emptyList())
+                    if (rawE.isEmpty() && rawQ.isNotEmpty() && !stemImageCueRegex.containsMatchIn(currentQ.stem)) {
+                        // Legacy pre-v5.2.0 import had explanation_images merged into imageUrlsJson; keep them in Explanation so answers aren't spoiled!
+                        emptyList<String>() to rawQ
+                    } else {
+                        rawQ to rawE
+                    }
                 }
                 val parsedMedia = remember(currentQ.id) {
                     val audios = runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.audioUrlsJson) }.getOrDefault(emptyList())
