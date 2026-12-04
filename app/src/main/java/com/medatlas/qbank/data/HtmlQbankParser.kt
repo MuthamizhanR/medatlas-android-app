@@ -44,12 +44,12 @@ internal object HtmlQbankParser {
     private val leadingQuestionNumRegex = Regex("^(?:Q(?:uestion)?\\.?\\s*#?\\d+\\s*[.):\\-]|\\d+[.)])\\s*", RegexOption.IGNORE_CASE)
 
     private val explicitAnswerLetterRegex = Regex(
-        "(?:Correct\\s*(?:Answer|Option|Choice)|Right\\s*(?:Answer|Option)|Answer\\s*Key|Answer|Ans\\.?|Key)\\s*(?:is\\s*)?[:\\-.=]?\\s*(?:Option\\s*)?(?:\\(?([A-Ea-e])\\)?|\\[([A-Ea-e])\\]|([1-5]))(?:\\b|[.)\\s]|$)",
+        "(?:Correct\\s*(?:Answer|Option|Choice)|Right\\s*(?:Answer|Option)|Answer\\s*Key|Answer|Ans\\.?|Key)\\s*(?:is\\s*)?[.\\-=:]?\\s*(?:Option\\s*)?(?:\\(?([A-Ea-e])\\)?|\\[([A-Ea-e])\\]|([1-5]))(?:\\b|[.)\\s]|$)",
         RegexOption.IGNORE_CASE
     )
 
     private val explicitAnswerTextRegex = Regex(
-        "(?:Correct\\s*(?:Answer|Option)|Right\\s*Answer|Answer|Ans\\.?)\\s*(?:is\\s*)?[:\\-.]\\s*(.+)",
+        "(?:Correct\\s*(?:Answer|Option)|Right\\s*Answer|Answer|Ans\\.?)\\s*(?:is\\s*)?[.\\-:]\\s*(.+)",
         RegexOption.IGNORE_CASE
     )
 

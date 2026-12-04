@@ -31,26 +31,26 @@ internal object StructuredParsers {
     private val checkmarkRegex = Regex("[✓✔☑✅]|\\(\\s*correct\\s*\\)|\\[\\s*correct\\s*\\]", RegexOption.IGNORE_CASE)
 
     private val explicitQuestionStartRegex = Regex(
-        "^\\s*(?:Q(?:uestion)?\\.?\\s*#?\\d+\\s*[.):\\-]|Q\\s*[:.\\-]\\s+|#\\d+[.):]\\s+)",
+        "^\\s*(?:Q(?:uestion)?\\.?\\s*#?\\d+\\s*[.):\\-]|Q\\s*[.\\-:]\\s+|#\\d+[.:)]\\s+)",
         RegexOption.IGNORE_CASE
     )
     private val numberedQuestionStartRegex = Regex("^\\s*\\d{1,4}[.)]\\s+\\S+")
     private val optionLineRegex = Regex("^\\s*(?:\\(?([A-Ea-e])\\)?|\\[([A-Ea-e])\\])\\s*[.):\\-]\\s+(.+)$")
     private val inlineOptionsSplitRegex = Regex("(?=(?:^|\\s{2,}|\\s)(?:\\(?[A-Ea-e]\\)|\\[[A-Ea-e]\\]|[A-Ea-e]\\.)\\s+)")
     private val answerLineRegex = Regex(
-        "^\\s*(?:Correct\\s*(?:Answer|Option|Choice)|Right\\s*(?:Answer|Option)|Answer\\s*Key|Answer|Ans\\.?|Key)\\s*(?:is\\s*)?[:\\-.=]?\\s*(.*)$",
+        "^\\s*(?:Correct\\s*(?:Answer|Option|Choice)|Right\\s*(?:Answer|Option)|Answer\\s*Key|Answer|Ans\\.?|Key)\\s*(?:is\\s*)?[.\\-=:]?\\s*(.*)$",
         RegexOption.IGNORE_CASE
     )
     private val explanationHeaderRegex = Regex(
-        "^\\s*(?:Explanation|Rationale|Solution|Discussion|Exp\\.?|Answer\\s*Explanation|Ref(?:erence)?)\\s*[:\\-.]\\s*(.*)$",
+        "^\\s*(?:Explanation|Rationale|Solution|Discussion|Exp\\.?|Answer\\s*Explanation|Ref(?:erence)?)\\s*[.\\-:]\\s*(.*)$",
         RegexOption.IGNORE_CASE
     )
     private val pearlHeaderRegex = Regex(
-        "(?m)^\\s*(?:Clinical\\s*Pearl|High[\\s\\-]*Yield(?:\\s*Pearl|\\s*Point)?|Key\\s*Point|Take[\\s\\-]*Home(?:\\s*Message)?|Takeaway|Golden\\s*Point|Remember|Pearl)\\s*[:\\-.]\\s*(.+)$",
+        "(?m)^\\s*(?:Clinical\\s*Pearl|High[\\s\\-]*Yield(?:\\s*Pearl|\\s*Point)?|Key\\s*Point|Take[\\s\\-]*Home(?:\\s*Message)?|Takeaway|Golden\\s*Point|Remember|Pearl)\\s*[.\\-:]\\s*(.+)$",
         RegexOption.IGNORE_CASE
     )
     private val leadingQuestionNumRegex = Regex(
-        "^\\s*(?:Q(?:uestion)?\\.?\\s*#?\\d+\\s*[.):\\-]|#\\d+[.):]|\\d{1,4}[.)]|Q\\s*[:.\\-])\\s*",
+        "^\\s*(?:Q(?:uestion)?\\.?\\s*#?\\d+\\s*[.):\\-]|#\\d+[.:)]|\\d{1,4}[.)]|Q\\s*[.\\-:])\\s*",
         RegexOption.IGNORE_CASE
     )
 

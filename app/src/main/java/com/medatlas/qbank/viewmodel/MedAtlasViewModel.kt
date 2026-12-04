@@ -583,7 +583,8 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                     recordTransferLog(logDetail)
                 }.onFailure { err ->
                     failed++
-                    val reason = err.message?.take(140) ?: err.javaClass.simpleName
+                    val causeMsg = err.cause?.let { "${it.javaClass.simpleName}: ${it.message ?: ""}" }
+                    val reason = (err.message ?: causeMsg ?: err.javaClass.simpleName).take(160)
                     if (firstError == null) firstError = reason
                     recordTransferLog("Import error ($name): $reason")
                 }
