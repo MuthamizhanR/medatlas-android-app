@@ -72,9 +72,10 @@ import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.FocusSessionEntity
 import com.medatlas.qbank.data.MedicalSubject
-import com.medatlas.qbank.data.QuestionEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.StudyModuleEntity
+import com.medatlas.qbank.data.SubjectAggregateRow
+import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.StitchContainer
@@ -114,7 +115,9 @@ fun AtlasScreen(
     isTablet: Boolean,
     study: StudySessionState,
     modules: List<StudyModuleEntity>,
-    questions: List<QuestionEntity>,
+    totalQuestionCount: Int,
+    subjectAggregates: List<SubjectAggregateRow>,
+    subjectProgressAggregates: List<SubjectProgressRow>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
     focusSessions: List<FocusSessionEntity>,
@@ -137,36 +140,44 @@ fun AtlasScreen(
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
     val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
-    val institutes = remember(questions) { questions.map { it.institute }.distinct().sorted() }
+    val institutes = remember(subjectAggregates) { subjectAggregates.map { it.institute }.distinct().sorted() }
     val cardsBySubject = remember(flashcards) { flashcards.groupingBy { it.subjectId }.eachCount() }
 
-    val filteredQuestions = remember(questions, selectedVault, selectedInstitute) {
-        questions.filter { q ->
-            (selectedVault == "all" || q.vault == selectedVault) &&
-                (selectedInstitute == "all" || q.institute == selectedInstitute)
+    val filteredAggs = remember(subjectAggregates, selectedVault, selectedInstitute) {
+        subjectAggregates.filter { row ->
+            (selectedVault == "all" || row.vault == selectedVault) &&
+                (selectedInstitute == "all" || row.institute == selectedInstitute)
+        }
+    }
+    val filteredProgAggs = remember(subjectProgressAggregates, selectedVault, selectedInstitute) {
+        subjectProgressAggregates.filter { row ->
+            (selectedVault == "all" || row.vault == selectedVault) &&
+                (selectedInstitute == "all" || row.institute == selectedInstitute)
         }
     }
 
-    val chapterCountTotal = remember(filteredQuestions) {
-        filteredQuestions.map { it.chapterId }.distinct().size
-    }
+    val filteredQuestionTotal = remember(filteredAggs) { filteredAggs.sumOf { it.questionCount } }
+    val chapterCountTotal = remember(filteredAggs) { filteredAggs.sumOf { it.chapterCount } }
 
-    val subjectRows = remember(filteredQuestions, progressMap, cardsBySubject, loadedOnly, sortKey) {
-        val bySub = filteredQuestions.groupBy { it.subjectId }
+    val subjectRows = remember(filteredAggs, filteredProgAggs, cardsBySubject, loadedOnly, sortKey) {
+        val bySub = filteredAggs.groupBy { it.subjectId }
+        val progBySub = filteredProgAggs.groupBy { it.subjectId }
         val base = CurriculumCatalog.SUBJECTS.map { sub ->
-            val list = bySub[sub.id].orEmpty()
-            val attempted = list.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
-            val correct = list.count { progressMap[it.id]?.isCorrect == true }
-            val vaults = list.groupingBy { it.vault }.eachCount()
-            val topVault = vaults.maxByOrNull { it.value }?.key
+            val rows = bySub[sub.id].orEmpty()
+            val progRows = progBySub[sub.id].orEmpty()
+            val total = rows.sumOf { it.questionCount }
+            val chapters = rows.sumOf { it.chapterCount }
+            val attempted = progRows.sumOf { it.attemptedCount }
+            val correct = progRows.sumOf { it.correctCount }
+            val topVault = rows.groupBy { it.vault }.maxByOrNull { e -> e.value.sumOf { it.questionCount } }?.key
             SubjectStats(
                 subject = sub,
-                total = list.size,
-                chapters = list.map { it.chapterId }.distinct().size,
+                total = total,
+                chapters = chapters,
                 attempted = attempted,
                 correct = correct,
                 cardCount = cardsBySubject[sub.id] ?: 0,
-                institutes = list.map { it.institute }.distinct(),
+                institutes = rows.map { it.institute }.distinct(),
                 primaryVault = topVault
             )
         }.let { rows ->
@@ -181,15 +192,13 @@ fun AtlasScreen(
         }
     }
 
-    val totalAttempted = remember(filteredQuestions, progressMap) {
-        filteredQuestions.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
-    }
-    val totalCorrect = remember(filteredQuestions, progressMap) {
-        filteredQuestions.count { progressMap[it.id]?.isCorrect == true }
-    }
+    val totalAttempted = remember(filteredProgAggs) { filteredProgAggs.sumOf { it.attemptedCount } }
+    val totalCorrect = remember(filteredProgAggs) { filteredProgAggs.sumOf { it.correctCount } }
     val overallAcc = if (totalAttempted == 0) 0 else ((totalCorrect * 100f) / totalAttempted).toInt()
-    val nowMs = System.currentTimeMillis()
-    val dueCards = remember(flashcards, nowMs) { flashcards.count { it.dueAt <= nowMs } }
+    val dueCards = remember(flashcards) {
+        val now = System.currentTimeMillis()
+        flashcards.count { it.dueAt <= now }
+    }
     val todayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val todayFocusMins = remember(focusSessions, todayKey) {
         focusSessions.filter { it.dateKey == todayKey }.sumOf { it.durationMins }
@@ -252,8 +261,8 @@ fun AtlasScreen(
                 )
 
                 Text(
-                    text = if (questions.isNotEmpty()) {
-                        "${questions.size} offline MCQs across ${modules.size} modules, ${flashcards.size} FSRS flashcards, and 37 paired CoreBTR clinical lectures ready at 0ms latency."
+                    text = if (totalQuestionCount > 0) {
+                        "$totalQuestionCount offline MCQs across ${modules.size} modules, ${flashcards.size} FSRS flashcards, and 37 paired CoreBTR clinical lectures ready at 0ms latency."
                     } else {
                         "Practice multi-institute QBanks, PYQs, and Grand Tests offline alongside FSRS flashcards, S-Pen PDFs, and 37 CoreBTR lectures."
                     },
@@ -344,10 +353,10 @@ fun AtlasScreen(
                         StitchTelemetryCard(
                             modifier = Modifier.weight(1f),
                             label = "LOADED MCQS",
-                            value = filteredQuestions.size.toString(),
+                            value = filteredQuestionTotal.toString(),
                             sub = "$chapterCountTotal chapters · ${modules.size} mod",
                             accent = StitchPrimaryGlow,
-                            progress = if (filteredQuestions.isEmpty()) 0f else (totalAttempted.toFloat() / filteredQuestions.size).coerceIn(0.08f, 1f)
+                            progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.08f, 1f)
                         )
                         StitchTelemetryCard(
                             modifier = Modifier.weight(1f),
@@ -385,10 +394,10 @@ fun AtlasScreen(
                         StitchTelemetryCard(
                             modifier = Modifier.width(172.dp),
                             label = "LOADED MCQS",
-                            value = filteredQuestions.size.toString(),
+                            value = filteredQuestionTotal.toString(),
                             sub = "$chapterCountTotal chapters · ${modules.size} mod",
                             accent = StitchPrimaryGlow,
-                            progress = if (filteredQuestions.isEmpty()) 0f else (totalAttempted.toFloat() / filteredQuestions.size).coerceIn(0.08f, 1f)
+                            progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.08f, 1f)
                         )
                         StitchTelemetryCard(
                             modifier = Modifier.width(172.dp),
@@ -602,7 +611,7 @@ fun AtlasScreen(
                                         .background(StitchPrimaryGlow)
                                 )
                                 Text(
-                                    text = if (questions.isEmpty()) "READY FOR OFFLINE STUDY VAULTS" else "START A PRACTICE BLOCK",
+                                    text = if (totalQuestionCount == 0) "READY FOR OFFLINE STUDY VAULTS" else "START A PRACTICE BLOCK",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
                                     letterSpacing = 1.sp,
@@ -611,7 +620,7 @@ fun AtlasScreen(
                                 )
                             }
                             Text(
-                                text = if (questions.isEmpty()) "Import QBank HTML, JSON, TSV, or Anki .apkg"
+                                text = if (totalQuestionCount == 0) "Import QBank HTML, JSON, TSV, or Anki .apkg"
                                 else "Tap any subject below to launch Tutor or Timed (+4/-1) mode",
                                 fontFamily = NewsreaderFamily,
                                 fontSize = 20.sp,

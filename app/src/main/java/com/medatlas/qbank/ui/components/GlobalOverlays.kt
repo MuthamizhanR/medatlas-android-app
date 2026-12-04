@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,10 +55,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -731,8 +734,8 @@ fun FocusForestDialog(
 // -----------------------------------------------------------------------------
 @Composable
 fun GlobalCommandSearchDialog(
-    questions: List<QuestionEntity>,
     flashcards: List<FlashcardEntity>,
+    onSearchQuestions: suspend (String) -> List<QuestionEntity>,
     onDismiss: () -> Unit,
     onOpenQuestion: (QuestionEntity) -> Unit,
     onOpenBuzzword: (String) -> Unit,
@@ -745,10 +748,15 @@ fun GlobalCommandSearchDialog(
 ) {
     var query by remember { mutableStateOf("") }
     val qTrim = query.trim()
+    var qHits by remember { mutableStateOf<List<QuestionEntity>>(emptyList()) }
 
-    val qHits = remember(questions, qTrim) {
-        if (qTrim.length < 2) emptyList()
-        else questions.filter { it.stem.contains(qTrim, true) || it.explanation.contains(qTrim, true) }.take(8)
+    LaunchedEffect(qTrim) {
+        if (qTrim.length < 2) {
+            qHits = emptyList()
+        } else {
+            delay(180L)
+            qHits = onSearchQuestions(qTrim).take(12)
+        }
     }
     val fcHits = remember(flashcards, qTrim) {
         if (qTrim.length < 2) emptyList()
@@ -762,6 +770,7 @@ fun GlobalCommandSearchDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier
+                .imePadding()
                 .padding(16.dp)
                 .widthIn(max = 580.dp)
                 .heightIn(max = 620.dp)
@@ -907,6 +916,7 @@ fun ImportFilesDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier
+                .imePadding()
                 .padding(16.dp)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
@@ -1033,15 +1043,15 @@ fun ImportFilesDialog(
 @Composable
 fun BuzzwordCrossLinkDialog(
     state: BuzzwordSheetState,
-    questions: List<QuestionEntity>,
     flashcards: List<FlashcardEntity>,
+    onLoadQuestions: suspend (List<String>) -> List<QuestionEntity>,
     onDismiss: () -> Unit,
     onPracticeMcqs: (String, List<String>) -> Unit,
     onOpenQuestion: (QuestionEntity) -> Unit
 ) {
-    val linkedQs = remember(state, questions) {
-        val set = state.questionIds.toSet()
-        questions.filter { it.id in set }
+    var linkedQs by remember(state) { mutableStateOf<List<QuestionEntity>>(emptyList()) }
+    LaunchedEffect(state) {
+        linkedQs = onLoadQuestions(state.questionIds.take(40))
     }
     val linkedCards = remember(state, flashcards) {
         val set = state.flashcardIds.toSet()
@@ -1051,6 +1061,7 @@ fun BuzzwordCrossLinkDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier
+                .imePadding()
                 .padding(16.dp)
                 .widthIn(max = 520.dp)
                 .heightIn(max = 580.dp)

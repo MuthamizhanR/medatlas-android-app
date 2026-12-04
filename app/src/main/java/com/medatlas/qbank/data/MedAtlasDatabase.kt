@@ -10,6 +10,44 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import kotlinx.coroutines.flow.Flow
 
+data class SubjectAggregateRow(
+    val subjectId: String,
+    val institute: String,
+    val vault: String,
+    val questionCount: Int,
+    val chapterCount: Int
+)
+
+data class SubjectProgressRow(
+    val subjectId: String,
+    val institute: String,
+    val vault: String,
+    val attemptedCount: Int,
+    val correctCount: Int
+)
+
+data class ChapterSummaryRow(
+    val chapterId: String,
+    val chapterTitle: String,
+    val subjectId: String,
+    val institute: String,
+    val vault: String,
+    val questionCount: Int,
+    val attemptedCount: Int,
+    val correctCount: Int
+)
+
+data class QuestionStemProjection(
+    val id: String,
+    val stem: String
+)
+
+data class QuestionBuzzwordProjection(
+    val id: String,
+    val subjectId: String,
+    val buzzwordsCsv: String
+)
+
 @Dao
 interface MedAtlasDao {
 
@@ -38,9 +76,130 @@ interface MedAtlasDao {
     @Query("DELETE FROM flashcards WHERE moduleId = :moduleId")
     suspend fun deleteFlashcardsByModule(moduleId: String)
 
-    // Questions
-    @Query("SELECT * FROM questions ORDER BY chapterId ASC, questionNumber ASC")
-    fun observeAllQuestions(): Flow<List<QuestionEntity>>
+    // Questions — Lightweight Aggregates & Targeted Queries (150k+ MCQ OOM-safe!)
+    @Query("SELECT COUNT(*) FROM questions")
+    fun observeTotalQuestionCount(): Flow<Int>
+
+    @Query(
+        "SELECT subjectId, institute, vault, COUNT(*) AS questionCount, COUNT(DISTINCT chapterId) AS chapterCount " +
+            "FROM questions GROUP BY subjectId, institute, vault"
+    )
+    fun observeSubjectAggregates(): Flow<List<SubjectAggregateRow>>
+
+    @Query(
+        "SELECT q.subjectId AS subjectId, q.institute AS institute, q.vault AS vault, " +
+            "COUNT(*) AS attemptedCount, " +
+            "SUM(CASE WHEN p.isCorrect = 1 THEN 1 ELSE 0 END) AS correctCount " +
+            "FROM question_progress p INNER JOIN questions q ON q.id = p.questionId " +
+            "WHERE p.selectedIndex >= 0 " +
+            "GROUP BY q.subjectId, q.institute, q.vault"
+    )
+    fun observeSubjectProgressAggregates(): Flow<List<SubjectProgressRow>>
+
+    @Query(
+        "SELECT q.chapterId AS chapterId, MIN(q.chapterTitle) AS chapterTitle, " +
+            "q.subjectId AS subjectId, MIN(q.institute) AS institute, MIN(q.vault) AS vault, " +
+            "COUNT(*) AS questionCount, " +
+            "SUM(CASE WHEN p.selectedIndex >= 0 THEN 1 ELSE 0 END) AS attemptedCount, " +
+            "SUM(CASE WHEN p.isCorrect = 1 THEN 1 ELSE 0 END) AS correctCount " +
+            "FROM questions q LEFT JOIN question_progress p ON q.id = p.questionId " +
+            "WHERE q.subjectId = :subjectId " +
+            "GROUP BY q.chapterId ORDER BY chapterTitle ASC"
+    )
+    fun observeChaptersForSubject(subjectId: String): Flow<List<ChapterSummaryRow>>
+
+    @Query("SELECT id FROM questions WHERE chapterId = :chapterId ORDER BY questionNumber ASC")
+    suspend fun getQuestionIdsByChapter(chapterId: String): List<String>
+
+    @Query("SELECT * FROM questions WHERE chapterId = :chapterId ORDER BY questionNumber ASC")
+    suspend fun getQuestionsByChapter(chapterId: String): List<QuestionEntity>
+
+    @Query("SELECT * FROM questions WHERE id IN (:ids)")
+    suspend fun getQuestionsByIds(ids: List<String>): List<QuestionEntity>
+
+    @Query("SELECT * FROM questions WHERE subjectId = :subjectId ORDER BY chapterId ASC, questionNumber ASC LIMIT 1")
+    suspend fun getFirstQuestionForSubject(subjectId: String): QuestionEntity?
+
+    @Query("SELECT subjectId FROM questions WHERE id = :id LIMIT 1")
+    suspend fun getSubjectIdForQuestion(id: String): String?
+
+    @Query(
+        "SELECT * FROM questions WHERE stem LIKE :pattern OR explanation LIKE :pattern " +
+            "OR chapterTitle LIKE :pattern OR buzzwordsCsv LIKE :pattern LIMIT :limit"
+    )
+    suspend fun searchQuestions(pattern: String, limit: Int = 40): List<QuestionEntity>
+
+    @Query(
+        "SELECT id FROM questions WHERE buzzwordsCsv LIKE :keyPattern OR stem LIKE :labelPattern " +
+            "OR explanation LIKE :labelPattern LIMIT :limit"
+    )
+    suspend fun findQuestionIdsByConcept(keyPattern: String, labelPattern: String, limit: Int = 80): List<String>
+
+    @Query(
+        "SELECT COUNT(*) FROM questions WHERE buzzwordsCsv LIKE :keyPattern OR stem LIKE :labelPattern " +
+            "OR explanation LIKE :labelPattern"
+    )
+    suspend fun countQuestionsByConcept(keyPattern: String, labelPattern: String): Int
+
+    @Query("SELECT id, subjectId, buzzwordsCsv FROM questions WHERE buzzwordsCsv != '' LIMIT :limit")
+    suspend fun getBuzzwordProjections(limit: Int = 8000): List<QuestionBuzzwordProjection>
+
+    @Query("SELECT id, stem FROM questions")
+    suspend fun getAllQuestionStems(): List<QuestionStemProjection>
+
+    @Query(
+        "SELECT q.id FROM questions q LEFT JOIN question_progress p ON q.id = p.questionId " +
+            "WHERE (:subjectFilter = 'all' OR q.subjectId = :subjectFilter) " +
+            "AND (:instituteFilter = 'all' OR q.institute = :instituteFilter) " +
+            "AND (:vaultFilter = 'all' OR q.vault = :vaultFilter) " +
+            "AND (" +
+            "  :statusFilter = 'all' OR " +
+            "  (:statusFilter = 'unseen' AND (p.selectedIndex IS NULL OR p.selectedIndex < 0)) OR " +
+            "  (:statusFilter = 'incorrect' AND p.selectedIndex >= 0 AND p.isCorrect = 0) OR " +
+            "  (:statusFilter = 'bookmarked' AND p.bookmarked = 1) OR " +
+            "  (:statusFilter = 'due' AND p.dueAt > 0 AND p.dueAt <= :nowMs)" +
+            ") LIMIT :limit"
+    )
+    suspend fun queryCustomBlockIds(
+        subjectFilter: String,
+        instituteFilter: String,
+        vaultFilter: String,
+        statusFilter: String,
+        nowMs: Long,
+        limit: Int
+    ): List<String>
+
+    @Query(
+        "SELECT COUNT(*) FROM questions q LEFT JOIN question_progress p ON q.id = p.questionId " +
+            "WHERE (:subjectFilter = 'all' OR q.subjectId = :subjectFilter) " +
+            "AND (:instituteFilter = 'all' OR q.institute = :instituteFilter) " +
+            "AND (:vaultFilter = 'all' OR q.vault = :vaultFilter) " +
+            "AND (" +
+            "  :statusFilter = 'all' OR " +
+            "  (:statusFilter = 'unseen' AND (p.selectedIndex IS NULL OR p.selectedIndex < 0)) OR " +
+            "  (:statusFilter = 'incorrect' AND p.selectedIndex >= 0 AND p.isCorrect = 0) OR " +
+            "  (:statusFilter = 'bookmarked' AND p.bookmarked = 1) OR " +
+            "  (:statusFilter = 'due' AND p.dueAt > 0 AND p.dueAt <= :nowMs)" +
+            ")"
+    )
+    suspend fun countCustomBlockMatches(
+        subjectFilter: String,
+        instituteFilter: String,
+        vaultFilter: String,
+        statusFilter: String,
+        nowMs: Long
+    ): Int
+
+    @Query(
+        "SELECT q.id FROM questions q INNER JOIN question_progress p ON q.id = p.questionId " +
+            "WHERE q.subjectId = :subjectId AND (p.selectedIndex < 0 OR p.isCorrect = 0) LIMIT :limit"
+    )
+    suspend fun getWeakQuestionIdsForSubject(subjectId: String, limit: Int = 40): List<String>
+
+    @Query(
+        "SELECT p.questionId FROM question_progress p WHERE p.selectedIndex >= 0 AND p.isCorrect = 0 LIMIT :limit"
+    )
+    suspend fun getIncorrectQuestionIds(limit: Int = 40): List<String>
 
     @Query("SELECT * FROM questions")
     suspend fun getAllQuestions(): List<QuestionEntity>
@@ -197,7 +356,6 @@ abstract class MedAtlasDatabase : RoomDatabase() {
                     MedAtlasDatabase::class.java,
                     "medatlas_native_v5.db"
                 )
-                    .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
             }

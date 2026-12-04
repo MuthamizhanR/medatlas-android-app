@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.medatlas.qbank.data.AmbientSoundMode
+import com.medatlas.qbank.data.ChapterSummaryRow
 import com.medatlas.qbank.data.CoreBtrVideo
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.CustomVideoEntity
@@ -18,20 +19,31 @@ import com.medatlas.qbank.data.ImportersAndCrypto
 import com.medatlas.qbank.data.LocalPdfEntity
 import com.medatlas.qbank.data.MedAtlasDatabase
 import com.medatlas.qbank.data.OfflineMediaManager
+import com.medatlas.qbank.data.QuestionBuzzwordProjection
 import com.medatlas.qbank.data.QuestionEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.SavedArticleEntity
 import com.medatlas.qbank.data.StorageStats
 import com.medatlas.qbank.data.StudyModuleEntity
+import com.medatlas.qbank.data.SubjectAggregateRow
+import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.data.VideoBookmark
 import com.medatlas.qbank.data.VideoNoteEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -80,6 +92,7 @@ data class BuzzwordSheetState(
     val flashcardIds: List<String>
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MedAtlasViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = MedAtlasDatabase.getInstance(application)
@@ -90,7 +103,13 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     val modules: StateFlow<List<StudyModuleEntity>> = dao.observeModules()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val questions: StateFlow<List<QuestionEntity>> = dao.observeAllQuestions()
+    val totalQuestionCount: StateFlow<Int> = dao.observeTotalQuestionCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val subjectAggregates: StateFlow<List<SubjectAggregateRow>> = dao.observeSubjectAggregates()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val subjectProgressAggregates: StateFlow<List<SubjectProgressRow>> = dao.observeSubjectProgressAggregates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val progressList: StateFlow<List<QuestionProgressEntity>> = dao.observeProgress()
@@ -121,6 +140,31 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     private val _study = MutableStateFlow(StudySessionState())
     val study: StateFlow<StudySessionState> = _study.asStateFlow()
 
+    // Reactive per-subject chapter index & active-session-only questions (zero OOM even with 150k+ MCQs!)
+    val activeSubjectChapters: StateFlow<List<ChapterSummaryRow>> = _study
+        .map { it.subjectId }
+        .distinctUntilChanged()
+        .flatMapLatest { subId -> dao.observeChaptersForSubject(subId) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val activeSessionQuestions: StateFlow<Map<String, QuestionEntity>> = _study
+        .map { it.questionIds }
+        .distinctUntilChanged()
+        .flatMapLatest { ids ->
+            flow {
+                if (ids.isEmpty()) {
+                    emit(emptyMap())
+                } else {
+                    val map = LinkedHashMap<String, QuestionEntity>(ids.size)
+                    ids.chunked(500).forEach { chunk ->
+                        dao.getQuestionsByIds(chunk).forEach { q -> map[q.id] = q }
+                    }
+                    emit(map)
+                }
+            }.flowOn(Dispatchers.IO)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
     private val _focus = MutableStateFlow(FocusForestState())
     val focus: StateFlow<FocusForestState> = _focus.asStateFlow()
 
@@ -144,6 +188,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
 
     private var examTimerJob: Job? = null
     private var focusTimerJob: Job? = null
+    private var importJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -211,29 +256,45 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     }
 
     // -------------------------------------------------------------------------
-    // STUDY SESSION CONTROLS
+    // STUDY SESSION CONTROLS (SQLite-backed, 150k+ MCQ OOM-safe)
     // -------------------------------------------------------------------------
     fun openSubjectInStudy(subjectId: String) {
-        val allQ = questions.value.filter { it.subjectId == subjectId }
-        val firstChapter = allQ.firstOrNull()
-        val chQs = if (firstChapter != null) {
-            allQ.filter { it.chapterId == firstChapter.chapterId }
-        } else {
-            emptyList()
-        }
-        val subName = CurriculumCatalog.SUBJECT_BY_ID[subjectId]?.name ?: "Study"
         stopExamTimer()
-        _study.value = StudySessionState(
-            title = firstChapter?.chapterTitle ?: subName,
-            subtitle = if (firstChapter != null) "${firstChapter.institute} · ${firstChapter.vault.uppercase()} · ${chQs.size} Qs"
-            else "No chapters imported for $subName yet.",
-            subjectId = subjectId,
-            chapterId = firstChapter?.chapterId,
-            questionIds = chQs.map { it.id },
-            currentIndex = 0,
-            isTimedMode = false,
-            questionOpenedAtMs = System.currentTimeMillis()
-        )
+        val subName = CurriculumCatalog.SUBJECT_BY_ID[subjectId]?.name ?: "Study"
+        viewModelScope.launch(Dispatchers.IO) {
+            val firstQ = dao.getFirstQuestionForSubject(subjectId)
+            val chIds = if (firstQ != null) dao.getQuestionIdsByChapter(firstQ.chapterId) else emptyList()
+            _study.value = StudySessionState(
+                title = firstQ?.chapterTitle ?: subName,
+                subtitle = if (firstQ != null) "${firstQ.institute} · ${firstQ.vault.uppercase()} · ${chIds.size} Qs"
+                else "No chapters imported for $subName yet.",
+                subjectId = subjectId,
+                chapterId = firstQ?.chapterId,
+                questionIds = chIds,
+                currentIndex = 0,
+                isTimedMode = false,
+                questionOpenedAtMs = System.currentTimeMillis()
+            )
+        }
+    }
+
+    fun openChapterById(subjectId: String, chapterId: String, chapterTitle: String, subtitle: String) {
+        stopExamTimer()
+        viewModelScope.launch(Dispatchers.IO) {
+            val qIds = dao.getQuestionIdsByChapter(chapterId)
+            _study.value = _study.value.copy(
+                title = chapterTitle,
+                subtitle = subtitle,
+                subjectId = subjectId,
+                chapterId = chapterId,
+                questionIds = qIds,
+                currentIndex = 0,
+                isTimedMode = false,
+                examSubmitted = false,
+                remainingSeconds = 0,
+                questionOpenedAtMs = System.currentTimeMillis()
+            )
+        }
     }
 
     fun openChapterInStudy(subjectId: String, chapterId: String, chapterTitle: String, qIds: List<String>, subtitle: String) {
@@ -255,37 +316,117 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     fun launchCustomBlock(title: String, qIds: List<String>, timed: Boolean) {
         stopExamTimer()
         val totalSec = qIds.size * 54
-        _study.value = StudySessionState(
-            title = title,
-            subtitle = "${qIds.size} Questions · ${if (timed) "Timed (+4/-1)" else "Tutor Mode"}",
-            subjectId = questions.value.firstOrNull { it.id == qIds.firstOrNull() }?.subjectId ?: "medicine",
-            chapterId = "custom_block",
-            questionIds = qIds,
-            currentIndex = 0,
-            isTimedMode = timed,
-            remainingSeconds = if (timed) totalSec else 0,
-            examSubmitted = false,
-            questionOpenedAtMs = System.currentTimeMillis()
-        )
-        if (timed && totalSec > 0) startExamTimer()
+        viewModelScope.launch(Dispatchers.IO) {
+            val subId = qIds.firstOrNull()?.let { dao.getSubjectIdForQuestion(it) } ?: "medicine"
+            _study.value = StudySessionState(
+                title = title,
+                subtitle = "${qIds.size} Questions · ${if (timed) "Timed (+4/-1)" else "Tutor Mode"}",
+                subjectId = subId,
+                chapterId = "custom_block",
+                questionIds = qIds,
+                currentIndex = 0,
+                isTimedMode = timed,
+                remainingSeconds = if (timed) totalSec else 0,
+                examSubmitted = false,
+                questionOpenedAtMs = System.currentTimeMillis()
+            )
+            if (timed && totalSec > 0) startExamTimer()
+        }
+    }
+
+    fun launchCustomBlockFiltered(
+        title: String,
+        subjectFilter: String,
+        instituteFilter: String,
+        vaultFilter: String,
+        statusFilter: String,
+        limit: Int,
+        timed: Boolean,
+        onLaunched: () -> Unit
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ids = dao.queryCustomBlockIds(
+                subjectFilter = subjectFilter,
+                instituteFilter = instituteFilter,
+                vaultFilter = vaultFilter,
+                statusFilter = statusFilter,
+                nowMs = System.currentTimeMillis(),
+                limit = limit.coerceIn(1, 200)
+            )
+            if (ids.isEmpty()) {
+                showToast("No questions match the selected filters")
+                return@launch
+            }
+            val shuffled = ids.shuffled()
+            launchCustomBlock(title, shuffled, timed)
+            withContext(Dispatchers.Main) { onLaunched() }
+        }
+    }
+
+    fun launchWeakestDrill(subjectId: String? = null, limit: Int = 25, onLaunched: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ids = if (subjectId != null) {
+                dao.getWeakQuestionIdsForSubject(subjectId, limit)
+            } else {
+                dao.getIncorrectQuestionIds(limit)
+            }
+            if (ids.isEmpty()) {
+                showToast("No incorrect questions to drill yet")
+                return@launch
+            }
+            val subName = subjectId?.let { CurriculumCatalog.SUBJECT_BY_ID[it]?.name } ?: "Weakest"
+            launchCustomBlock("$subName ${ids.size}-Q Drill", ids, false)
+            withContext(Dispatchers.Main) { onLaunched() }
+        }
+    }
+
+    suspend fun searchQuestionsAsync(query: String, limit: Int = 40): List<QuestionEntity> = withContext(Dispatchers.IO) {
+        val q = query.trim()
+        if (q.isEmpty()) emptyList() else dao.searchQuestions("%$q%", limit)
+    }
+
+    suspend fun loadQuestionsByIdsAsync(ids: List<String>): List<QuestionEntity> = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext emptyList()
+        val out = ArrayList<QuestionEntity>(ids.size)
+        ids.chunked(500).forEach { chunk -> out += dao.getQuestionsByIds(chunk) }
+        out
+    }
+
+    suspend fun countCustomBlockAsync(
+        subjectFilter: String,
+        instituteFilter: String,
+        vaultFilter: String,
+        statusFilter: String
+    ): Int = withContext(Dispatchers.IO) {
+        dao.countCustomBlockMatches(subjectFilter, instituteFilter, vaultFilter, statusFilter, System.currentTimeMillis())
+    }
+
+    suspend fun loadBuzzwordProjectionsAsync(limit: Int = 8000): List<QuestionBuzzwordProjection> = withContext(Dispatchers.IO) {
+        dao.getBuzzwordProjections(limit)
+    }
+
+    suspend fun findConceptQuestionIdsAsync(conceptKey: String, label: String, limit: Int = 60): List<String> = withContext(Dispatchers.IO) {
+        dao.findQuestionIdsByConcept("%$conceptKey%", "%$label%", limit)
     }
 
     fun openSingleQuestion(q: QuestionEntity) {
-        val chQs = questions.value.filter { it.chapterId == q.chapterId }
-        val ids = if (chQs.isNotEmpty()) chQs.map { it.id } else listOf(q.id)
-        val idx = ids.indexOf(q.id).coerceAtLeast(0)
         stopExamTimer()
-        _study.value = _study.value.copy(
-            title = q.chapterTitle,
-            subtitle = "${q.institute} · ${q.vault.uppercase()} · ${ids.size} Qs",
-            subjectId = q.subjectId,
-            chapterId = q.chapterId,
-            questionIds = ids,
-            currentIndex = idx,
-            isTimedMode = false,
-            examSubmitted = false,
-            questionOpenedAtMs = System.currentTimeMillis()
-        )
+        viewModelScope.launch(Dispatchers.IO) {
+            val chIds = dao.getQuestionIdsByChapter(q.chapterId)
+            val ids = if (chIds.isNotEmpty()) chIds else listOf(q.id)
+            val idx = ids.indexOf(q.id).coerceAtLeast(0)
+            _study.value = _study.value.copy(
+                title = q.chapterTitle,
+                subtitle = "${q.institute} · ${q.vault.uppercase()} · ${ids.size} Qs",
+                subjectId = q.subjectId,
+                chapterId = q.chapterId,
+                questionIds = ids,
+                currentIndex = idx,
+                isTimedMode = false,
+                examSubmitted = false,
+                questionOpenedAtMs = System.currentTimeMillis()
+            )
+        }
     }
 
     fun setStudyIndex(index: Int) {
@@ -483,6 +624,13 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     // -------------------------------------------------------------------------
     // NON-BLOCKING MULTI-FORMAT FILE & PASTE IMPORTER
     // -------------------------------------------------------------------------
+    fun cancelActiveImport() {
+        importJob?.cancel()
+        importJob = null
+        _transfer.value = BackgroundTransferState(active = false)
+        showToast("Import cancelled")
+    }
+
     fun importFilesInBackground(
         uris: List<Uri>,
         instituteOverride: String,
@@ -490,7 +638,8 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
         vaultOverride: String
     ) {
         if (uris.isEmpty()) return
-        viewModelScope.launch(Dispatchers.IO) {
+        importJob?.cancel()
+        importJob = viewModelScope.launch(Dispatchers.IO) {
             val total = uris.size
             var importedQs = 0
             var importedCards = 0
@@ -500,6 +649,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
             var firstImportedQuestions: List<QuestionEntity>? = null
 
             uris.forEachIndexed { idx, uri ->
+                ensureActive()
                 val name = resolveDisplayName(uri)
                 val baseProgress = idx.toFloat() / total.toFloat()
                 val sliceWeight = 1f / total.toFloat()
@@ -582,6 +732,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                     }
                     recordTransferLog(logDetail)
                 }.onFailure { err ->
+                    if (err is CancellationException) throw err
                     failed++
                     val causeMsg = err.cause?.let { "${it.javaClass.simpleName}: ${it.message ?: ""}" }
                     val reason = (err.message ?: causeMsg ?: err.javaClass.simpleName).take(160)
@@ -871,15 +1022,13 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     fun openBuzzword(conceptKey: String) {
         val concept = CurriculumCatalog.CLINICAL_CONCEPTS.firstOrNull { it.key == conceptKey }
         val label = concept?.label ?: conceptKey.replace("_", " ").replaceFirstChar { it.uppercase() }
-        val qIds = questions.value.filter {
-            it.buzzwordsCsv.split(",").contains(conceptKey) ||
-                it.stem.contains(label, ignoreCase = true) ||
-                it.explanation.contains(label, ignoreCase = true)
-        }.map { it.id }
         val fcIds = flashcards.value.filter {
             it.front.contains(label, ignoreCase = true) || it.back.contains(label, ignoreCase = true)
         }.map { it.id }
-        _buzzSheet.value = BuzzwordSheetState(conceptKey, label, qIds, fcIds)
+        viewModelScope.launch(Dispatchers.IO) {
+            val qIds = dao.findQuestionIdsByConcept("%$conceptKey%", "%$label%", 80)
+            _buzzSheet.value = BuzzwordSheetState(conceptKey, label, qIds, fcIds)
+        }
     }
 
     fun closeBuzzword() {
@@ -916,8 +1065,8 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
 
     fun deduplicateQuestions() {
         viewModelScope.launch(Dispatchers.IO) {
-            val all = dao.getAllQuestions()
-            val seen = HashSet<String>()
+            val all = dao.getAllQuestionStems()
+            val seen = HashSet<String>(all.size)
             val dupIds = mutableListOf<String>()
             for (q in all) {
                 val norm = q.stem.lowercase().replace(Regex("\\s+"), " ").take(140)

@@ -13,8 +13,8 @@ android {
         applicationId = "com.medatlas.qbank"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "5.0.3"
+        versionCode = 12
+        versionName = "5.1.0"
     }
 
     signingConfigs {

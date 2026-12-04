@@ -100,11 +100,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.FlashcardEntity
-import com.medatlas.qbank.data.QuestionEntity
+import com.medatlas.qbank.data.QuestionBuzzwordProjection
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.SavedArticleEntity
 import com.medatlas.qbank.data.StorageStats
 import com.medatlas.qbank.data.StudyModuleEntity
+import com.medatlas.qbank.data.SubjectAggregateRow
+import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalPaperColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
@@ -142,13 +144,19 @@ fun ToolsHubScreen(
     isTablet: Boolean,
     activeTool: ToolSection,
     onSelectTool: (ToolSection) -> Unit,
-    questions: List<QuestionEntity>,
+    totalQuestionCount: Int,
+    subjectAggregates: List<SubjectAggregateRow>,
+    subjectProgressAggregates: List<SubjectProgressRow>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
     articles: List<SavedArticleEntity>,
     modules: List<StudyModuleEntity>,
     storageStats: StorageStats,
     downloadHistory: List<String>,
+    onLoadBuzzwords: suspend () -> List<QuestionBuzzwordProjection>,
+    onCountCustomBlock: suspend (subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String) -> Int,
+    onLaunchCustomBlockFiltered: (title: String, subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String, limit: Int, timed: Boolean) -> Unit,
+    onDrillWeakest: (subjectId: String?) -> Unit,
     onFetchArticle: (String) -> Unit,
     onPasteArticle: (title: String, source: String, body: String) -> Unit,
     onTogglePinArticle: (SavedArticleEntity) -> Unit,
@@ -225,12 +233,14 @@ fun ToolsHubScreen(
             when (activeTool) {
                 ToolSection.HUB -> ClinicalToolsHubLanding(
                     isTablet = isTablet,
-                    questions = questions,
+                    totalQuestionCount = totalQuestionCount,
+                    subjectProgressAggregates = subjectProgressAggregates,
                     progressList = progressList,
                     flashcards = flashcards,
                     articles = articles,
                     modules = modules,
                     storageStats = storageStats,
+                    onLoadBuzzwords = onLoadBuzzwords,
                     onSelectTool = { sec ->
                         expandRing2Initial = false
                         onSelectTool(sec)
@@ -239,7 +249,7 @@ fun ToolsHubScreen(
                         expandRing2Initial = true
                         onSelectTool(ToolSection.GRAPH)
                     },
-                    onLaunchCustomBlock = onLaunchCustomBlock
+                    onDrillWeakest = onDrillWeakest
                 )
 
                 ToolSection.ARTICLES -> ArticlesReaderPane(
@@ -255,7 +265,7 @@ fun ToolsHubScreen(
                 ToolSection.GRAPH -> SyndromeSpiderGraphPane(
                     isTablet = isTablet,
                     initialExpandRing2 = expandRing2Initial,
-                    questions = questions,
+                    onLoadBuzzwords = onLoadBuzzwords,
                     flashcards = flashcards,
                     onLaunchConceptMcqs = { label, qIds ->
                         if (qIds.isNotEmpty()) onLaunchCustomBlock("Syndrome Drill: $label", qIds, false)
@@ -264,23 +274,25 @@ fun ToolsHubScreen(
                 )
 
                 ToolSection.BUILDER -> CustomBlockBuilderPane(
-                    questions = questions,
-                    progressList = progressList,
-                    onLaunchBlock = onLaunchCustomBlock
+                    subjectAggregates = subjectAggregates,
+                    onCountCustomBlock = onCountCustomBlock,
+                    onLaunchFiltered = onLaunchCustomBlockFiltered
                 )
 
                 ToolSection.ANALYTICS -> AnalyticsLabPane(
-                    questions = questions,
+                    totalQuestionCount = totalQuestionCount,
+                    subjectAggregates = subjectAggregates,
+                    subjectProgressAggregates = subjectProgressAggregates,
                     progressList = progressList,
                     flashcards = flashcards,
                     onOpenSubject = onOpenSubjectInStudy,
                     onOpenBuzzword = onOpenBuzzword,
-                    onDrillQuestions = { title, ids -> onLaunchCustomBlock(title, ids, false) }
+                    onDrillWeakest = { onDrillWeakest(null) }
                 )
 
                 ToolSection.LIBRARY -> LibraryVaultPane(
                     modules = modules,
-                    questions = questions,
+                    totalQuestionCount = totalQuestionCount,
                     flashcards = flashcards,
                     storageStats = storageStats,
                     downloadHistory = downloadHistory,
@@ -305,41 +317,55 @@ fun ToolsHubScreen(
 @Composable
 private fun ClinicalToolsHubLanding(
     isTablet: Boolean,
-    questions: List<QuestionEntity>,
+    totalQuestionCount: Int,
+    subjectProgressAggregates: List<SubjectProgressRow>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
     articles: List<SavedArticleEntity>,
     modules: List<StudyModuleEntity>,
     storageStats: StorageStats,
+    onLoadBuzzwords: suspend () -> List<QuestionBuzzwordProjection>,
     onSelectTool: (ToolSection) -> Unit,
     onOpenGraphRing2: () -> Unit,
-    onLaunchCustomBlock: (title: String, qIds: List<String>, timed: Boolean) -> Unit
+    onDrillWeakest: (subjectId: String?) -> Unit
 ) {
-    val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
-    val hyperKLinkedQs = remember(questions) {
-        questions.count {
-            it.buzzwordsCsv.contains("hyperkalemia") ||
-                it.stem.contains("hyperkalemia", true) ||
-                it.explanation.contains("hyperkalemia", true)
+    var topConceptLabel by remember { mutableStateOf("Syndrome Concept Graph") }
+    var topConceptQs by remember { mutableIntStateOf(0) }
+    var topConceptCards by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(totalQuestionCount, flashcards.size) {
+        val buzzRows = onLoadBuzzwords()
+        val counts = HashMap<String, Int>()
+        for (row in buzzRows) {
+            row.buzzwordsCsv.split(",").forEach { raw ->
+                val k = raw.trim()
+                if (k.isNotEmpty()) counts[k] = (counts[k] ?: 0) + 1
+            }
         }
-    }
-    val hyperKLinkedCards = remember(flashcards) {
-        flashcards.count {
-            it.front.contains("hyperkalemia", true) || it.back.contains("hyperkalemia", true)
+        val topSeed = CurriculumCatalog.CLINICAL_CONCEPTS.maxByOrNull { counts[it.key] ?: 0 }
+        if (topSeed != null && (counts[topSeed.key] ?: 0) > 0) {
+            topConceptLabel = topSeed.label
+            topConceptQs = counts[topSeed.key] ?: 0
+            topConceptCards = flashcards.count {
+                it.front.contains(topSeed.label, true) || it.back.contains(topSeed.label, true)
+            }
+        } else {
+            topConceptLabel = if (totalQuestionCount > 0) "Clinical Concept Graph" else "Import QBank to Populate Graph"
+            topConceptQs = 0
+            topConceptCards = flashcards.size
         }
     }
 
-    // Real weakest 2 subjects computed strictly from live Room progress
-    val weakestSubjects = remember(questions, progressMap) {
-        val bySub = questions.groupBy { it.subjectId }
+    // Real weakest 2 subjects computed strictly from SQLite progress aggregates
+    val weakestSubjects = remember(subjectProgressAggregates) {
+        val progBySub = subjectProgressAggregates.groupBy { it.subjectId }
         CurriculumCatalog.SUBJECTS.mapNotNull { sub ->
-            val qs = bySub[sub.id].orEmpty()
-            val att = qs.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
+            val rows = progBySub[sub.id].orEmpty()
+            val att = rows.sumOf { it.attemptedCount }
             if (att == 0) null else {
-                val hit = qs.count { progressMap[it.id]?.isCorrect == true }
+                val hit = rows.sumOf { it.correctCount }
                 val acc = ((hit * 100f) / att).toInt()
-                val wrongOrUnseenIds = qs.filter { progressMap[it.id]?.isCorrect != true }.map { it.id }
-                Triple(sub, acc, wrongOrUnseenIds)
+                Triple(sub, acc, att - hit)
             }
         }.sortedBy { it.second }.take(2)
     }
@@ -347,14 +373,6 @@ private fun ClinicalToolsHubLanding(
     val totalAttempted = remember(progressList) { progressList.count { it.selectedIndex >= 0 } }
     val totalCorrect = remember(progressList) { progressList.count { it.isCorrect } }
     val overallAcc = if (totalAttempted == 0) 0 else ((totalCorrect * 100f) / totalAttempted).toInt()
-
-    var previewPhase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            previewPhase = (previewPhase + 0.025f) % 6.283185f
-            delay(40L)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -476,57 +494,9 @@ private fun ClinicalToolsHubLanding(
                         .background(StitchLowest)
                         .clickable { onSelectTool(ToolSection.GRAPH) }
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val step = 22.dp.toPx()
-                        var gx = step
-                        while (gx < size.width) {
-                            var gy = step
-                            while (gy < size.height) {
-                                drawCircle(Color(0xFF282838), radius = 1.dp.toPx(), center = Offset(gx, gy))
-                                gy += step
-                            }
-                            gx += step
-                        }
-                        val cx = size.width * 0.5f
-                        val cy = size.height * 0.44f
-                        val ringNodes = listOf(
-                            Triple("Addison", StitchGold, 0f),
-                            Triple("Spironolactone", StitchEmerald, 1.3f),
-                            Triple("Type IV RTA", StitchPrimaryGlow, 2.5f),
-                            Triple("Tumor Lysis", StitchRose, 3.8f),
-                            Triple("DKA Acidosis", Color(0xFFA78BFA), 5.0f)
-                        )
-                        val rx = size.width * 0.28f
-                        val ry = size.height * 0.30f
+                    AnimatedSyndromePreviewCanvas(modifier = Modifier.fillMaxSize())
 
-                        ringNodes.forEach { (_, col, baseAngle) ->
-                            val a = baseAngle + previewPhase * 0.35f
-                            val nx = cx + cos(a) * rx
-                            val ny = cy + sin(a) * ry
-                            drawLine(
-                                color = col.copy(alpha = 0.5f),
-                                start = Offset(cx, cy),
-                                end = Offset(nx, ny),
-                                strokeWidth = 1.6.dp.toPx()
-                            )
-                            drawCircle(col.copy(alpha = 0.22f), radius = 14.dp.toPx(), center = Offset(nx, ny))
-                            drawCircle(col, radius = 6.5.dp.toPx(), center = Offset(nx, ny))
-                        }
-
-                        // Central glowing gold hub
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(StitchGold.copy(alpha = 0.36f), Color.Transparent),
-                                center = Offset(cx, cy),
-                                radius = 36.dp.toPx()
-                            ),
-                            radius = 36.dp.toPx(),
-                            center = Offset(cx, cy)
-                        )
-                        drawCircle(StitchGold, radius = 14.dp.toPx(), center = Offset(cx, cy))
-                    }
-
-                    // Bottom floating hub pill with real linked counts
+                    // Bottom floating hub pill with live dynamic concept counts
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = StitchLow.copy(alpha = 0.92f),
@@ -549,7 +519,7 @@ private fun ClinicalToolsHubLanding(
                                 Box(Modifier.size(8.dp).clip(CircleShape).background(StitchGold))
                                 Column {
                                     Text(
-                                        text = "Hyperkalemia / Peaked T-Waves",
+                                        text = topConceptLabel,
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
@@ -558,7 +528,7 @@ private fun ClinicalToolsHubLanding(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "$hyperKLinkedQs Linked MCQs · $hyperKLinkedCards Flashcards",
+                                        text = "$topConceptQs Linked MCQs · $topConceptCards Flashcards",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 9.5.sp,
                                         color = StitchOnSurfaceVariant
@@ -641,7 +611,7 @@ private fun ClinicalToolsHubLanding(
                     badge = "Build Custom Block",
                     badgeColor = StitchPrimaryGlow,
                     title = "Custom Exam & Revision Builder",
-                    desc = "Filter ${questions.size} MCQs by institute, error tags (Why-Missed), & PYQ vaults.",
+                    desc = "Filter $totalQuestionCount MCQs by institute, error tags (Why-Missed), & PYQ vaults.",
                     footer = "Tutor & Timed (+4/-1) Simulation",
                     footerColor = StitchEmerald,
                     onClick = { onSelectTool(ToolSection.BUILDER) }
@@ -767,10 +737,10 @@ private fun ClinicalToolsHubLanding(
                             }
                         }
 
-                        val weakIds = weakestSubjects.flatMap { it.third }.distinct().take(25)
-                        if (weakIds.isNotEmpty()) {
+                        val weakCount = weakestSubjects.sumOf { it.third }.coerceAtMost(25)
+                        if (weakCount > 0) {
                             Button(
-                                onClick = { onLaunchCustomBlock("Weakest Subjects Drill (${weakIds.size} Qs)", weakIds, false) },
+                                onClick = { onDrillWeakest(weakestSubjects.firstOrNull()?.first?.id) },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = StitchRose.copy(alpha = 0.18f),
@@ -781,7 +751,7 @@ private fun ClinicalToolsHubLanding(
                             ) {
                                 Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Drill Weakest ${weakIds.size} Qs", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Drill Weakest $weakCount Qs", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -811,7 +781,7 @@ private fun ClinicalToolsHubLanding(
                         )
                     }
                     Text(
-                        text = "MedAtlasData: ${"%.1f".format(storageStats.totalDataMb)} MB cached (${storageStats.pdfCount} PDFs) · ${questions.size} MCQs · 100% Offline Durability",
+                        text = "MedAtlasData: ${"%.1f".format(storageStats.totalDataMb)} MB cached (${storageStats.pdfCount} PDFs) · $totalQuestionCount MCQs · 100% Offline Durability",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.5.sp,
                         color = StitchOnSurfaceVariant
@@ -1288,10 +1258,69 @@ private fun clinicalBriefFor(key: String, label: String, isDisease: Boolean): Co
 }
 
 @Composable
+private fun AnimatedSyndromePreviewCanvas(modifier: Modifier = Modifier) {
+    var previewPhase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            previewPhase = (previewPhase + 0.025f) % 6.283185f
+            delay(40L)
+        }
+    }
+    Canvas(modifier = modifier) {
+        val step = 22.dp.toPx()
+        var gx = step
+        while (gx < size.width) {
+            var gy = step
+            while (gy < size.height) {
+                drawCircle(Color(0xFF282838), radius = 1.dp.toPx(), center = Offset(gx, gy))
+                gy += step
+            }
+            gx += step
+        }
+        val cx = size.width * 0.5f
+        val cy = size.height * 0.44f
+        val ringNodes = listOf(
+            Triple("Ring 1", StitchGold, 0f),
+            Triple("Ring 2", StitchEmerald, 1.3f),
+            Triple("Ring 3", StitchPrimaryGlow, 2.5f),
+            Triple("Ring 4", StitchRose, 3.8f),
+            Triple("Ring 5", Color(0xFFA78BFA), 5.0f)
+        )
+        val rx = size.width * 0.28f
+        val ry = size.height * 0.30f
+
+        ringNodes.forEach { (_, col, baseAngle) ->
+            val a = baseAngle + previewPhase * 0.35f
+            val nx = cx + cos(a) * rx
+            val ny = cy + sin(a) * ry
+            drawLine(
+                color = col.copy(alpha = 0.5f),
+                start = Offset(cx, cy),
+                end = Offset(nx, ny),
+                strokeWidth = 1.6.dp.toPx()
+            )
+            drawCircle(col.copy(alpha = 0.22f), radius = 14.dp.toPx(), center = Offset(nx, ny))
+            drawCircle(col, radius = 6.5.dp.toPx(), center = Offset(nx, ny))
+        }
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(StitchGold.copy(alpha = 0.36f), Color.Transparent),
+                center = Offset(cx, cy),
+                radius = 36.dp.toPx()
+            ),
+            radius = 36.dp.toPx(),
+            center = Offset(cx, cy)
+        )
+        drawCircle(StitchGold, radius = 14.dp.toPx(), center = Offset(cx, cy))
+    }
+}
+
+@Composable
 private fun SyndromeSpiderGraphPane(
     isTablet: Boolean,
     initialExpandRing2: Boolean,
-    questions: List<QuestionEntity>,
+    onLoadBuzzwords: suspend () -> List<QuestionBuzzwordProjection>,
     flashcards: List<FlashcardEntity>,
     onLaunchConceptMcqs: (String, List<String>) -> Unit,
     onPushConceptToFlashcard: (label: String, pearl: String) -> Unit
@@ -1305,22 +1334,42 @@ private fun SyndromeSpiderGraphPane(
     var filterQuery by remember { mutableStateOf("") }
     var hubMenuOpen by remember { mutableStateOf(false) }
 
-    var selectedKey by remember { mutableStateOf<String>("hyperkalemia") }
+    var buzzRows by remember { mutableStateOf<List<QuestionBuzzwordProjection>>(emptyList()) }
+    var selectedKey by remember { mutableStateOf<String>(CurriculumCatalog.CLINICAL_CONCEPTS.first().key) }
     var draggedKey by remember { mutableStateOf<String?>(null) }
     var resetCounter by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) }
 
-    val nodes = remember(questions, flashcards, resetCounter) {
+    LaunchedEffect(Unit) {
+        val loaded = onLoadBuzzwords()
+        buzzRows = loaded
+        val freq = HashMap<String, Int>()
+        for (r in loaded) {
+            r.buzzwordsCsv.split(",").forEach { raw ->
+                val k = raw.trim()
+                if (k.isNotEmpty()) freq[k] = (freq[k] ?: 0) + 1
+            }
+        }
+        val best = CurriculumCatalog.CLINICAL_CONCEPTS.maxByOrNull { freq[it.key] ?: 0 }
+        if (best != null && (freq[best.key] ?: 0) > 0) {
+            selectedKey = best.key
+        }
+    }
+
+    val nodes = remember(buzzRows, flashcards, resetCounter) {
+        val byKey = HashMap<String, MutableList<String>>()
+        for (r in buzzRows) {
+            r.buzzwordsCsv.split(",").forEach { raw ->
+                val k = raw.trim()
+                if (k.isNotEmpty()) byKey.getOrPut(k) { mutableListOf() }.add(r.id)
+            }
+        }
         val list = mutableStateListOf<PhysicsNode>()
         val seeds = CurriculumCatalog.CLINICAL_CONCEPTS
         seeds.forEachIndexed { idx, seed ->
             val angle = (idx * 2.39996f)
-            val rad = if (seed.key == "hyperkalemia") 0f else 70f + (idx * 6.5f)
-            val linkedQs = questions.filter {
-                it.buzzwordsCsv.contains(seed.key) ||
-                    it.stem.contains(seed.label, true) ||
-                    it.explanation.contains(seed.label, true)
-            }.map { it.id }
+            val rad = if (seed.key == selectedKey) 0f else 70f + (idx * 6.5f)
+            val linkedQs = byKey[seed.key].orEmpty()
             val linkedFcs = flashcards.count {
                 it.front.contains(seed.label, true) || it.back.contains(seed.label, true)
             }
@@ -1337,10 +1386,10 @@ private fun SyndromeSpiderGraphPane(
         list
     }
 
-    val edges = remember(questions) {
+    val edges = remember(buzzRows) {
         val set = LinkedHashSet<Pair<String, String>>()
         set.addAll(CurriculumCatalog.BASELINE_SYNDROME_EDGES)
-        for (q in questions) {
+        for (q in buzzRows) {
             val buzz = q.buzzwordsCsv.split(",").filter { it.isNotBlank() }
             for (i in buzz.indices) {
                 for (j in i + 1 until buzz.size) {
@@ -1983,35 +2032,30 @@ private fun SyndromeSpiderGraphPane(
 // -----------------------------------------------------------------------------
 @Composable
 private fun CustomBlockBuilderPane(
-    questions: List<QuestionEntity>,
-    progressList: List<QuestionProgressEntity>,
-    onLaunchBlock: (title: String, qIds: List<String>, timed: Boolean) -> Unit
+    subjectAggregates: List<SubjectAggregateRow>,
+    onCountCustomBlock: suspend (subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String) -> Int,
+    onLaunchFiltered: (title: String, subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String, limit: Int, timed: Boolean) -> Unit
 ) {
-    val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
-    val institutes = remember(questions) { listOf("all") + questions.map { it.institute }.distinct().sorted() }
+    val institutes = remember(subjectAggregates) {
+        listOf("all") + subjectAggregates.map { it.institute }.distinct().sorted()
+    }
 
     var inst by remember { mutableStateOf("all") }
     var vault by remember { mutableStateOf("all") }
     var status by remember { mutableStateOf("all") }
     var count by remember { mutableIntStateOf(25) }
     var timed by remember { mutableStateOf(false) }
-    var selectedSubjects by remember { mutableStateOf(CurriculumCatalog.SUBJECTS.map { it.id }.toSet()) }
+    var selectedSubject by remember { mutableStateOf("all") }
+    var matchingCount by remember { mutableIntStateOf(0) }
 
-    val matching = remember(questions, progressMap, inst, vault, status, selectedSubjects) {
-        val now = System.currentTimeMillis()
-        questions.filter { q ->
-            (inst == "all" || q.institute == inst) &&
-                (vault == "all" || q.vault == vault) &&
-                selectedSubjects.contains(q.subjectId) &&
-                when (status) {
-                    "unattempted" -> (progressMap[q.id]?.selectedIndex ?: -1) < 0
-                    "wrong" -> progressMap[q.id]?.let { it.selectedIndex >= 0 && !it.isCorrect } == true
-                    "bookmarked" -> progressMap[q.id]?.bookmarked == true
-                    "due" -> progressMap[q.id]?.let { it.dueAt in 1..now } == true
-                    "err_silly", "err_memory", "err_concept", "err_misread" -> progressMap[q.id]?.errorTag == status
-                    else -> true
-                }
-        }
+    val sqlStatus = when (status) {
+        "unattempted" -> "unseen"
+        "wrong" -> "incorrect"
+        else -> status
+    }
+
+    LaunchedEffect(subjectAggregates, inst, vault, sqlStatus, selectedSubject) {
+        matchingCount = onCountCustomBlock(selectedSubject, inst, vault, sqlStatus)
     }
 
     Box(
@@ -2058,11 +2102,7 @@ private fun CustomBlockBuilderPane(
                         "unattempted" to "Unattempted",
                         "wrong" to "Incorrect",
                         "bookmarked" to "Bookmarked",
-                        "due" to "Due Today",
-                        "err_silly" to "Silly Mistake",
-                        "err_memory" to "Memory Lapse",
-                        "err_concept" to "Concept Gap",
-                        "err_misread" to "Misread Stem"
+                        "due" to "Due Today"
                     ).forEach { (k, l) ->
                         FilterChip(selected = status == k, onClick = { status = k }, label = { Text(l) })
                     }
@@ -2082,11 +2122,9 @@ private fun CustomBlockBuilderPane(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("SUBJECTS (${selectedSubjects.size}/19)", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { selectedSubjects = CurriculumCatalog.SUBJECTS.map { it.id }.toSet() }) { Text("Select All") }
-                        TextButton(onClick = { selectedSubjects = emptySet() }) { Text("Clear") }
-                    }
+                    val subLabel = if (selectedSubject == "all") "ALL 19 SUBJECTS" else (CurriculumCatalog.SUBJECT_BY_ID[selectedSubject]?.name?.uppercase() ?: selectedSubject.uppercase())
+                    Text("SUBJECT FILTER · $subLabel", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                    TextButton(onClick = { selectedSubject = "all" }) { Text("All Subjects") }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CurriculumCatalog.SUBJECTS.chunked(4).forEach { rowSubs ->
@@ -2095,11 +2133,11 @@ private fun CustomBlockBuilderPane(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             rowSubs.forEach { s ->
-                                val on = selectedSubjects.contains(s.id)
+                                val on = selectedSubject == s.id
                                 FilterChip(
                                     selected = on,
                                     onClick = {
-                                        selectedSubjects = if (on) selectedSubjects - s.id else selectedSubjects + s.id
+                                        selectedSubject = if (on) "all" else s.id
                                     },
                                     label = { Text(s.name) }
                                 )
@@ -2112,28 +2150,39 @@ private fun CustomBlockBuilderPane(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${matching.size} matching questions",
+                        text = "$matchingCount matching Qs",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 12.sp,
-                        color = StitchPrimaryGlow
+                        color = StitchPrimaryGlow,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Button(
                         onClick = {
-                            val picked = matching.shuffled().take(count).map { it.id }
-                            onLaunchBlock("Custom Block (${picked.size} Qs)", picked, timed)
+                            val blockSize = minOf(count, matchingCount).coerceAtLeast(1)
+                            onLaunchFiltered(
+                                "Custom Block ($blockSize Qs)",
+                                selectedSubject,
+                                inst,
+                                vault,
+                                sqlStatus,
+                                count,
+                                timed
+                            )
                         },
-                        enabled = matching.isNotEmpty(),
+                        enabled = matchingCount > 0,
                         modifier = Modifier.testTag("builder_launch_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Launch Custom Block", fontWeight = FontWeight.Bold)
+                        Text("Launch Block", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
             }

@@ -127,7 +127,11 @@ fun MedAtlasApp(
     pdfVm: PdfStudioViewModel = viewModel()
 ) {
     val modules by vm.modules.collectAsStateWithLifecycle()
-    val questions by vm.questions.collectAsStateWithLifecycle()
+    val totalQuestionCount by vm.totalQuestionCount.collectAsStateWithLifecycle()
+    val subjectAggregates by vm.subjectAggregates.collectAsStateWithLifecycle()
+    val subjectProgressAggregates by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
+    val activeSubjectChapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
+    val activeSessionQuestions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
     val progressList by vm.progressList.collectAsStateWithLifecycle()
     val flashcards by vm.flashcards.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
@@ -199,7 +203,7 @@ fun MedAtlasApp(
                     isTablet = isTablet,
                     activeTab = activeTab,
                     activeTool = activeTool,
-                    questionCount = questions.size,
+                    questionCount = totalQuestionCount,
                     focusRunning = focus.isRunning,
                     focusRemainingSec = focus.remainingSec,
                     transfer = transfer,
@@ -256,7 +260,7 @@ fun MedAtlasApp(
                     }
                 } else if (isExpandedTablet) {
                     TabletTelemetryFooter(
-                        questionCount = questions.size,
+                        questionCount = totalQuestionCount,
                         cardCount = flashcards.size,
                         storageMb = storageStats.totalDataMb
                     )
@@ -299,7 +303,9 @@ fun MedAtlasApp(
                             isTablet = isTablet,
                             study = study,
                             modules = modules,
-                            questions = questions,
+                            totalQuestionCount = totalQuestionCount,
+                            subjectAggregates = subjectAggregates,
+                            subjectProgressAggregates = subjectProgressAggregates,
                             progressList = progressList,
                             flashcards = flashcards,
                             focusSessions = focusSessions,
@@ -321,11 +327,12 @@ fun MedAtlasApp(
                         PrimaryTab.STUDY -> StudyScreen(
                             isTablet = isTablet,
                             study = study,
-                            allQuestions = questions,
+                            subjectChapters = activeSubjectChapters,
+                            sessionQuestionMap = activeSessionQuestions,
                             progressList = progressList,
                             flashcards = flashcards,
                             onSelectSubject = { vm.openSubjectInStudy(it) },
-                            onSelectChapter = { s, c, t, ids, sub -> vm.openChapterInStudy(s, c, t, ids, sub) },
+                            onSelectChapterById = { s, c, t, sub -> vm.openChapterById(s, c, t, sub) },
                             onSelectIndex = { vm.setStudyIndex(it) },
                             onAnswerQuestion = { q, opt -> vm.answerQuestion(q, opt) },
                             onRetryQuestion = { vm.retryQuestion(it) },
@@ -372,13 +379,25 @@ fun MedAtlasApp(
                             isTablet = isTablet,
                             activeTool = activeTool,
                             onSelectTool = { activeTool = it },
-                            questions = questions,
+                            totalQuestionCount = totalQuestionCount,
+                            subjectAggregates = subjectAggregates,
+                            subjectProgressAggregates = subjectProgressAggregates,
                             progressList = progressList,
                             flashcards = flashcards,
                             articles = articles,
                             modules = modules,
                             storageStats = storageStats,
                             downloadHistory = downloadHistory,
+                            onLoadBuzzwords = { vm.loadBuzzwordProjectionsAsync() },
+                            onCountCustomBlock = { s, i, v, st -> vm.countCustomBlockAsync(s, i, v, st) },
+                            onLaunchCustomBlockFiltered = { title, s, i, v, st, lim, timed ->
+                                vm.launchCustomBlockFiltered(title, s, i, v, st, lim, timed) {
+                                    activeTab = PrimaryTab.STUDY
+                                }
+                            },
+                            onDrillWeakest = { subId ->
+                                vm.launchWeakestDrill(subId) { activeTab = PrimaryTab.STUDY }
+                            },
                             onFetchArticle = { vm.fetchArticleFromUrl(it) },
                             onPasteArticle = { t, u, b -> vm.savePastedArticle(t, u, b) },
                             onTogglePinArticle = { vm.toggleArticlePin(it) },
@@ -406,33 +425,55 @@ fun MedAtlasApp(
                         )
                     }
 
-                    // Non-Blocking Background Transfer Progress Pill (Only visible when actively transferring)
+                    // Non-Blocking Background Transfer Progress Pill (with Cancel button & bottom clearance)
                     androidx.compose.animation.AnimatedVisibility(
                         visible = transfer.active,
                         enter = fadeIn(),
                         exit = fadeOut(),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(16.dp)
+                            .padding(end = 16.dp, bottom = 72.dp, start = 16.dp)
                     ) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = StitchLow,
                             border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.55f)),
                             shadowElevation = 10.dp,
-                            modifier = Modifier.width(276.dp)
+                            modifier = Modifier.widthIn(min = 240.dp, max = 300.dp)
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(transfer.title, style = MaterialTheme.typography.titleSmall, color = StitchOnSurface)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        transfer.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = StitchOnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                     Text(
                                         "${(transfer.progress * 100).toInt()}%",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = StitchPrimaryGlow,
                                         fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Cancel",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFF6B6B),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .clickable { vm.cancelActiveImport() }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
                                 Text(
@@ -473,8 +514,8 @@ fun MedAtlasApp(
 
         if (showSearchDialog) {
             GlobalCommandSearchDialog(
-                questions = questions,
                 flashcards = flashcards,
+                onSearchQuestions = { vm.searchQuestionsAsync(it) },
                 onDismiss = { showSearchDialog = false },
                 onOpenQuestion = { q -> vm.openSingleQuestion(q); activeTab = PrimaryTab.STUDY },
                 onOpenBuzzword = { vm.openBuzzword(it) },
@@ -498,8 +539,8 @@ fun MedAtlasApp(
         buzzSheet?.let { bs ->
             BuzzwordCrossLinkDialog(
                 state = bs,
-                questions = questions,
                 flashcards = flashcards,
+                onLoadQuestions = { ids -> vm.loadQuestionsByIdsAsync(ids) },
                 onDismiss = { vm.closeBuzzword() },
                 onPracticeMcqs = { title, ids ->
                     vm.launchCustomBlock(title, ids, false)

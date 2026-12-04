@@ -67,10 +67,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.FlashcardEntity
-import com.medatlas.qbank.data.QuestionEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.StorageStats
 import com.medatlas.qbank.data.StudyModuleEntity
+import com.medatlas.qbank.data.SubjectAggregateRow
+import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.ui.theme.AmberGold
 import com.medatlas.qbank.ui.theme.ClinicalEmerald
 import com.medatlas.qbank.ui.theme.ClinicalRose
@@ -86,29 +87,30 @@ import kotlin.math.roundToInt
 // -----------------------------------------------------------------------------
 @Composable
 fun AnalyticsLabPane(
-    questions: List<QuestionEntity>,
+    totalQuestionCount: Int,
+    subjectAggregates: List<SubjectAggregateRow>,
+    subjectProgressAggregates: List<SubjectProgressRow>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
     onOpenSubject: (String) -> Unit,
     onOpenBuzzword: (String) -> Unit,
-    onDrillQuestions: (String, List<String>) -> Unit
+    onDrillWeakest: () -> Unit
 ) {
-    val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
-    val attemptedQs = remember(questions, progressMap) {
-        questions.filter { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
+    val attemptedProgress = remember(progressList) {
+        progressList.filter { it.selectedIndex >= 0 }
     }
-    val correctCount = remember(attemptedQs, progressMap) {
-        attemptedQs.count { progressMap[it.id]?.isCorrect == true }
+    val correctCount = remember(attemptedProgress) {
+        attemptedProgress.count { it.isCorrect }
     }
-    val avgSec = remember(attemptedQs, progressMap) {
-        if (attemptedQs.isEmpty()) 0
-        else (attemptedQs.map { (progressMap[it.id]?.timeSpentMs ?: 0L) / 1000.0 }.average()).roundToInt()
+    val incorrectCount = remember(attemptedProgress) {
+        attemptedProgress.count { !it.isCorrect }
     }
-    val weakest25Ids = remember(questions, progressMap) {
-        questions.filter { progressMap[it.id]?.let { p -> p.selectedIndex >= 0 && !p.isCorrect } == true }
-            .take(25)
-            .map { it.id }
+    val avgSec = remember(attemptedProgress) {
+        if (attemptedProgress.isEmpty()) 0
+        else (attemptedProgress.map { it.timeSpentMs / 1000.0 }.average()).roundToInt()
     }
+    val aggBySub = remember(subjectAggregates) { subjectAggregates.groupBy { it.subjectId } }
+    val progBySub = remember(subjectProgressAggregates) { subjectProgressAggregates.groupBy { it.subjectId } }
 
     Column(
         modifier = Modifier
@@ -119,21 +121,21 @@ fun AnalyticsLabPane(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("Interactive Analytics Lab", style = MaterialTheme.typography.headlineSmall)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Interactive Analytics Lab", style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Native performance telemetry & FSRS forecast", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (weakest25Ids.isNotEmpty()) {
+            if (incorrectCount > 0) {
                 Button(
-                    onClick = { onDrillQuestions("Weakest ${weakest25Ids.size} Drill", weakest25Ids) },
+                    onClick = onDrillWeakest,
                     colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
                 ) {
                     Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Drill Weakest", fontWeight = FontWeight.Bold)
+                    Text("Drill Weakest", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -143,14 +145,14 @@ fun AnalyticsLabPane(
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "ATTEMPTED",
-                value = attemptedQs.size.toString(),
-                sub = "of ${questions.size} MCQs",
+                value = attemptedProgress.size.toString(),
+                sub = "of $totalQuestionCount MCQs",
                 accent = DiagnosticCyan
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "ACCURACY",
-                value = if (attemptedQs.isEmpty()) "—" else "${(correctCount * 100f / attemptedQs.size).roundToInt()}%",
+                value = if (attemptedProgress.isEmpty()) "—" else "${(correctCount * 100f / attemptedProgress.size).roundToInt()}%",
                 sub = "$correctCount correct",
                 accent = ClinicalEmerald
             )
@@ -178,9 +180,9 @@ fun AnalyticsLabPane(
                 CurriculumCatalog.SUBJECTS.chunked(4).forEach { row ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { sub ->
-                            val subQs = questions.filter { it.subjectId == sub.id }
-                            val subAtt = subQs.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
-                            val subCor = subQs.count { progressMap[it.id]?.isCorrect == true }
+                            val subTotal = aggBySub[sub.id].orEmpty().sumOf { it.questionCount }
+                            val subAtt = progBySub[sub.id].orEmpty().sumOf { it.attemptedCount }
+                            val subCor = progBySub[sub.id].orEmpty().sumOf { it.correctCount }
                             val acc = if (subAtt == 0) -1 else (subCor * 100f / subAtt).roundToInt()
                             val cellColor = when {
                                 acc < 0 -> SlateSurfaceElevated
@@ -194,12 +196,12 @@ fun AnalyticsLabPane(
                                     .clickable { onOpenSubject(sub.id) },
                                 shape = RoundedCornerShape(10.dp),
                                 color = cellColor,
-                                border = BorderStroke(1.dp, if (subQs.isNotEmpty()) sub.color.copy(alpha = 0.55f) else SlateOutline)
+                                border = BorderStroke(1.dp, if (subTotal > 0) sub.color.copy(alpha = 0.55f) else SlateOutline)
                             ) {
                                 Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(sub.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
-                                        text = if (acc >= 0) "$acc%" else "${subQs.size}Q",
+                                        text = if (acc >= 0) "$acc%" else "${subTotal}Q",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (acc >= 75) ClinicalEmerald else if (acc >= 50) AmberGold else if (acc >= 0) ClinicalRose else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Bold
@@ -217,10 +219,13 @@ fun AnalyticsLabPane(
         Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Institute-vs-Institute Accuracy", style = MaterialTheme.typography.titleLarge)
-                val byInst = remember(questions, progressMap) {
-                    questions.groupBy { it.institute }.map { (inst, qs) ->
-                        val att = qs.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
-                        val cor = qs.count { progressMap[it.id]?.isCorrect == true }
+                val byInst = remember(subjectAggregates, subjectProgressAggregates) {
+                    val instNames = subjectAggregates.map { it.institute }.distinct()
+                    val progByInst = subjectProgressAggregates.groupBy { it.institute }
+                    instNames.map { inst ->
+                        val pRows = progByInst[inst].orEmpty()
+                        val att = pRows.sumOf { it.attemptedCount }
+                        val cor = pRows.sumOf { it.correctCount }
                         Triple(inst, att, if (att == 0) 0 else (cor * 100f / att).roundToInt())
                     }.sortedByDescending { it.third }
                 }
@@ -250,14 +255,15 @@ fun AnalyticsLabPane(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Speed vs. Accuracy Quadrant Matrix", style = MaterialTheme.typography.titleLarge)
                 Text("Top-left: Fast & Mastered · Top-right: Slow & Accurate · Bottom-left: Impulsive · Bottom-right: Concept Gap", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val dots = remember(questions, progressMap) {
+                val dots = remember(progBySub, avgSec) {
                     CurriculumCatalog.SUBJECTS.mapNotNull { s ->
-                        val sq = questions.filter { it.subjectId == s.id && (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
-                        if (sq.isEmpty()) null
+                        val pRows = progBySub[s.id].orEmpty()
+                        val att = pRows.sumOf { it.attemptedCount }
+                        if (att == 0) null
                         else {
-                            val acc = sq.count { progressMap[it.id]?.isCorrect == true }.toFloat() / sq.size
-                            val sec = sq.map { (progressMap[it.id]?.timeSpentMs ?: 35_000L) / 1000f }.average().toFloat()
-                            Triple(s.color, (sec / 120f).coerceIn(0.06f, 0.94f), acc.coerceIn(0.06f, 0.94f))
+                            val acc = pRows.sumOf { it.correctCount }.toFloat() / att
+                            val xNorm = (avgSec.coerceAtLeast(15) / 120f).coerceIn(0.12f, 0.88f)
+                            Triple(s.color, xNorm, acc.coerceIn(0.06f, 0.94f))
                         }
                     }
                 }
@@ -389,7 +395,7 @@ fun AnalyticsLabPane(
 @Composable
 fun LibraryVaultPane(
     modules: List<StudyModuleEntity>,
-    questions: List<QuestionEntity>,
+    totalQuestionCount: Int,
     flashcards: List<FlashcardEntity>,
     storageStats: StorageStats,
     downloadHistory: List<String>,
@@ -428,15 +434,21 @@ fun LibraryVaultPane(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Library & Vault Manager", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Library & Vault Manager",
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onDeduplicate) {
                     Icon(Icons.Outlined.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("Dedup")
+                    Text("Dedup", maxLines = 1, softWrap = false)
                 }
                 Button(
                     onClick = onOpenImport,
@@ -445,7 +457,7 @@ fun LibraryVaultPane(
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Upload Files", fontWeight = FontWeight.Bold)
+                    Text("Upload", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -461,7 +473,7 @@ fun LibraryVaultPane(
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "MCQS",
-                value = questions.size.toString(),
+                value = totalQuestionCount.toString(),
                 sub = "Offline indexed",
                 accent = ClinicalTeal
             )

@@ -87,6 +87,7 @@ import com.medatlas.qbank.data.QuestionEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalPaperColors
+import com.medatlas.qbank.data.ChapterSummaryRow
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.StitchContainer
 import com.medatlas.qbank.ui.theme.StitchEmerald
@@ -112,23 +113,24 @@ private data class ChapterGroup(
     val title: String,
     val institute: String,
     val vault: String,
-    val questionIds: List<String>,
+    val questionCount: Int,
     val attempted: Int,
     val correct: Int
 ) {
     val accuracy: Int get() = if (attempted == 0) 0 else ((correct * 100f) / attempted).toInt()
-    val progress: Float get() = if (questionIds.isEmpty()) 0f else (attempted.toFloat() / questionIds.size).coerceIn(0f, 1f)
+    val progress: Float get() = if (questionCount == 0) 0f else (attempted.toFloat() / questionCount).coerceIn(0f, 1f)
 }
 
 @Composable
 fun StudyScreen(
     isTablet: Boolean,
     study: StudySessionState,
-    allQuestions: List<QuestionEntity>,
+    subjectChapters: List<ChapterSummaryRow>,
+    sessionQuestionMap: Map<String, QuestionEntity>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
     onSelectSubject: (String) -> Unit,
-    onSelectChapter: (subjectId: String, chapterId: String, title: String, qIds: List<String>, subtitle: String) -> Unit,
+    onSelectChapterById: (subjectId: String, chapterId: String, title: String, subtitle: String) -> Unit,
     onSelectIndex: (Int) -> Unit,
     onAnswerQuestion: (QuestionEntity, Int) -> Unit,
     onRetryQuestion: (String) -> Unit,
@@ -144,7 +146,6 @@ fun StudyScreen(
     onOpenImport: () -> Unit
 ) {
     val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
-    val questionById = remember(allQuestions) { allQuestions.associateBy { it.id } }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -161,17 +162,15 @@ fun StudyScreen(
         StitchChapterIndexSidebar(
             subjectId = study.subjectId,
             activeChapterId = study.chapterId,
-            allQuestions = allQuestions,
-            progressMap = progressMap,
+            subjectChapters = subjectChapters,
             flashcards = flashcards,
             onSelectSubject = onSelectSubject,
             onSelectChapter = { ch ->
-                onSelectChapter(
+                onSelectChapterById(
                     study.subjectId,
                     ch.chapterId,
                     ch.title,
-                    ch.questionIds,
-                    "${ch.institute} · ${ch.vault.uppercase()} · ${ch.questionIds.size} Qs"
+                    "${ch.institute} · ${ch.vault.uppercase()} · ${ch.questionCount} Qs"
                 )
                 if (!isTablet) scope.launch { drawerState.close() }
             },
@@ -188,7 +187,7 @@ fun StudyScreen(
             usePaperMode = usePaperMode,
             onTogglePaperMode = { usePaperMode = !usePaperMode },
             study = study,
-            questionById = questionById,
+            questionById = sessionQuestionMap,
             progressMap = progressMap,
             onOpenChapterDrawer = { scope.launch { drawerState.open() } },
             onSelectIndex = onSelectIndex,
@@ -248,8 +247,7 @@ fun StudyScreen(
 private fun StitchChapterIndexSidebar(
     subjectId: String,
     activeChapterId: String?,
-    allQuestions: List<QuestionEntity>,
-    progressMap: Map<String, QuestionProgressEntity>,
+    subjectChapters: List<ChapterSummaryRow>,
     flashcards: List<FlashcardEntity>,
     onSelectSubject: (String) -> Unit,
     onSelectChapter: (ChapterGroup) -> Unit,
@@ -261,44 +259,36 @@ private fun StitchChapterIndexSidebar(
     var subjectMenuOpen by remember { mutableStateOf(false) }
 
     val subject = CurriculumCatalog.SUBJECT_BY_ID[subjectId] ?: CurriculumCatalog.SUBJECTS.first()
-    val subjectQuestions = remember(allQuestions, subjectId) {
-        allQuestions.filter { it.subjectId == subjectId }
+    val subjectTotalQs = remember(subjectChapters) { subjectChapters.sumOf { it.questionCount } }
+    val subjectInstitutes = remember(subjectChapters) {
+        subjectChapters.map { it.institute }.distinct().sorted()
     }
-    val subjectInstitutes = remember(subjectQuestions) {
-        subjectQuestions.map { it.institute }.distinct().sorted()
-    }
-    val qbankCount = remember(subjectQuestions) { subjectQuestions.count { it.vault == "qbank" } }
-    val pyqCount = remember(subjectQuestions) { subjectQuestions.count { it.vault == "pyq" } }
-    val gtCount = remember(subjectQuestions) { subjectQuestions.count { it.vault == "exam" } }
+    val qbankCount = remember(subjectChapters) { subjectChapters.filter { it.vault == "qbank" }.sumOf { it.questionCount } }
+    val pyqCount = remember(subjectChapters) { subjectChapters.filter { it.vault == "pyq" }.sumOf { it.questionCount } }
+    val gtCount = remember(subjectChapters) { subjectChapters.filter { it.vault == "exam" }.sumOf { it.questionCount } }
 
-    val chapters = remember(subjectQuestions, search, vaultFilter, instituteFilter, progressMap) {
-        subjectQuestions.filter {
+    val chapters = remember(subjectChapters, search, vaultFilter, instituteFilter) {
+        subjectChapters.filter {
             (vaultFilter == "all" || it.vault == vaultFilter) &&
-                (instituteFilter == "all" || it.institute == instituteFilter)
-        }.groupBy { it.chapterId }.map { (chId, qs) ->
-            val first = qs.first()
+                (instituteFilter == "all" || it.institute == instituteFilter) &&
+                (search.isBlank() || it.chapterTitle.contains(search, ignoreCase = true) || it.institute.contains(search, ignoreCase = true))
+        }.map { row ->
             ChapterGroup(
-                chapterId = chId,
-                title = first.chapterTitle,
-                institute = first.institute,
-                vault = first.vault,
-                questionIds = qs.map { it.id },
-                attempted = qs.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 },
-                correct = qs.count { progressMap[it.id]?.isCorrect == true }
+                chapterId = row.chapterId,
+                title = row.chapterTitle,
+                institute = row.institute,
+                vault = row.vault,
+                questionCount = row.questionCount,
+                attempted = row.attemptedCount,
+                correct = row.correctCount
             )
-        }.filter {
-            search.isBlank() || it.title.contains(search, ignoreCase = true) || it.institute.contains(search, ignoreCase = true)
         }
     }
 
     val subjectCards = remember(flashcards, subjectId) { flashcards.filter { it.subjectId == subjectId } }
     val matureOrReviewed = remember(subjectCards) { subjectCards.count { it.reps > 0 } }
-    val subjectAttempted = remember(subjectQuestions, progressMap) {
-        subjectQuestions.count { (progressMap[it.id]?.selectedIndex ?: -1) >= 0 }
-    }
-    val subjectCorrect = remember(subjectQuestions, progressMap) {
-        subjectQuestions.count { progressMap[it.id]?.isCorrect == true }
-    }
+    val subjectAttempted = remember(subjectChapters) { subjectChapters.sumOf { it.attemptedCount } }
+    val subjectCorrect = remember(subjectChapters) { subjectChapters.sumOf { it.correctCount } }
     val retentionLabel = when {
         subjectAttempted > 0 -> "${((subjectCorrect * 100f) / subjectAttempted).toInt()}% Accuracy"
         subjectCards.isNotEmpty() -> "$matureOrReviewed / ${subjectCards.size} Cards Reviewed"
@@ -330,7 +320,7 @@ private fun StitchChapterIndexSidebar(
                 border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.35f))
             ) {
                 Text(
-                    text = "${subjectQuestions.size} Qs",
+                    text = "$subjectTotalQs Qs",
                     fontFamily = JetBrainsMonoFamily,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -435,7 +425,7 @@ private fun StitchChapterIndexSidebar(
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 listOf(
-                    "all" to "All (${subjectQuestions.size})",
+                    "all" to "All ($subjectTotalQs)",
                     "qbank" to "QBank ($qbankCount)",
                     "pyq" to "PYQ ($pyqCount)",
                     "exam" to "GT ($gtCount)"
@@ -565,7 +555,7 @@ private fun StitchChapterIndexSidebar(
                                         color = if (active) StitchPrimaryGlow else StitchOnSurfaceVariant.copy(alpha = 0.72f),
                                         maxLines = 1
                                     )
-                                    if (ch.attempted == ch.questionIds.size && ch.questionIds.isNotEmpty()) {
+                                    if (ch.attempted == ch.questionCount && ch.questionCount > 0) {
                                         Icon(
                                             Icons.Outlined.CheckCircle,
                                             contentDescription = "Completed",
@@ -587,7 +577,7 @@ private fun StitchChapterIndexSidebar(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${ch.attempted} / ${ch.questionIds.size} Questions",
+                                        text = "${ch.attempted} / ${ch.questionCount} Questions",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 10.sp,
                                         color = StitchOnSurfaceVariant
@@ -1531,47 +1521,72 @@ private fun StitchStudyStage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .padding(horizontal = if (isTablet) 16.dp else 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedButton(
                             onClick = { onSelectIndex(study.currentIndex - 1) },
                             enabled = study.currentIndex > 0,
+                            modifier = Modifier.weight(1f),
                             border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.55f)),
                             shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Previous", modifier = Modifier.size(16.dp), tint = StitchOnSurface)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Previous", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, color = StitchOnSurface)
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                if (isTablet) "Previous" else "Prev",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.5.sp,
+                                color = StitchOnSurface,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
 
                         OutlinedButton(
                             onClick = { onRetryQuestion(currentQ.id) },
                             enabled = hasAnswered,
-                            modifier = Modifier.testTag("study_retry_button"),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("study_retry_button"),
                             border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.55f)),
                             shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                         ) {
                             Icon(Icons.Outlined.Refresh, contentDescription = "Retry Question", modifier = Modifier.size(15.dp), tint = StitchOnSurfaceVariant)
                             Spacer(Modifier.width(5.dp))
-                            Text("Retry Q", fontFamily = JetBrainsMonoFamily, fontSize = 11.5.sp, color = StitchOnSurfaceVariant)
+                            Text(
+                                "Retry",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.5.sp,
+                                color = StitchOnSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
 
                         Button(
                             onClick = { onSelectIndex(study.currentIndex + 1) },
                             enabled = study.currentIndex < study.questionIds.lastIndex,
+                            modifier = Modifier.weight(1.25f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = StitchPrimaryGlow,
                                 contentColor = StitchOnPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Text("Next Question", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (isTablet) "Next Question" else "Next",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Spacer(Modifier.width(5.dp))
                             Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Next", modifier = Modifier.size(16.dp))
                         }
                     }
