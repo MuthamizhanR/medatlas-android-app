@@ -444,8 +444,14 @@ object ImportersAndCrypto {
         val lowerTitle = title.lowercase()
         val trimmed = stripZeroWidth(rawText).trim()
 
-        // 0. Check for TESTS_LIST / QUIZ_DATA / QBANK_DATA streaming format inside HTML/JS text
-        if (rawText.contains("TESTS_LIST", true) || rawText.contains("QUIZ_DATA", true) || rawText.contains("QBANK_DATA", true)) {
+        // 0. Check for TESTS_LIST / QUIZ_DATA / QBANK_DATA / <iframe srcdoc="..."> streaming format inside HTML/JS text
+        if (rawText.contains("TESTS_LIST", true) ||
+            rawText.contains("QUIZ_DATA", true) ||
+            rawText.contains("QBANK_DATA", true) ||
+            rawText.contains("srcdoc=", true) ||
+            rawText.contains("questions =", true) ||
+            rawText.contains("questions=", true)
+        ) {
             val collectedQs = mutableListOf<QuestionEntity>()
             val summary = StreamingHtmlParser.streamParseHtml(
                 inputStream = ByteArrayInputStream(rawText.toByteArray(Charsets.UTF_8)),

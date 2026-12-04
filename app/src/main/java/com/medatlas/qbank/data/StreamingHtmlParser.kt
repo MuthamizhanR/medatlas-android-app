@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import org.jsoup.parser.Parser
 import java.io.File
 import java.io.InputStream
 import java.io.InputStreamReader
@@ -31,7 +32,8 @@ data class StreamParseSummary(
 
 /**
  * Exact Kotlin port of original MedAtlas `medatlas_parser.js`:
- * - True 4 MB chunked streaming parser for `TESTS_LIST` / `QUIZ_DATA` / `QBANK_DATA` HTMLs (100+ MB safe)
+ * - True 4 MB chunked streaming parser for `TESTS_LIST` / `QUIZ_DATA` / `QBANK_DATA` and
+ *   multi-chapter `<iframe srcdoc="...">` HTML-entity-encoded Turrit QBank HTMLs (100+ MB safe)
  * - Exact `normalizeQuestionRecord`, `extractPathSegments`, `normalizeSubjectId`, `detectVaultType`, `extractExamBadge`
  * - Exact `extractDynamicConceptsFromText` clinical concept & syndrome miner
  * - Plain external image & media URL extraction + trailing-comma JSON recovery
@@ -39,9 +41,10 @@ data class StreamParseSummary(
 object StreamingHtmlParser {
 
     private val testsListStartRegex = Regex(
-        "(?:(?:const|let|var|window\\.)\\s*)?(?:TESTS_LIST|QUIZ_DATA|QBANK_DATA|QUESTIONS_LIST|CHAPTERS_DATA|questions|mcqs|qbank|data|DATA)\\s*=\\s*\\[",
+        "(?:(?:const|let|var|window\\.)\\s*)?(?:TESTS_LIST|QUIZ_DATA|QBANK_DATA|QUESTIONS_LIST|CHAPTERS_DATA|questions|mcqs|qbank)\\s*=\\s*\\[",
         RegexOption.IGNORE_CASE
     )
+    private val h2TitleRegex = Regex("<h2\\b[^>]*>([\\s\\S]*?)</h2>", RegexOption.IGNORE_CASE)
     private val trailingCommaRegex = Regex(",\\s*([\\}\\]])")
     private val plainImgUrlRegex = Regex(
         "https?://[^\\s\"'<>]+\\.(?:png|jpe?g|webp|gif|svg)(?:\\?[^\\s\"'<>]*)?",
@@ -191,12 +194,13 @@ object StreamingHtmlParser {
         return when {
             Regex("\\bmarrow\\b").containsMatchIn(hay) -> "Marrow"
             Regex("\\bprepladder\\b|\\bprep\\s*ladder\\b|\\bprep\\s").containsMatchIn(hay) -> "PrepLadder"
-            Regex("\\bdams\\b|\\bemedicoz\\b").containsMatchIn(hay) -> "DAMS"
+            Regex("\\bdams\\b|\\bemedicoz\\b|\\bdqb\\b").containsMatchIn(hay) -> "DAMS"
             Regex("\\bdbmci\\b|\\bbhatia\\b|\\begurukul\\b|\\be\\s*gurukul\\b").containsMatchIn(hay) -> "DBMCI / Bhatia"
-            Regex("\\bcerebellum\\b").containsMatchIn(hay) -> "Cerebellum"
+            Regex("\\bcerebellum\\b|\\bcereb\\b").containsMatchIn(hay) -> "Cerebellum"
             Regex("\\bbtr\\b|\\bzainab\\b").containsMatchIn(hay) -> "BTR"
             Regex("\\bfirst\\s*aid\\b|\\busmle\\b").containsMatchIn(hay) -> "First Aid"
-            Regex("\\buworld\\b|\\bamboss\\b|\\bdoctutorials\\b").containsMatchIn(hay) -> "UWorld / Amboss"
+            Regex("\\bosmosis\\b").containsMatchIn(hay) -> "Osmosis"
+            Regex("\\buworld\\b|\\bamboss\\b|\\bdoctutorials\\b|\\bdoctut\\b").containsMatchIn(hay) -> "UWorld / Amboss"
             Regex("\\banki\\b").containsMatchIn(hay) -> "Anki"
             else -> null
         }
@@ -420,6 +424,7 @@ object StreamingHtmlParser {
             rawTextField
         )
         if (stemClean.isBlank() && qImages.isEmpty()) return null
+        if (stemClean.equals("What is 2 + 2?", ignoreCase = true)) return null
 
         val optLabels = mutableListOf<String>()
         val optTexts = mutableListOf<String>()
@@ -584,7 +589,11 @@ object StreamingHtmlParser {
 
         var foundTestsList = false
         var inArray = false
+        var entityEncoded = false
+        var multiArrayMode = false
+        var currentSrcdocChapterTitle = ""
         var headerCarry = ""
+        var entityCarry = ""
 
         // O(N) streaming JSON object extractor state across chunk boundaries
         var depth = 0
@@ -599,6 +608,17 @@ object StreamingHtmlParser {
         var primaryVault = if (vaultOverride != "auto") vaultOverride else ""
         var firstChapterQuestions: List<QuestionEntity> = emptyList()
         val flatQuestionAccumulator = mutableListOf<QuestionEntity>()
+
+        fun flushFlatAccumulator(chapterDone: Boolean) {
+            if (flatQuestionAccumulator.isNotEmpty()) {
+                val batch = flatQuestionAccumulator.toList()
+                flatQuestionAccumulator.clear()
+                if (chapterDone) chapterCount++
+                totalQuestions += batch.size
+                if (firstChapterQuestions.isEmpty()) firstChapterQuestions = batch
+                onChapterBatch(batch)
+            }
+        }
 
         fun processParsedObject(parsed: JsonObject) {
             val qArr = (parsed["questions"] ?: parsed["mcqs"]) as? JsonArray
@@ -651,17 +671,19 @@ object StreamingHtmlParser {
                     onChapterBatch(chapterQuestions)
                 }
             } else {
-                // Support flat question array inside QUIZ_DATA = [ { question, options, ... }, ... ]
+                // Support flat question array inside QUIZ_DATA / <iframe srcdoc="... questions = [{&quot;...}]">
                 val baseTitle = filename.substringBeforeLast(".").ifBlank { "Imported QBank" }
-                val inst = detectInstituteWithPath(filename, emptyList(), sampleText, instituteOverride)
+                val chTitle = currentSrcdocChapterTitle.ifBlank {
+                    parsed.str("chapter", "chapterTitle", "topic")
+                }.ifBlank { baseTitle }
+                val inst = detectInstituteWithPath(filename, emptyList(), "$chTitle $sampleText", instituteOverride)
                 val subId = if (subjectOverride != "auto" && CurriculumCatalog.SUBJECT_BY_ID.containsKey(subjectOverride)) {
                     subjectOverride
                 } else {
-                    normalizeSubjectId(listOf(parsed.str("subject", "chapter"), baseTitle), filename)
+                    normalizeSubjectId(listOf(parsed.str("subject", "chapter"), chTitle, baseTitle), filename)
                 }
-                val vault = detectVaultType(filename, emptyList(), baseTitle, vaultOverride)
-                val chTitle = parsed.str("chapter", "chapterTitle", "topic").ifBlank { baseTitle }
-                val chId = "${moduleId}_ch_0000_${chTitle.lowercase().hashCode()}"
+                val vault = detectVaultType(filename, emptyList(), "$chTitle $baseTitle", vaultOverride)
+                val chId = "${moduleId}_ch_${"%04d".format(chapterCount)}_${chTitle.lowercase().hashCode()}"
                 val norm = normalizeQuestionRecord(
                     q = parsed,
                     moduleId = moduleId,
@@ -680,99 +702,170 @@ object StreamingHtmlParser {
                     if (primarySubjectId.isBlank()) primarySubjectId = subId
                     if (primaryVault.isBlank()) primaryVault = vault
                     if (flatQuestionAccumulator.size >= 400) {
-                        val batch = flatQuestionAccumulator.toList()
-                        flatQuestionAccumulator.clear()
-                        totalQuestions += batch.size
-                        if (firstChapterQuestions.isEmpty()) firstChapterQuestions = batch
-                        onChapterBatch(batch)
+                        flushFlatAccumulator(chapterDone = false)
                     }
                 }
             }
         }
 
-        while (true) {
+        fun updateLatestH2Title(segment: String) {
+            var lastTitle = ""
+            for (h2m in h2TitleRegex.findAll(segment)) {
+                val cleaned = ImportersAndCrypto.cleanAntiBotText(h2m.groupValues[1])
+                if (cleaned.isNotBlank() && cleaned.length <= 140 && !cleaned.equals("Instructions", true)) {
+                    lastTitle = cleaned
+                }
+            }
+            if (lastTitle.isNotBlank()) {
+                currentSrcdocChapterTitle = lastTitle
+            }
+        }
+
+        var doneFile = false
+        while (!doneFile) {
             val n = reader.read(chunkBuf)
-            if (n <= 0) break
-            bytesReadApprox += n
-            val chunkStr = String(chunkBuf, 0, n)
-            if (sampleText.isEmpty()) sampleText = chunkStr.take(2000)
+            val isEof = n <= 0
+            if (isEof && headerCarry.isEmpty() && entityCarry.isEmpty()) break
 
-            var scanStr = chunkStr
-            var startPos = 0
-
-            if (!foundTestsList) {
-                val combined = headerCarry + chunkStr
-                val m = testsListStartRegex.find(combined)
-                if (m != null) {
-                    foundTestsList = true
-                    inArray = true
-                    scanStr = combined
-                    startPos = m.range.last + 1
-                    headerCarry = ""
-                } else {
-                    headerCarry = combined.takeLast(160)
-                    val pct = if (totalBytes > 0) (bytesReadApprox.toFloat() / totalBytes.toFloat()).coerceIn(0.05f, 0.85f) else 0.35f
-                    onProgress?.invoke(pct, "Scanning HTML stream…")
-                    continue
+            val chunkStr = if (n > 0) String(chunkBuf, 0, n) else ""
+            if (n > 0) {
+                bytesReadApprox += n
+                if (sampleText.isEmpty()) sampleText = chunkStr.take(2000)
+                if (!multiArrayMode && chunkStr.contains("srcdoc=", ignoreCase = true)) {
+                    multiArrayMode = true
                 }
             }
 
-            if (inArray) {
-                var i = startPos
-                while (i < scanStr.length) {
-                    val ch = scanStr[i]
-                    if (depth == 0) {
-                        if (ch == '{') {
-                            depth = 1
-                            inStr = false
-                            esc = false
-                            objBuf.setLength(0)
-                            objBuf.append('{')
-                        } else if (ch == ']') {
-                            inArray = false
+            val workStr = if (inArray) {
+                val combined = entityCarry + chunkStr
+                entityCarry = ""
+                combined
+            } else {
+                val combined = headerCarry + chunkStr
+                headerCarry = ""
+                combined
+            }
+
+            var cursor = 0
+            while (cursor < workStr.length && !doneFile) {
+                if (!inArray) {
+                    val m = testsListStartRegex.find(workStr, cursor)
+                    if (m == null) {
+                        updateLatestH2Title(workStr.substring(cursor))
+                        if (!isEof) {
+                            headerCarry = workStr.takeLast(200)
+                        }
+                        break
+                    }
+                    updateLatestH2Title(workStr.substring(cursor, m.range.first))
+                    val afterBracket = m.range.last + 1
+                    if (!isEof && workStr.length - afterBracket < 32) {
+                        headerCarry = workStr.substring(m.range.first)
+                        break
+                    }
+                    var p = afterBracket
+                    while (p < workStr.length && workStr[p].isWhitespace()) p++
+                    if (p < workStr.length && workStr[p] == ']') {
+                        // Skip empty initializer arrays such as `let questions = [];`
+                        cursor = p + 1
+                        continue
+                    }
+                    val peek = workStr.substring(p, minOf(workStr.length, p + 32))
+                    entityEncoded = peek.contains("&quot;")
+                    if (entityEncoded) multiArrayMode = true
+                    foundTestsList = true
+                    inArray = true
+                    depth = 0
+                    inStr = false
+                    esc = false
+                    objBuf.setLength(0)
+                    cursor = p
+                }
+
+                if (inArray) {
+                    while (cursor < workStr.length) {
+                        if (entityEncoded && !isEof && workStr.length - cursor < 6) {
+                            entityCarry = workStr.substring(cursor)
+                            cursor = workStr.length
                             break
                         }
-                    } else {
-                        objBuf.append(ch)
-                        if (inStr) {
-                            if (esc) {
-                                esc = false
-                            } else if (ch == '\\') {
-                                esc = true
-                            } else if (ch == '"') {
+                        if (depth == 0) {
+                            val ch = workStr[cursor]
+                            if (ch == '{') {
+                                depth = 1
                                 inStr = false
+                                esc = false
+                                objBuf.setLength(0)
+                                objBuf.append('{')
+                                cursor++
+                            } else if (ch == ']') {
+                                inArray = false
+                                flushFlatAccumulator(chapterDone = true)
+                                cursor++
+                                if (!multiArrayMode && totalQuestions > 0) {
+                                    doneFile = true
+                                }
+                                break
+                            } else {
+                                cursor++
                             }
                         } else {
-                            when (ch) {
-                                '"' -> inStr = true
-                                '{' -> depth++
-                                '}' -> {
-                                    depth--
-                                    if (depth == 0) {
-                                        val rawObj = objBuf.toString()
-                                        objBuf.setLength(0)
-                                        safeParseJsonObject(rawObj)?.let { processParsedObject(it) }
+                            if (entityEncoded && workStr.startsWith("&quot;", cursor)) {
+                                objBuf.append("&quot;")
+                                if (inStr) {
+                                    if (esc) esc = false else inStr = false
+                                } else {
+                                    inStr = true
+                                }
+                                cursor += 6
+                                continue
+                            }
+                            val ch = workStr[cursor]
+                            objBuf.append(ch)
+                            cursor++
+                            if (inStr) {
+                                if (esc) {
+                                    esc = false
+                                } else if (ch == '\\') {
+                                    esc = true
+                                } else if (!entityEncoded && ch == '"') {
+                                    inStr = false
+                                }
+                            } else {
+                                when {
+                                    !entityEncoded && ch == '"' -> inStr = true
+                                    ch == '{' -> depth++
+                                    ch == '}' -> {
+                                        depth--
+                                        if (depth == 0) {
+                                            val rawObj = objBuf.toString()
+                                            objBuf.setLength(0)
+                                            val jsonText = if (entityEncoded) {
+                                                Parser.unescapeEntities(rawObj, false)
+                                            } else {
+                                                rawObj
+                                            }
+                                            safeParseJsonObject(jsonText)?.let { processParsedObject(it) }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                    i++
                 }
+            }
+
+            if (totalQuestions > 0) {
                 val pct = if (totalBytes > 0) (bytesReadApprox.toFloat() / totalBytes.toFloat()).coerceIn(0.10f, 0.94f) else 0.65f
                 onProgress?.invoke(pct, "Parsed $chapterCount chapters ($totalQuestions Qs)…")
-                if (!inArray && foundTestsList) break
+            } else if (!isEof) {
+                val pct = if (totalBytes > 0) (bytesReadApprox.toFloat() / totalBytes.toFloat()).coerceIn(0.05f, 0.85f) else 0.35f
+                onProgress?.invoke(pct, "Scanning HTML stream…")
             }
+            if (isEof) break
         }
 
-        if (flatQuestionAccumulator.isNotEmpty()) {
-            val batch = flatQuestionAccumulator.toList()
-            flatQuestionAccumulator.clear()
-            if (chapterCount == 0) chapterCount = 1
-            totalQuestions += batch.size
-            if (firstChapterQuestions.isEmpty()) firstChapterQuestions = batch
-            onChapterBatch(batch)
-        }
+        flushFlatAccumulator(chapterDone = chapterCount == 0)
 
         return StreamParseSummary(
             foundTestsList = foundTestsList,

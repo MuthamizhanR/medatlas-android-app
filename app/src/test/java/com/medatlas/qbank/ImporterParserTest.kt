@@ -376,4 +376,49 @@ class ImporterParserTest {
         assertEquals(1, decrypted.questions.size)
         assertEquals("CVS ECGs", decrypted.questions[0].chapterTitle)
     }
+
+    @Test
+    fun streamsTurritSrcdocMultiChapterHtmlAndSkipsDummyCatchQuestions() {
+        val turritHtml = """
+            <!DOCTYPE html>
+            <html>
+            <body>
+              <h1>Prep Rr Qb Physiology - Combined Tests</h1>
+              <div id="test1" class="iframe-container" style="display:block;">
+                <h2>CNS_Physiology</h2>
+                <iframe srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;body&gt;&lt;h2&gt;Instructions&lt;/h2&gt;&lt;script&gt;
+                  let questions = [];
+                  try {
+                    questions = [{&quot;text&quot;: &quot;Nociceptors have their cell bodies located in which structure?&quot;, &quot;options&quot;: [{&quot;label&quot;: &quot;A&quot;, &quot;text&quot;: &quot;Dorsal root ganglion&quot;, &quot;correct&quot;: true}, {&quot;label&quot;: &quot;B&quot;, &quot;text&quot;: &quot;Ventral horn&quot;, &quot;correct&quot;: false}], &quot;correct_answer&quot;: &quot;A. Dorsal root ganglion&quot;, &quot;question_images&quot;: [], &quot;explanation_images&quot;: [], &quot;explanation&quot;: &quot;&lt;p&gt;Ganong 26th Ed&lt;/p&gt;&quot;}];
+                  } catch (error) {
+                    questions = [{ text: &quot;What is 2 + 2?&quot;, options: [{ label: &quot;A&quot;, text: &quot;4&quot;, correct: true }, { label: &quot;B&quot;, text: &quot;5&quot;, correct: false }] }];
+                  }
+                &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+              </div>
+              <div id="test2" class="iframe-container" style="display:none;">
+                <h2>Cardiovascular_System_</h2>
+                <iframe srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;body&gt;&lt;script&gt;
+                  let questions = [];
+                  try {
+                    questions = [{&quot;text&quot;: &quot;Which mechanism describes the Frank-Starling law?&quot;, &quot;options&quot;: [{&quot;label&quot;: &quot;A&quot;, &quot;text&quot;: &quot;Afterload reduction&quot;, &quot;correct&quot;: false}, {&quot;label&quot;: &quot;B&quot;, &quot;text&quot;: &quot;Preload-dependent stroke volume&quot;, &quot;correct&quot;: true}], &quot;correct_answer&quot;: &quot;B. Preload-dependent stroke volume&quot;, &quot;explanation&quot;: &quot;Increased venous return stretches sarcomeres.&quot;}];
+                  } catch (error) {
+                    questions = [{ text: &quot;What is 2 + 2?&quot;, options: [{ label: &quot;A&quot;, text: &quot;4&quot;, correct: true }, { label: &quot;B&quot;, text: &quot;5&quot;, correct: false }] }];
+                  }
+                &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+              </div>
+            </body>
+            </html>
+        """.trimIndent()
+
+        val res = ImportersAndCrypto.importFromText("Prep_RR_Qb_Physiology.html", turritHtml)
+        assertEquals("PrepLadder", res.module.institute)
+        assertEquals("physiology", res.module.subjectId)
+        assertEquals(2, res.questions.size)
+        assertEquals("CNS_Physiology", res.questions[0].chapterTitle)
+        assertEquals(0, res.questions[0].correctIndex)
+        assertTrue(res.questions[0].stem.contains("Nociceptors"))
+        assertEquals("Cardiovascular_System_", res.questions[1].chapterTitle)
+        assertEquals(1, res.questions[1].correctIndex)
+        assertTrue(res.questions[1].stem.contains("Frank-Starling"))
+    }
 }
