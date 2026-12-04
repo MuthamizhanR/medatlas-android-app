@@ -13,8 +13,8 @@ android {
         applicationId = "com.medatlas.qbank"
         minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "5.1.0"
+        versionCode = 13
+        versionName = "5.2.0"
     }
 
     signingConfigs {
@@ -74,6 +74,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")

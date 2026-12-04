@@ -1351,9 +1351,9 @@ private fun SyndromeSpiderGraphPane(
                 if (k.isNotEmpty()) freq[k] = (freq[k] ?: 0) + 1
             }
         }
-        val best = CurriculumCatalog.CLINICAL_CONCEPTS.maxByOrNull { freq[it.key] ?: 0 }
-        if (best != null && (freq[best.key] ?: 0) > 0) {
-            selectedKey = best.key
+        val topKey = freq.maxByOrNull { it.value }?.key
+        if (!topKey.isNullOrBlank()) {
+            selectedKey = topKey
         }
     }
 
@@ -1365,19 +1365,37 @@ private fun SyndromeSpiderGraphPane(
                 if (k.isNotEmpty()) byKey.getOrPut(k) { mutableListOf() }.add(r.id)
             }
         }
+        val presetByKey = CurriculumCatalog.CLINICAL_CONCEPTS.associateBy { it.key }
+        val dynamicKeys: List<Triple<String, String, Boolean>> = if (byKey.isNotEmpty()) {
+            byKey.entries
+                .sortedByDescending { it.value.size }
+                .take(45)
+                .map { (key, _) ->
+                    val preset = presetByKey[key]
+                    val label = preset?.label ?: key.split("_")
+                        .filter { it.isNotBlank() }
+                        .joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+                    val isDisease = preset?.type == "disease" ||
+                        key.contains("syndrome") || key.contains("disease") ||
+                        key.contains("itis") || key.contains("oma") || key.contains("emia")
+                    Triple(key, label, isDisease)
+                }
+        } else {
+            CurriculumCatalog.CLINICAL_CONCEPTS.map { Triple(it.key, it.label, it.type == "disease") }
+        }
+
         val list = mutableStateListOf<PhysicsNode>()
-        val seeds = CurriculumCatalog.CLINICAL_CONCEPTS
-        seeds.forEachIndexed { idx, seed ->
+        dynamicKeys.forEachIndexed { idx, (key, label, isDisease) ->
             val angle = (idx * 2.39996f)
-            val rad = if (seed.key == selectedKey) 0f else 70f + (idx * 6.5f)
-            val linkedQs = byKey[seed.key].orEmpty()
+            val rad = if (key == selectedKey || idx == 0) 0f else 68f + (idx * 5.2f)
+            val linkedQs = byKey[key].orEmpty()
             val linkedFcs = flashcards.count {
-                it.front.contains(seed.label, true) || it.back.contains(seed.label, true)
+                it.front.contains(label, true) || it.back.contains(label, true)
             }
             list += PhysicsNode(
-                key = seed.key,
-                label = seed.label,
-                isDisease = seed.type == "disease",
+                key = key,
+                label = label,
+                isDisease = isDisease,
                 x = 340f + cos(angle) * rad,
                 y = 260f + sin(angle) * rad,
                 linkedQuestionIds = linkedQs,
@@ -1387,18 +1405,28 @@ private fun SyndromeSpiderGraphPane(
         list
     }
 
-    val edges = remember(buzzRows) {
-        val set = LinkedHashSet<Pair<String, String>>()
-        set.addAll(CurriculumCatalog.BASELINE_SYNDROME_EDGES)
+    val edges = remember(buzzRows, nodes) {
+        val nodeKeySet = nodes.map { it.key }.toHashSet()
+        val pairWeight = HashMap<Pair<String, String>, Int>()
         for (q in buzzRows) {
-            val buzz = q.buzzwordsCsv.split(",").filter { it.isNotBlank() }
+            val buzz = q.buzzwordsCsv.split(",").map { it.trim() }.filter { it in nodeKeySet }.distinct()
             for (i in buzz.indices) {
                 for (j in i + 1 until buzz.size) {
-                    set += buzz[i] to buzz[j]
+                    val pair = if (buzz[i] < buzz[j]) buzz[i] to buzz[j] else buzz[j] to buzz[i]
+                    pairWeight[pair] = (pairWeight[pair] ?: 0) + 1
                 }
             }
         }
-        set.toList()
+        val dynamicEdges = pairWeight.entries
+            .sortedByDescending { it.value }
+            .take(140)
+            .map { it.key }
+            .toMutableList()
+        // Include baseline clinical edges for any preset nodes present
+        CurriculumCatalog.BASELINE_SYNDROME_EDGES.forEach { e ->
+            if (e.first in nodeKeySet && e.second in nodeKeySet) dynamicEdges += e
+        }
+        dynamicEdges.distinct()
     }
 
     // Determine focused cluster vs full Ring-2 expanded network
@@ -1632,6 +1660,22 @@ private fun SyndromeSpiderGraphPane(
         }
 
         val graphCanvasPane: @Composable (Modifier) -> Unit = { mod ->
+            var synapsePhase by remember { mutableFloatStateOf(0f) }
+            var tapRipple by remember(selectedKey) { mutableFloatStateOf(0f) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    synapsePhase = (synapsePhase + 0.022f) % 1f
+                    delay(24L)
+                }
+            }
+            LaunchedEffect(selectedKey) {
+                tapRipple = 0f
+                repeat(28) {
+                    tapRipple = (it + 1) / 28f
+                    delay(16L)
+                }
+            }
+
             Box(
                 modifier = mod
                     .clip(RoundedCornerShape(16.dp))
@@ -1699,6 +1743,8 @@ private fun SyndromeSpiderGraphPane(
                         }
                 ) {
                     val unusedTick = tick
+                    val breath = 0.5f + 0.5f * sin(synapsePhase * 6.283185f)
+
                     // Dotted clinical coordinate grid
                     val gridStep = 26.dp.toPx()
                     var gx = gridStep
@@ -1724,21 +1770,41 @@ private fun SyndromeSpiderGraphPane(
                         textSize = 11.sp.toPx()
                     }
 
-                    edges.forEach { (u, v) ->
-                        val a = visibleSet[u] ?: return@forEach
-                        val b = visibleSet[v] ?: return@forEach
+                    edges.forEachIndexed { eIdx, (u, v) ->
+                        val a = visibleSet[u] ?: return@forEachIndexed
+                        val b = visibleSet[v] ?: return@forEachIndexed
                         val ax = cxCanvas + (a.x - 340f) * sx
                         val ay = cyCanvas + (a.y - 260f) * sy
                         val bx = cxCanvas + (b.x - 340f) * sx
                         val by = cyCanvas + (b.y - 260f) * sy
                         val isPrimary = selectedKey == u || selectedKey == v
                         drawLine(
-                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.72f) else StitchOutlineVariant.copy(alpha = 0.45f),
+                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.68f) else StitchOutlineVariant.copy(alpha = 0.36f),
                             start = Offset(ax, ay),
                             end = Offset(bx, by),
-                            strokeWidth = if (isPrimary) 2.2.dp.toPx() else 1.1.dp.toPx(),
+                            strokeWidth = if (isPrimary) 2.2.dp.toPx() else 1.0.dp.toPx(),
                             pathEffect = if (isPrimary) null else dashed
                         )
+                        // Animated neural-synapse light packet streaming outward from selected hub!
+                        if (isPrimary) {
+                            val fromX = if (selectedKey == u) ax else bx
+                            val fromY = if (selectedKey == u) ay else by
+                            val toX = if (selectedKey == u) bx else ax
+                            val toY = if (selectedKey == u) by else ay
+                            val t = (synapsePhase + (eIdx % 7) * 0.14f) % 1f
+                            val pxPulse = fromX + (toX - fromX) * t
+                            val pyPulse = fromY + (toY - fromY) * t
+                            drawCircle(
+                                color = StitchGold.copy(alpha = (1f - t) * 0.45f),
+                                radius = 7.dp.toPx(),
+                                center = Offset(pxPulse, pyPulse)
+                            )
+                            drawCircle(
+                                color = Color.White.copy(alpha = (1f - t) * 0.9f),
+                                radius = 2.8.dp.toPx(),
+                                center = Offset(pxPulse, pyPulse)
+                            )
+                        }
                     }
 
                     val accentCycle = listOf(StitchPrimaryGlow, StitchEmerald, Color(0xFFA78BFA), StitchRose, Color(0xFF38BDF8))
@@ -1752,20 +1818,37 @@ private fun SyndromeSpiderGraphPane(
                             isRing1 -> accentCycle[idx % accentCycle.size]
                             else -> StitchOnSurfaceVariant.copy(alpha = 0.55f)
                         }
-                        val r = (if (isHub) nodeRadius + 10f else if (isRing1) nodeRadius + 2f else nodeRadius - 3f).dp.toPx() * 0.72f
+                        val freqBoost = (n.linkedQuestionIds.size.coerceAtMost(40) / 10f)
+                        val r = ((if (isHub) nodeRadius + 10f else if (isRing1) nodeRadius + 2f + freqBoost else nodeRadius - 3f)).dp.toPx() * 0.72f
 
                         if (isHub) {
+                            // Breathing concentric orbital radar rings + tap shockwave ripple
+                            val auraR = r * (2.3f + breath * 0.65f)
                             drawCircle(
                                 brush = Brush.radialGradient(
-                                    colors = listOf(StitchGold.copy(alpha = 0.42f), Color.Transparent),
+                                    colors = listOf(StitchGold.copy(alpha = 0.48f), Color.Transparent),
                                     center = Offset(px, py),
-                                    radius = r * 2.5f
+                                    radius = auraR
                                 ),
-                                radius = r * 2.5f,
+                                radius = auraR,
                                 center = Offset(px, py)
                             )
+                            drawCircle(
+                                color = StitchGold.copy(alpha = 0.28f + breath * 0.25f),
+                                radius = r * (1.65f + breath * 0.35f),
+                                center = Offset(px, py),
+                                style = Stroke(width = 1.4.dp.toPx())
+                            )
+                            if (tapRipple < 0.99f) {
+                                drawCircle(
+                                    color = StitchPrimaryGlow.copy(alpha = (1f - tapRipple) * 0.75f),
+                                    radius = r * (1.2f + tapRipple * 3.8f),
+                                    center = Offset(px, py),
+                                    style = Stroke(width = 2.2.dp.toPx())
+                                )
+                            }
                         } else if (isRing1) {
-                            drawCircle(fill.copy(alpha = 0.18f), radius = r * 1.55f, center = Offset(px, py))
+                            drawCircle(fill.copy(alpha = 0.16f + breath * 0.08f), radius = r * 1.65f, center = Offset(px, py))
                         }
 
                         drawCircle(fill, radius = r, center = Offset(px, py))

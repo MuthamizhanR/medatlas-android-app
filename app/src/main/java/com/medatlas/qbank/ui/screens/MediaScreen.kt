@@ -1,6 +1,8 @@
 package com.medatlas.qbank.ui.screens
 
 import android.annotation.SuppressLint
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -8,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,15 +35,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Forward10
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlayCircleOutline
+import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,7 +64,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,23 +74,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import com.medatlas.qbank.data.CoreBtrVideo
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.CustomVideoEntity
 import com.medatlas.qbank.data.ImportersAndCrypto
 import com.medatlas.qbank.data.VideoBookmark
 import com.medatlas.qbank.data.VideoNoteEntity
+import com.medatlas.qbank.ui.components.openExternalUrl
 import com.medatlas.qbank.ui.theme.AmberGold
 import com.medatlas.qbank.ui.theme.ClinicalTeal
 import com.medatlas.qbank.ui.theme.DiagnosticCyan
+import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.SlateOutline
 import com.medatlas.qbank.ui.theme.SlateSurface
 import com.medatlas.qbank.ui.theme.SlateSurfaceElevated
+import com.medatlas.qbank.ui.theme.StitchEmerald
+import com.medatlas.qbank.ui.theme.StitchHigh
+import com.medatlas.qbank.ui.theme.StitchLow
+import com.medatlas.qbank.ui.theme.StitchOnPrimary
+import com.medatlas.qbank.ui.theme.StitchOnSurface
+import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
+import com.medatlas.qbank.ui.theme.StitchOutlineVariant
+import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
 import com.medatlas.qbank.viewmodel.PdfStudioViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -174,22 +200,19 @@ fun MediaScreen(
                 modifier = Modifier.weight(1f)
             )
         } else if (activeVideo != null) {
-            // Active Split Lecture + Paired Notes Workspace
+            // Active Split Lecture + Simultaneous Notes & Paired PDF Workspace
             LectureSplitWorkspace(
                 isTablet = isTablet,
                 video = activeVideo,
                 noteEntity = videoNotes.firstOrNull { it.videoId == activeVideo.id },
+                pdfViewModel = pdfViewModel,
                 onClose = { onSelectVideo(null) },
                 onSaveNote = { onSaveVideoNote(activeVideo.id, it) },
                 onAddBookmark = { ts, lbl -> onAddVideoBookmark(activeVideo.id, ts, lbl) },
                 onDownload = { onDownloadVideo(activeVideo) },
                 onEnterPip = onEnterPip,
-                onOpenPairedPdf = {
-                    if (activeVideo.blockId.isNotBlank()) {
-                        pdfViewModel.selectPdfByBlock(activeVideo.blockId, preferAnnotated = true)
-                    }
-                    section = "pdf"
-                },
+                onRecordLog = onRecordLog,
+                onToast = onToast,
                 modifier = Modifier.weight(1f)
             )
         } else {
@@ -370,17 +393,23 @@ private fun LectureSplitWorkspace(
     isTablet: Boolean,
     video: CoreBtrVideo,
     noteEntity: VideoNoteEntity?,
+    pdfViewModel: PdfStudioViewModel,
     onClose: () -> Unit,
     onSaveNote: (String) -> Unit,
     onAddBookmark: (ts: String, label: String) -> Unit,
     onDownload: () -> Unit,
     onEnterPip: () -> Unit,
-    onOpenPairedPdf: () -> Unit,
+    onRecordLog: (String) -> Unit,
+    onToast: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var notesDraft by remember(video.id, noteEntity?.notesText) { mutableStateOf(noteEntity?.notesText ?: "") }
     var tsDraft by remember { mutableStateOf("") }
     var bmLabelDraft by remember { mutableStateOf("") }
+    var rightPaneTab by remember(video.id) { mutableStateOf("notes") } // "notes" or "pdf"
+    var splitMode by remember { mutableStateOf("split_60") } // "split_50", "split_60", "theater"
+    var playbackSpeed by remember(video.id) { mutableFloatStateOf(1.0f) }
 
     val bookmarks = remember(noteEntity?.bookmarksJson) {
         runCatching { ImportersAndCrypto.json.decodeFromString<List<VideoBookmark>>(noteEntity?.bookmarksJson ?: "[]") }
@@ -392,140 +421,353 @@ private fun LectureSplitWorkspace(
         else video.customUrl
     }
 
+    val isDirectStream = remember(embedUrl) {
+        val l = embedUrl.lowercase()
+        l.startsWith("file://") ||
+            l.contains(".mp4") ||
+            l.contains(".m3u8") ||
+            l.contains(".webm") ||
+            l.contains(".mkv") ||
+            l.contains(".mp3") ||
+            l.contains(".m4a")
+    }
+
+    val exoPlayer = remember(embedUrl, isDirectStream) {
+        if (isDirectStream) {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(MediaItem.fromUri(embedUrl))
+                prepare()
+                playWhenReady = true
+            }
+        } else null
+    }
+
+    DisposableEffect(exoPlayer) {
+        onDispose { exoPlayer?.release() }
+    }
+
     val videoPane: @Composable (Modifier) -> Unit = { mod ->
-        Column(mod, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Compact Studio Header + Action Controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(video.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${video.subject} · ${video.size}", style = MaterialTheme.typography.labelSmall, color = DiagnosticCyan)
+                    Text(
+                        video.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = StitchOnSurface
+                    )
+                    Text(
+                        "${video.subject} · ${video.size} · ${if (isDirectStream) "Native Media3" else "Embedded Stream"}",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        color = DiagnosticCyan,
+                        maxLines = 1
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = onEnterPip, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                        Icon(Icons.Outlined.PictureInPictureAlt, contentDescription = "PiP", modifier = Modifier.size(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    OutlinedButton(
+                        onClick = { openExternalUrl(context, embedUrl) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Open external", modifier = Modifier.size(15.dp))
                     }
-                    OutlinedButton(onClick = onDownload, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                        Icon(Icons.Outlined.Download, contentDescription = "Download video", modifier = Modifier.size(16.dp))
+                    OutlinedButton(onClick = onEnterPip, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                        Icon(Icons.Outlined.PictureInPictureAlt, contentDescription = "PiP", modifier = Modifier.size(15.dp))
                     }
-                    OutlinedButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Close lecture", modifier = Modifier.size(16.dp))
+                    OutlinedButton(onClick = onDownload, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                        Icon(Icons.Outlined.Download, contentDescription = "Download video", modifier = Modifier.size(15.dp))
+                    }
+                    OutlinedButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Close lecture", modifier = Modifier.size(15.dp))
                     }
                 }
             }
 
-            // Isolated Lightweight Embed Container strictly for Drive/Web video streaming
+            // Cinema Video Container (Media3 ExoPlayer for direct/offline streams, Hardened WebView for Drive/YouTube)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
+                    .then(
+                        if (isTablet && splitMode == "theater") Modifier.weight(1f)
+                        else Modifier.aspectRatio(16f / 9f)
+                    )
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color.Black)
             ) {
-                AndroidView(
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            webViewClient = WebViewClient()
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.mediaPlaybackRequiresUserGesture = false
-                            settings.cacheMode = WebSettings.LOAD_DEFAULT
-                            loadUrl(embedUrl)
-                        }
-                    },
-                    update = { wv ->
-                        if (wv.url != embedUrl) wv.loadUrl(embedUrl)
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (exoPlayer != null) {
+                    AndroidView(
+                        factory = { ctx ->
+                            PlayerView(ctx).apply {
+                                player = exoPlayer
+                                useController = true
+                                keepScreenOn = true
+                            }
+                        },
+                        update = { pv -> if (pv.player !== exoPlayer) pv.player = exoPlayer },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    AndroidView(
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                webViewClient = WebViewClient()
+                                webChromeClient = WebChromeClient()
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.mediaPlaybackRequiresUserGesture = false
+                                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                                settings.loadsImagesAutomatically = true
+                                settings.cacheMode = WebSettings.LOAD_DEFAULT
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                tag = embedUrl
+                                loadUrl(embedUrl)
+                            }
+                        },
+                        update = { wv ->
+                            // Compare against tag (NOT wv.url which Drive redirects!) so typing notes NEVER reloads video!
+                            if (wv.tag != embedUrl) {
+                                wv.tag = embedUrl
+                                wv.loadUrl(embedUrl)
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
 
-            if (video.blockId.isNotBlank()) {
-                Button(
-                    onClick = onOpenPairedPdf,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = DiagnosticCyan, contentColor = Color(0xFF082F49))
-                ) {
-                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Open Paired Offline PDF in S-Pen Studio", fontWeight = FontWeight.Bold)
+            // Quick Transport, Speed & Split-Layout Control Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (exoPlayer != null) {
+                    OutlinedButton(
+                        onClick = { exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L)) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.Outlined.Replay10, contentDescription = "Back 10s", modifier = Modifier.size(16.dp))
+                    }
+                    OutlinedButton(
+                        onClick = { exoPlayer.seekTo(exoPlayer.currentPosition + 10_000L) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.Outlined.Forward10, contentDescription = "Forward 10s", modifier = Modifier.size(16.dp))
+                    }
+                    listOf(1.0f, 1.25f, 1.5f, 2.0f).forEach { spd ->
+                        val active = playbackSpeed == spd
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (active) StitchPrimaryGlow.copy(alpha = 0.2f) else StitchHigh,
+                            border = BorderStroke(1.dp, if (active) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.35f)),
+                            modifier = Modifier.clickable {
+                                playbackSpeed = spd
+                                exoPlayer.playbackParameters = PlaybackParameters(spd)
+                            }
+                        ) {
+                            Text(
+                                "${spd}x",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = StitchEmerald.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, StitchEmerald.copy(alpha = 0.45f)),
+                        modifier = Modifier.clickable {
+                            val sec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
+                            tsDraft = "%02d:%02d".format(sec / 60L, sec % 60L)
+                            rightPaneTab = "notes"
+                        }
+                    ) {
+                        Text(
+                            "+ Stamp",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = StitchEmerald,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                if (isTablet) {
+                    listOf("split_50" to "50/50", "split_60" to "60/40", "theater" to "Theater").forEach { (k, lbl) ->
+                        val active = splitMode == k
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (active) StitchPrimaryGlow.copy(alpha = 0.2f) else StitchLow,
+                            border = BorderStroke(1.dp, if (active) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.35f)),
+                            modifier = Modifier.clickable { splitMode = k }
+                        ) {
+                            Text(
+                                lbl,
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (video.blockId.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (rightPaneTab == "pdf") DiagnosticCyan.copy(alpha = 0.22f) else StitchLow,
+                        border = BorderStroke(1.dp, DiagnosticCyan.copy(alpha = 0.5f)),
+                        modifier = Modifier.clickable {
+                            pdfViewModel.selectPdfByBlock(video.blockId, preferAnnotated = true)
+                            rightPaneTab = if (rightPaneTab == "pdf") "notes" else "pdf"
+                            if (splitMode == "theater") splitMode = "split_50"
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = DiagnosticCyan, modifier = Modifier.size(13.dp))
+                            Text(
+                                if (rightPaneTab == "pdf") "Show Notes" else "Paired PDF Side-by-Side",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = DiagnosticCyan
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 
-    val notesPane: @Composable (Modifier, Boolean) -> Unit = { mod, scrollInternally ->
+    val companionPane: @Composable (Modifier) -> Unit = { mod ->
         Surface(
-            modifier = mod,
+            modifier = mod.imePadding(),
             shape = RoundedCornerShape(16.dp),
             color = SlateSurface,
             border = BorderStroke(1.dp, SlateOutline)
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(14.dp)
-                    .then(if (scrollInternally) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("LECTURE NOTES & TIMESTAMP PEARLS", style = MaterialTheme.typography.labelSmall, color = ClinicalTeal)
-                OutlinedTextField(
-                    value = notesDraft,
-                    onValueChange = {
-                        notesDraft = it
-                        onSaveNote(it)
-                    },
-                    placeholder = { Text("Jot high-yield lecture takeaways (auto-saved to Room)…") },
-                    minLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                )
-
-                Text("TIMESTAMP BOOKMARKS", style = MaterialTheme.typography.labelSmall, color = AmberGold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = tsDraft,
-                        onValueChange = { tsDraft = it },
-                        placeholder = { Text("14:20") },
-                        singleLine = true,
-                        modifier = Modifier.width(86.dp)
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Tab Switcher: Live Notes | Paired PDF (both viewable simultaneously with Video!)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = rightPaneTab == "notes",
+                        onClick = { rightPaneTab = "notes" },
+                        leadingIcon = { Icon(Icons.Outlined.EditNote, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                        label = { Text("Live Notes & Timestamps", maxLines = 1, softWrap = false) }
                     )
-                    OutlinedTextField(
-                        value = bmLabelDraft,
-                        onValueChange = { bmLabelDraft = it },
-                        placeholder = { Text("ECG pearl…") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
+                    FilterChip(
+                        selected = rightPaneTab == "pdf",
                         onClick = {
-                            onAddBookmark(tsDraft, bmLabelDraft)
-                            tsDraft = ""
-                            bmLabelDraft = ""
+                            if (video.blockId.isNotBlank()) {
+                                pdfViewModel.selectPdfByBlock(video.blockId, preferAnnotated = true)
+                            }
+                            rightPaneTab = "pdf"
                         },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
-                    ) {
-                        Icon(Icons.Outlined.BookmarkAdd, contentDescription = "Save bookmark", modifier = Modifier.size(18.dp))
-                    }
+                        leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                        label = { Text("Paired PDF", maxLines = 1, softWrap = false) }
+                    )
                 }
 
-                bookmarks.forEach { bm ->
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = SlateSurfaceElevated,
-                        border = BorderStroke(1.dp, SlateOutline),
-                        modifier = Modifier.fillMaxWidth()
+                if (rightPaneTab == "pdf") {
+                    PdfStudioPane(
+                        pdfViewModel = pdfViewModel,
+                        onRecordLog = onRecordLog,
+                        onToast = onToast,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(bm.timestampText, style = MaterialTheme.typography.labelMedium, color = AmberGold, fontWeight = FontWeight.Bold)
-                            Text(bm.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        OutlinedTextField(
+                            value = notesDraft,
+                            onValueChange = {
+                                notesDraft = it
+                                onSaveNote(it)
+                            },
+                            placeholder = { Text("Jot high-yield lecture takeaways while watching (auto-saved to Room)…") },
+                            minLines = 6,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        Text("TIMESTAMP BOOKMARKS", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = AmberGold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = tsDraft,
+                                onValueChange = { tsDraft = it },
+                                placeholder = { Text("14:20") },
+                                singleLine = true,
+                                modifier = Modifier.width(86.dp)
+                            )
+                            OutlinedTextField(
+                                value = bmLabelDraft,
+                                onValueChange = { bmLabelDraft = it },
+                                placeholder = { Text("ECG pearl…") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    onAddBookmark(tsDraft, bmLabelDraft)
+                                    tsDraft = ""
+                                    bmLabelDraft = ""
+                                },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                            ) {
+                                Icon(Icons.Outlined.BookmarkAdd, contentDescription = "Save bookmark", modifier = Modifier.size(18.dp))
+                            }
                         }
+
+                        bookmarks.forEach { bm ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = SlateSurfaceElevated,
+                                border = BorderStroke(1.dp, SlateOutline),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(bm.timestampText, style = MaterialTheme.typography.labelMedium, color = AmberGold, fontWeight = FontWeight.Bold)
+                                    Text(bm.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
                     }
                 }
             }
@@ -533,25 +775,33 @@ private fun LectureSplitWorkspace(
     }
 
     if (isTablet) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            videoPane(Modifier.weight(1.25f).fillMaxHeight())
-            notesPane(Modifier.weight(0.9f).fillMaxHeight(), true)
+        if (splitMode == "theater") {
+            Box(modifier = modifier.fillMaxSize().padding(14.dp)) {
+                videoPane(Modifier.fillMaxSize())
+            }
+        } else {
+            val leftW = if (splitMode == "split_50") 1f else 1.25f
+            val rightW = if (splitMode == "split_50") 1f else 0.85f
+            Row(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                videoPane(Modifier.weight(leftW).fillMaxHeight())
+                companionPane(Modifier.weight(rightW).fillMaxHeight())
+            }
         }
     } else {
+        // Phone / Portrait: Sticky Video on TOP + Independently Scrollable Notes/PDF BELOW so BOTH stay visible together!
         Column(
             modifier = modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             videoPane(Modifier.fillMaxWidth())
-            notesPane(Modifier.fillMaxWidth(), false)
+            companionPane(Modifier.weight(1f).fillMaxWidth())
         }
     }
 }

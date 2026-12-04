@@ -41,7 +41,10 @@ data class QuestionEntity(
     val correctIndex: Int,
     val explanation: String,
     val clinicalPearl: String = "",
-    val imageUrlsJson: String = "[]", // JSON List<String>
+    val imageUrlsJson: String = "[]", // Question & option images ONLY (never leaks explanation images!)
+    val explanationImagesJson: String = "[]", // Explanation images (shown ONLY after answer reveal / rapid mode)
+    val videoUrlsJson: String = "[]", // Video explanation URLs
+    val audioUrlsJson: String = "[]", // Audio explanation URLs
     val buzzwordsCsv: String = ""
 )
 

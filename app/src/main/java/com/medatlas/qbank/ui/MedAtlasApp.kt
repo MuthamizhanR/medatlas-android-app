@@ -1,9 +1,13 @@
 package com.medatlas.qbank.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import com.medatlas.qbank.data.CoreBtrVideo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -298,7 +302,12 @@ fun MedAtlasApp(
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    when (activeTab) {
+                    AnimatedContent(
+                        targetState = activeTab,
+                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                        label = "primary_tab_transition"
+                    ) { currentTab ->
+                    when (currentTab) {
                         PrimaryTab.ATLAS -> AtlasScreen(
                             isTablet = isTablet,
                             study = study,
@@ -345,7 +354,22 @@ fun MedAtlasApp(
                             onToggleBuzzLinks = { vm.toggleBuzzLinks() },
                             onOpenBuzzword = { vm.openBuzzword(it) },
                             onOpenImage = { vm.openImageLightbox(it) },
-                            onOpenImport = { showImportDialog = true }
+                            onOpenImport = { showImportDialog = true },
+                            onOpenVideoUrl = { title, url ->
+                                vm.selectVideo(
+                                    CoreBtrVideo(
+                                        id = "qvid_${url.hashCode()}",
+                                        title = title,
+                                        blockId = "",
+                                        subject = "QBank Explanation",
+                                        driveId = "",
+                                        size = "Explanation",
+                                        customUrl = url
+                                    )
+                                )
+                                mediaSection = "videos"
+                                activeTab = PrimaryTab.MEDIA
+                            }
                         )
 
                         PrimaryTab.CARDS -> FlashcardsScreen(
@@ -423,6 +447,7 @@ fun MedAtlasApp(
                             onResetProgress = { vm.resetProgressOnly() },
                             onWipeAll = { vm.wipeAllImportedData() }
                         )
+                    }
                     }
 
                     // Non-Blocking Background Transfer Progress Pill (with Cancel button & bottom clearance)

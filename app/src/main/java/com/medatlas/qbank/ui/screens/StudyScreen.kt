@@ -87,7 +87,13 @@ import com.medatlas.qbank.data.QuestionEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalPaperColors
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import com.medatlas.qbank.data.ChapterSummaryRow
+import com.medatlas.qbank.ui.components.InlineAudioExplanationPlayer
+import com.medatlas.qbank.ui.components.VideoExplanationCard
+import com.medatlas.qbank.ui.components.mergeAndExtractExplanationMedia
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.StitchContainer
 import com.medatlas.qbank.ui.theme.StitchEmerald
@@ -143,7 +149,8 @@ fun StudyScreen(
     onToggleBuzzLinks: () -> Unit,
     onOpenBuzzword: (String) -> Unit,
     onOpenImage: (String) -> Unit,
-    onOpenImport: () -> Unit
+    onOpenImport: () -> Unit,
+    onOpenVideoUrl: (title: String, url: String) -> Unit = { _, _ -> }
 ) {
     val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -202,7 +209,8 @@ fun StudyScreen(
             onToggleBuzzLinks = onToggleBuzzLinks,
             onOpenBuzzword = onOpenBuzzword,
             onOpenImage = onOpenImage,
-            onOpenImport = onOpenImport
+            onOpenImport = onOpenImport,
+            onOpenVideoUrl = onOpenVideoUrl
         )
     }
 
@@ -685,7 +693,8 @@ private fun StitchStudyStage(
     onToggleBuzzLinks: () -> Unit,
     onOpenBuzzword: (String) -> Unit,
     onOpenImage: (String) -> Unit,
-    onOpenImport: () -> Unit
+    onOpenImport: () -> Unit,
+    onOpenVideoUrl: (title: String, url: String) -> Unit
 ) {
     val paper = LocalPaperColors.current
     val haptics = LocalHapticFeedback.current
@@ -947,6 +956,14 @@ private fun StitchStudyStage(
                 }
                 val images = remember(currentQ.id) {
                     runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.imageUrlsJson) }.getOrDefault(emptyList())
+                }
+                val explanationImages = remember(currentQ.id) {
+                    runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.explanationImagesJson) }.getOrDefault(emptyList())
+                }
+                val parsedMedia = remember(currentQ.id) {
+                    val audios = runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.audioUrlsJson) }.getOrDefault(emptyList())
+                    val videos = runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(currentQ.videoUrlsJson) }.getOrDefault(emptyList())
+                    mergeAndExtractExplanationMedia(currentQ.explanation, audios, videos)
                 }
                 val buzzwords = remember(currentQ.id) {
                     currentQ.buzzwordsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
@@ -1329,8 +1346,8 @@ private fun StitchStudyStage(
                                 }
                             }
 
-                            // Core Knowledge / Explanation Card
-                            if (currentQ.explanation.isNotBlank()) {
+                            // Core Knowledge / Explanation Card (with Explanation-only images + Audio/Video players)
+                            if (parsedMedia.cleanedText.isNotBlank() || explanationImages.isNotEmpty() || parsedMedia.audioUrls.isNotEmpty() || parsedMedia.videoUrls.isNotEmpty()) {
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
                                     color = if (usePaperMode) paper.coreBg else StitchLow,
@@ -1342,7 +1359,7 @@ private fun StitchStudyStage(
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(17.dp),
-                                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Text(
                                             text = "CLINICAL BREAKDOWN & CORE KNOWLEDGE",
@@ -1352,12 +1369,80 @@ private fun StitchStudyStage(
                                             color = if (usePaperMode) paper.coreBorder else StitchPrimaryGlow,
                                             fontWeight = FontWeight.Bold
                                         )
-                                        Text(
-                                            text = currentQ.explanation,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            lineHeight = 25.sp,
-                                            color = inkMain
-                                        )
+                                        if (parsedMedia.cleanedText.isNotBlank()) {
+                                            Text(
+                                                text = parsedMedia.cleanedText,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                lineHeight = 25.sp,
+                                                color = inkMain
+                                            )
+                                        }
+                                        // Explanation-Only Figures (Tap-to-Zoom Lightbox — never leaked into stem!)
+                                        if (explanationImages.isNotEmpty()) {
+                                            Text(
+                                                text = "EXPLANATION FIGURES (${explanationImages.size})",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 9.5.sp,
+                                                letterSpacing = 0.8.sp,
+                                                color = inkMuted,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                explanationImages.forEach { url ->
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .width(248.dp)
+                                                            .heightIn(min = 148.dp, max = 216.dp)
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .background(subCardBg)
+                                                            .clickable { onOpenImage(url) }
+                                                    ) {
+                                                        AsyncImage(
+                                                            model = url,
+                                                            contentDescription = "Explanation figure — tap to zoom",
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier.fillMaxSize()
+                                                        )
+                                                        Surface(
+                                                            modifier = Modifier
+                                                                .align(Alignment.BottomEnd)
+                                                                .padding(8.dp),
+                                                            shape = RoundedCornerShape(8.dp),
+                                                            color = Color(0xCC0D0D17)
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                            ) {
+                                                                Icon(Icons.Outlined.ZoomIn, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                                                Text("Zoom", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = Color.White)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        // Inline Media3 Audio Explanations (Play/Pause, Seek, Speed, External Open)
+                                        parsedMedia.audioUrls.forEachIndexed { idx, aUrl ->
+                                            InlineAudioExplanationPlayer(
+                                                url = aUrl,
+                                                label = if (parsedMedia.audioUrls.size > 1) "Audio Explanation #${idx + 1}" else "Audio Explanation"
+                                            )
+                                        }
+                                        // Video Explanations (Watch In-App Studio or Open External)
+                                        parsedMedia.videoUrls.forEachIndexed { idx, vUrl ->
+                                            VideoExplanationCard(
+                                                url = vUrl,
+                                                title = if (parsedMedia.videoUrls.size > 1) "Video Explanation #${idx + 1}" else "Video Explanation",
+                                                onPlayInApp = { url -> onOpenVideoUrl("Q${currentQ.questionNumber} Video · ${currentQ.chapterTitle}", url) }
+                                            )
+                                        }
                                     }
                                 }
                             }

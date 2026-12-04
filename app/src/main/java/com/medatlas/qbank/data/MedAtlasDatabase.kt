@@ -339,7 +339,7 @@ interface MedAtlasDao {
         CustomVideoEntity::class,
         FocusSessionEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class MedAtlasDatabase : RoomDatabase() {
@@ -349,6 +349,14 @@ abstract class MedAtlasDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: MedAtlasDatabase? = null
 
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE questions ADD COLUMN explanationImagesJson TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE questions ADD COLUMN videoUrlsJson TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE questions ADD COLUMN audioUrlsJson TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         fun getInstance(context: Context): MedAtlasDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -356,6 +364,8 @@ abstract class MedAtlasDatabase : RoomDatabase() {
                     MedAtlasDatabase::class.java,
                     "medatlas_native_v5.db"
                 )
+                    .addMigrations(MIGRATION_1_2)
+                    .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .build()
                     .also { INSTANCE = it }
             }

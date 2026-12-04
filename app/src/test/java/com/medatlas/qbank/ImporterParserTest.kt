@@ -389,7 +389,7 @@ class ImporterParserTest {
                 <iframe srcdoc="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;body&gt;&lt;h2&gt;Instructions&lt;/h2&gt;&lt;script&gt;
                   let questions = [];
                   try {
-                    questions = [{&quot;text&quot;: &quot;Nociceptors have their cell bodies located in which structure?&quot;, &quot;options&quot;: [{&quot;label&quot;: &quot;A&quot;, &quot;text&quot;: &quot;Dorsal root ganglion&quot;, &quot;correct&quot;: true}, {&quot;label&quot;: &quot;B&quot;, &quot;text&quot;: &quot;Ventral horn&quot;, &quot;correct&quot;: false}], &quot;correct_answer&quot;: &quot;A. Dorsal root ganglion&quot;, &quot;question_images&quot;: [], &quot;explanation_images&quot;: [], &quot;explanation&quot;: &quot;&lt;p&gt;Ganong 26th Ed&lt;/p&gt;&quot;}];
+                    questions = [{&quot;text&quot;: &quot;Nociceptors have their cell bodies located in which structure?&quot;, &quot;options&quot;: [{&quot;label&quot;: &quot;A&quot;, &quot;text&quot;: &quot;Dorsal root ganglion&quot;, &quot;correct&quot;: true}, {&quot;label&quot;: &quot;B&quot;, &quot;text&quot;: &quot;Ventral horn&quot;, &quot;correct&quot;: false}], &quot;correct_answer&quot;: &quot;A. Dorsal root ganglion&quot;, &quot;question_images&quot;: [&quot;https://cdn.example.com/q_drg.png&quot;], &quot;explanation_images&quot;: [&quot;https://cdn.example.com/exp_drg.png&quot;], &quot;audio&quot;: &quot;https://image.prepladder.com/content/test.mp3&quot;, &quot;explanation&quot;: &quot;&lt;p&gt;Ganong 26th Ed&lt;/p&gt;&quot;}];
                   } catch (error) {
                     questions = [{ text: &quot;What is 2 + 2?&quot;, options: [{ label: &quot;A&quot;, text: &quot;4&quot;, correct: true }, { label: &quot;B&quot;, text: &quot;5&quot;, correct: false }] }];
                   }
@@ -417,6 +417,10 @@ class ImporterParserTest {
         assertEquals("CNS_Physiology", res.questions[0].chapterTitle)
         assertEquals(0, res.questions[0].correctIndex)
         assertTrue(res.questions[0].stem.contains("Nociceptors"))
+        assertTrue(res.questions[0].imageUrlsJson.contains("q_drg.png"))
+        assertFalse(res.questions[0].imageUrlsJson.contains("exp_drg.png"))
+        assertTrue(res.questions[0].explanationImagesJson.contains("exp_drg.png"))
+        assertTrue(res.questions[0].audioUrlsJson.contains("test.mp3"))
         assertEquals("Cardiovascular_System_", res.questions[1].chapterTitle)
         assertEquals(1, res.questions[1].correctIndex)
         assertTrue(res.questions[1].stem.contains("Frank-Starling"))

@@ -118,11 +118,36 @@ object StreamingHtmlParser {
         RegexOption.IGNORE_CASE
     )
 
-    private val sortedSubjectAliases: List<Pair<String, String>> by lazy {
+    private val fileExtRegex = Regex("\\.(?:html?|apkg|json|zip|csv|tsv|txt)$", RegexOption.IGNORE_CASE)
+    private val sepRegex = Regex("[_\\-]+")
+    private val wsRegex = Regex("\\s+")
+
+    private val compiledSubjectAliases: List<Pair<Regex, String>> by lazy {
         CurriculumCatalog.SUBJECT_ALIASES.entries
             .sortedByDescending { it.key.length }
-            .map { it.key to it.value }
+            .filter { it.key.length >= 3 }
+            .map { (alias, subId) ->
+                val pattern = if (alias.contains('.')) {
+                    "(?:^|\\W)${Regex.escape(alias)}(?:$|\\W)"
+                } else {
+                    "\\b${Regex.escape(alias)}\\b"
+                }
+                Regex(pattern, RegexOption.IGNORE_CASE) to subId
+            }
     }
+
+    private val instituteMatchers: List<Pair<Regex, String>> = listOf(
+        Regex("\\bmarrow\\b") to "Marrow",
+        Regex("\\bprepladder\\b|\\bprep\\s*ladder\\b|\\bprep\\s") to "PrepLadder",
+        Regex("\\bdams\\b|\\bemedicoz\\b|\\bdqb\\b") to "DAMS",
+        Regex("\\bdbmci\\b|\\bbhatia\\b|\\begurukul\\b|\\be\\s*gurukul\\b") to "DBMCI / Bhatia",
+        Regex("\\bcerebellum\\b|\\bcereb\\b") to "Cerebellum",
+        Regex("\\bbtr\\b|\\bzainab\\b") to "BTR",
+        Regex("\\bfirst\\s*aid\\b|\\busmle\\b") to "First Aid",
+        Regex("\\bosmosis\\b") to "Osmosis",
+        Regex("\\buworld\\b|\\bamboss\\b|\\bdoctutorials\\b|\\bdoctut\\b") to "UWorld / Amboss",
+        Regex("\\banki\\b") to "Anki"
+    )
 
     // -------------------------------------------------------------------------
     // 1. MULTI-INSTITUTE / 19-SUBJECT PATH RESOLVER (EXACT medatlas_parser.js)
@@ -165,24 +190,14 @@ object StreamingHtmlParser {
             val toCheck = if (parts.size > 1) parts + cand else listOf(cand)
             for (piece in toCheck) {
                 var s = ImportersAndCrypto.cleanAntiBotText(piece).lowercase()
-                    .replace(Regex("\\.(?:html?|apkg|json|zip|csv|tsv|txt)$", RegexOption.IGNORE_CASE), "")
-                    .replace(Regex("[_\\-]+"), " ")
+                s = fileExtRegex.replace(s, "")
+                s = sepRegex.replace(s, " ")
                 s = subjectNoiseRegex.replace(s, " ")
-                s = s.replace(Regex("\\s+"), " ").trim()
+                s = wsRegex.replace(s, " ").trim()
                 if (s.isEmpty()) continue
                 CurriculumCatalog.SUBJECT_ALIASES[s]?.let { return it }
-                for ((alias, subId) in sortedSubjectAliases) {
-                    if (alias.length >= 3) {
-                        val pattern = if (alias.contains('.')) {
-                            // Handle e.n.t. cleanly without trailing word-boundary pitfall
-                            "(?:^|\\W)${Regex.escape(alias)}(?:$|\\W)"
-                        } else {
-                            "\\b${Regex.escape(alias)}\\b"
-                        }
-                        if (Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(s)) {
-                            return subId
-                        }
-                    }
+                for ((regex, subId) in compiledSubjectAliases) {
+                    if (regex.containsMatchIn(s)) return subId
                 }
             }
         }
@@ -190,31 +205,19 @@ object StreamingHtmlParser {
     }
 
     private fun matchInstituteToken(raw: String): String? {
-        val hay = raw.lowercase().replace(Regex("[_\\-]+"), " ")
-        return when {
-            Regex("\\bmarrow\\b").containsMatchIn(hay) -> "Marrow"
-            Regex("\\bprepladder\\b|\\bprep\\s*ladder\\b|\\bprep\\s").containsMatchIn(hay) -> "PrepLadder"
-            Regex("\\bdams\\b|\\bemedicoz\\b|\\bdqb\\b").containsMatchIn(hay) -> "DAMS"
-            Regex("\\bdbmci\\b|\\bbhatia\\b|\\begurukul\\b|\\be\\s*gurukul\\b").containsMatchIn(hay) -> "DBMCI / Bhatia"
-            Regex("\\bcerebellum\\b|\\bcereb\\b").containsMatchIn(hay) -> "Cerebellum"
-            Regex("\\bbtr\\b|\\bzainab\\b").containsMatchIn(hay) -> "BTR"
-            Regex("\\bfirst\\s*aid\\b|\\busmle\\b").containsMatchIn(hay) -> "First Aid"
-            Regex("\\bosmosis\\b").containsMatchIn(hay) -> "Osmosis"
-            Regex("\\buworld\\b|\\bamboss\\b|\\bdoctutorials\\b|\\bdoctut\\b").containsMatchIn(hay) -> "UWorld / Amboss"
-            Regex("\\banki\\b").containsMatchIn(hay) -> "Anki"
-            else -> null
+        val hay = sepRegex.replace(raw.lowercase(), " ")
+        for ((re, inst) in instituteMatchers) {
+            if (re.containsMatchIn(hay)) return inst
         }
+        return null
     }
 
     fun detectInstituteWithPath(filename: String, pathArr: List<String>, sampleText: String, override: String): String {
         if (override != "auto" && override.isNotBlank()) return override
-        // 1. Prioritize chapter's own path/breadcrumbs so multi-institute master banks preserve per-chapter institute
         if (pathArr.isNotEmpty()) {
             matchInstituteToken(pathArr.joinToString(" "))?.let { return it }
         }
-        // 2. Next check filename
         matchInstituteToken(filename)?.let { return it }
-        // 3. Finally fall back to sampleText (chapter title + HTML head)
         matchInstituteToken(sampleText.take(800))?.let { return it }
         if (filename.lowercase().endsWith(".apkg")) return "Anki"
         return "Custom"
@@ -222,9 +225,7 @@ object StreamingHtmlParser {
 
     fun detectVaultType(filename: String, pathArr: List<String>, title: String, override: String): String {
         if (override != "auto" && override.isNotBlank()) return override
-        val hay = "$filename ${pathArr.joinToString(" ")} $title"
-            .lowercase()
-            .replace(Regex("[_\\-]+"), " ")
+        val hay = sepRegex.replace("$filename ${pathArr.joinToString(" ")} $title".lowercase(), " ")
         return when {
             pyqVaultRegex.containsMatchIn(hay) -> "pyq"
             examVaultRegex.containsMatchIn(hay) -> "exam"
@@ -236,7 +237,7 @@ object StreamingHtmlParser {
         val t = ImportersAndCrypto.cleanAntiBotText(title)
         val m = examBadgeRegex.find(t)
         if (m != null) {
-            return "${m.groupValues[1].uppercase().replace(Regex("\\s+"), "-")} ${m.groupValues[2]}"
+            return "${wsRegex.replace(m.groupValues[1].uppercase(), "-")} ${m.groupValues[2]}"
         }
         return when (vault) {
             "pyq" -> "PYQ"
@@ -527,20 +528,13 @@ object StreamingHtmlParser {
             rawExp
         )
         val audioUrls = extractMediaUrlsFromJsonFields(q, listOf("audio", "audio_url", "audios"))
-        if (videoUrls.isNotEmpty() || audioUrls.isNotEmpty()) {
-            val mediaFooter = buildString {
-                if (videoUrls.isNotEmpty()) append("\nVideo Ref: ${videoUrls.joinToString(", ")}")
-                if (audioUrls.isNotEmpty()) append("\nAudio Ref: ${audioUrls.joinToString(", ")}")
-            }
-            explanationClean = (explanationClean + mediaFooter).trim()
-        }
 
-        val allRawImages = LinkedHashSet<String>().apply {
+        val questionRawImages = LinkedHashSet<String>().apply {
             addAll(qImages)
             addAll(optImagesAll)
-            addAll(expImages)
         }.toList()
-        val persistedImages = ImportersAndCrypto.persistImagesOffline(allRawImages, imagesDir, relativeImageMap)
+        val persistedQuestionImages = ImportersAndCrypto.persistImagesOffline(questionRawImages, imagesDir, relativeImageMap)
+        val persistedExplanationImages = ImportersAndCrypto.persistImagesOffline(expImages, imagesDir, relativeImageMap)
 
         val finalStem = stemClean.ifBlank { "Identify the finding shown in the image below:" }
         val finalExp = explanationClean.ifBlank { "Correct option: ${optLabels.getOrElse(ansIdx) { ('A' + ansIdx).toString() }}. ${optTexts[ansIdx]}" }
@@ -560,7 +554,10 @@ object StreamingHtmlParser {
             correctIndex = ansIdx.coerceIn(0, optTexts.lastIndex),
             explanation = finalExp,
             clinicalPearl = pearlClean,
-            imageUrlsJson = ImportersAndCrypto.json.encodeToString(persistedImages),
+            imageUrlsJson = ImportersAndCrypto.json.encodeToString(persistedQuestionImages),
+            explanationImagesJson = ImportersAndCrypto.json.encodeToString(persistedExplanationImages),
+            videoUrlsJson = ImportersAndCrypto.json.encodeToString(videoUrls),
+            audioUrlsJson = ImportersAndCrypto.json.encodeToString(audioUrls),
             buzzwordsCsv = buzz.joinToString(",")
         )
     }
@@ -594,6 +591,12 @@ object StreamingHtmlParser {
         var currentSrcdocChapterTitle = ""
         var headerCarry = ""
         var entityCarry = ""
+
+        // Per-chapter metadata cache (avoids recomputing institute/subject/vault on every flat question)
+        var cachedFlatKey = ""
+        var cachedFlatInst = ""
+        var cachedFlatSub = ""
+        var cachedFlatVault = ""
 
         // O(N) streaming JSON object extractor state across chunk boundaries
         var depth = 0
@@ -676,13 +679,24 @@ object StreamingHtmlParser {
                 val chTitle = currentSrcdocChapterTitle.ifBlank {
                     parsed.str("chapter", "chapterTitle", "topic")
                 }.ifBlank { baseTitle }
-                val inst = detectInstituteWithPath(filename, emptyList(), "$chTitle $sampleText", instituteOverride)
-                val subId = if (subjectOverride != "auto" && CurriculumCatalog.SUBJECT_BY_ID.containsKey(subjectOverride)) {
-                    subjectOverride
+                val flatSubHint = parsed.str("subject", "chapter")
+                val cacheKey = "$chTitle|$flatSubHint"
+                val (inst, subId, vault) = if (cacheKey == cachedFlatKey && cachedFlatInst.isNotBlank()) {
+                    Triple(cachedFlatInst, cachedFlatSub, cachedFlatVault)
                 } else {
-                    normalizeSubjectId(listOf(parsed.str("subject", "chapter"), chTitle, baseTitle), filename)
+                    val i = detectInstituteWithPath(filename, emptyList(), "$chTitle $sampleText", instituteOverride)
+                    val s = if (subjectOverride != "auto" && CurriculumCatalog.SUBJECT_BY_ID.containsKey(subjectOverride)) {
+                        subjectOverride
+                    } else {
+                        normalizeSubjectId(listOf(flatSubHint, chTitle, baseTitle), filename)
+                    }
+                    val v = detectVaultType(filename, emptyList(), "$chTitle $baseTitle", vaultOverride)
+                    cachedFlatKey = cacheKey
+                    cachedFlatInst = i
+                    cachedFlatSub = s
+                    cachedFlatVault = v
+                    Triple(i, s, v)
                 }
-                val vault = detectVaultType(filename, emptyList(), "$chTitle $baseTitle", vaultOverride)
                 val chId = "${moduleId}_ch_${"%04d".format(chapterCount)}_${chTitle.lowercase().hashCode()}"
                 val norm = normalizeQuestionRecord(
                     q = parsed,

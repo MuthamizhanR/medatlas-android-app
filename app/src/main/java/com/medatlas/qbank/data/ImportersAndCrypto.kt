@@ -64,6 +64,14 @@ object ImportersAndCrypto {
     )
     private val dataUriRegex = Regex("^data:image/([a-zA-Z0-9.+\\-]+);base64,([\\s\\S]+)$", RegexOption.IGNORE_CASE)
 
+    private val brTagRegex = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
+    private val blockCloseTagRegex = Regex("</(?:p|div|li|tr|h[1-6]|blockquote|section|article)>", RegexOption.IGNORE_CASE)
+    private val hrTagRegex = Regex("<hr\\s*/?>", RegexOption.IGNORE_CASE)
+    private val internalMarkerRegex = Regex("\\[\\[(?:CORRECT_MARK|IMG:[^\\]]+)\\]\\]")
+    private val multiSpaceRegex = Regex("[ \\t]{2,}")
+    private val newlineSpaceRegex = Regex(" *\\n *")
+    private val tripleNewlineRegex = Regex("\\n{3,}")
+
     internal fun stripZeroWidth(raw: String): String = zeroWidthRegex.replace(raw, "")
 
     fun cleanAntiBotText(raw: String?): String {
@@ -77,32 +85,40 @@ object ImportersAndCrypto {
     private fun cleanAntiBotInternal(raw: String?, preserveMarkers: Boolean): String {
         if (raw.isNullOrBlank()) return ""
         var s = zeroWidthRegex.replace(raw, "")
-        // Strip comments, <script>, <style>, <noscript>, <svg>, and hidden anti-bot spans FIRST
-        s = htmlCommentRegex.replace(s, "")
-        s = scriptBlockRegex.replace(s, "")
-        s = styleBlockRegex.replace(s, "")
-        s = noscriptBlockRegex.replace(s, "")
-        s = svgBlockRegex.replace(s, "")
-        s = hiddenSpanRegex.replace(s, "")
-        // Preserve semantic line breaks before stripping remaining tags
-        s = s.replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
-            .replace(Regex("</(?:p|div|li|tr|h[1-6]|blockquote|section|article)>", RegexOption.IGNORE_CASE), "\n")
-            .replace(Regex("<hr\\s*/?>", RegexOption.IGNORE_CASE), "\n---\n")
-        s = htmlTagRegex.replace(s, "")
-        // Decode ALL HTML entities (&nbsp;, &mdash;, &#8217;, &alpha;, &mu;, etc.)
-        s = Parser.unescapeEntities(s, false)
-        s = s.replace('\u00A0', ' ')
-        s = botWatermarkRegex.replace(s, "")
-        s = soundTagRegex.replace(s, "")
-        if (!preserveMarkers) {
-            s = s.replace(Regex("\\[\\[(?:CORRECT_MARK|IMG:[^\\]]+)\\]\\]"), "")
+        // Fast-path: skip expensive HTML tag/block regexes when text has no '<' and no '&'
+        val hasAngle = s.indexOf('<') >= 0
+        if (hasAngle) {
+            if (s.contains("<!--")) s = htmlCommentRegex.replace(s, "")
+            if (s.contains("<script", true)) s = scriptBlockRegex.replace(s, "")
+            if (s.contains("<style", true)) s = styleBlockRegex.replace(s, "")
+            if (s.contains("<noscript", true)) s = noscriptBlockRegex.replace(s, "")
+            if (s.contains("<svg", true)) s = svgBlockRegex.replace(s, "")
+            if (s.contains("style", true)) s = hiddenSpanRegex.replace(s, "")
+            s = brTagRegex.replace(s, "\n")
+            s = blockCloseTagRegex.replace(s, "\n")
+            s = hrTagRegex.replace(s, "\n---\n")
+            s = htmlTagRegex.replace(s, "")
         }
-        s = s.replace("\r\n", "\n").replace('\r', '\n')
-        s = s.replace(Regex("[ \\t]{2,}"), " ")
-            .replace(Regex(" *\\n *"), "\n")
-            .replace(Regex("\\n{3,}"), "\n\n")
-            .trim()
-        return s
+        if (s.indexOf('&') >= 0) {
+            s = Parser.unescapeEntities(s, false)
+        }
+        if (s.indexOf('\u00A0') >= 0) s = s.replace('\u00A0', ' ')
+        if (s.indexOf('@') >= 0 || s.contains("t.me", true) || s.contains("telegram", true)) {
+            s = botWatermarkRegex.replace(s, "")
+        }
+        if (s.contains("[sound:", true)) {
+            s = soundTagRegex.replace(s, "")
+        }
+        if (!preserveMarkers && s.contains("[[")) {
+            s = internalMarkerRegex.replace(s, "")
+        }
+        if (s.indexOf('\r') >= 0) s = s.replace("\r\n", "\n").replace('\r', '\n')
+        s = multiSpaceRegex.replace(s, " ")
+        if (s.indexOf('\n') >= 0) {
+            s = newlineSpaceRegex.replace(s, "\n")
+            s = tripleNewlineRegex.replace(s, "\n\n")
+        }
+        return s.trim()
     }
 
     fun extractImageUrls(vararg htmlSources: String?): List<String> {
