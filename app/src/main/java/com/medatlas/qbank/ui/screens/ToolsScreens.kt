@@ -1830,7 +1830,7 @@ private fun SyndromeSpiderGraphPane(
 
                         val edgePath = Path().apply {
                             moveTo(ax, ay)
-                            quadraticTo(cpx, cpy, bx, by)
+                            quadraticBezierTo(cpx, cpy, bx, by)
                         }
                         drawPath(
                             path = edgePath,
