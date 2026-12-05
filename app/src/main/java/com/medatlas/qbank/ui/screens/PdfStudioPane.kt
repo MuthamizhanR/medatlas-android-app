@@ -3,6 +3,7 @@ package com.medatlas.qbank.ui.screens
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.sp
 import com.medatlas.qbank.ui.components.oxygenSpringPress
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 
