@@ -1,113 +1,150 @@
 package com.medatlas.qbank.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import com.medatlas.qbank.data.CoreBtrVideo
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AutoAwesomeMosaic
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Forest
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.PlayCircleOutline
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import com.medatlas.qbank.data.QuestionEntity
-import com.medatlas.qbank.ui.horizon.HorizonCard
-import com.medatlas.qbank.ui.horizon.HorizonFloatingDock
-import com.medatlas.qbank.ui.horizon.HorizonIconPill
-import com.medatlas.qbank.ui.horizon.HorizonPillButton
-import com.medatlas.qbank.ui.horizon.HorizonSpotlightBar
-import com.medatlas.qbank.ui.horizon.HorizonTab
-import com.medatlas.qbank.ui.screens.HorizonCardsScreen
-import com.medatlas.qbank.ui.screens.HorizonGraphScreen
-import com.medatlas.qbank.ui.screens.HorizonHomeScreen
-import com.medatlas.qbank.ui.screens.HorizonQBankScreen
-import com.medatlas.qbank.ui.screens.HorizonTheaterScreen
+import com.medatlas.qbank.R
+import com.medatlas.qbank.data.CurriculumCatalog
+import com.medatlas.qbank.ui.components.AppleMusicNowStudyingBar
+import com.medatlas.qbank.ui.components.BuzzwordCrossLinkDialog
+import com.medatlas.qbank.ui.components.FocusForestDialog
+import com.medatlas.qbank.ui.components.GlobalCommandSearchDialog
+import com.medatlas.qbank.ui.components.ImageLightboxOverlay
+import com.medatlas.qbank.ui.components.ImportFilesDialog
+import com.medatlas.qbank.ui.components.MedAtlasPulsePrismLogo
+import com.medatlas.qbank.ui.components.SpatialAmbientMeshBackdrop
+import com.medatlas.qbank.ui.screens.AtlasScreen
+import com.medatlas.qbank.ui.screens.FlashcardsScreen
+import com.medatlas.qbank.ui.screens.MediaScreen
+import com.medatlas.qbank.ui.screens.StudyScreen
+import com.medatlas.qbank.ui.screens.ToolSection
+import com.medatlas.qbank.ui.screens.ToolsHubScreen
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
-import com.medatlas.qbank.ui.theme.LocalHorizonColors
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.MedAtlasTheme
+import com.medatlas.qbank.ui.theme.NewsreaderFamily
+import com.medatlas.qbank.viewmodel.BackgroundTransferState
 import com.medatlas.qbank.viewmodel.MedAtlasViewModel
 import com.medatlas.qbank.viewmodel.PdfStudioViewModel
-import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+enum class PrimaryTab(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+) {
+    ATLAS("atlas", "Atlas", Icons.Filled.AccountBalance, Icons.Outlined.AccountBalance),
+    STUDY("study", "Study", Icons.Filled.MenuBook, Icons.Outlined.MenuBook),
+    CARDS("cards", "Cards", Icons.Filled.Style, Icons.Outlined.Style),
+    MEDIA("media", "Media", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircleOutline),
+    TOOLS("tools", "Tools", Icons.Filled.AutoAwesomeMosaic, Icons.Outlined.AutoAwesomeMosaic)
+}
+
 @Composable
 fun MedAtlasApp(
-    onEnterPip: () -> Unit = {},
+    onEnterPip: () -> Unit,
     vm: MedAtlasViewModel = viewModel(),
     pdfVm: PdfStudioViewModel = viewModel()
 ) {
     val isPaperTheme by vm.isPaperTheme.collectAsStateWithLifecycle()
+    val totalQuestionCount by vm.totalQuestionCount.collectAsStateWithLifecycle()
+    val focusSessions by vm.focusSessions.collectAsStateWithLifecycle()
     val transfer by vm.transfer.collectAsStateWithLifecycle()
     val focus by vm.focus.collectAsStateWithLifecycle()
+    val buzzSheet by vm.buzzSheet.collectAsStateWithLifecycle()
     val lightboxUrl by vm.lightboxUrl.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
 
-    var activeTab by remember { mutableStateOf(HorizonTab.HOME) }
-    var showQuickSheet by remember { mutableStateOf(false) }
-    var showSearchSheet by remember { mutableStateOf(false) }
-    var showImportSheet by remember { mutableStateOf(false) }
+    var activeTab by remember { mutableStateOf(PrimaryTab.ATLAS) }
+    var mediaSection by remember { mutableStateOf("videos") } // "videos" or "pdf"
+    var activeTool by remember { mutableStateOf(ToolSection.HUB) }
+
     var showFocusDialog by remember { mutableStateOf(false) }
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var showImportDialog by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
+
     LaunchedEffect(toastMessage) {
         toastMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -115,376 +152,981 @@ fun MedAtlasApp(
         }
     }
 
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) {
-            showImportSheet = false
-            vm.importFilesInBackground(uris, "Auto", "auto", "qbank")
-        }
-    }
-
-    BackHandler(enabled = lightboxUrl != null || showQuickSheet || showSearchSheet || showImportSheet || showFocusDialog || activeTab != HorizonTab.HOME) {
+    // Deterministic LIFO Back Navigation across every secondary screen, tool & overlay
+    BackHandler(
+        enabled = lightboxUrl != null ||
+            buzzSheet != null ||
+            showFocusDialog ||
+            showSearchDialog ||
+            showImportDialog ||
+            (activeTab == PrimaryTab.TOOLS && activeTool != ToolSection.HUB) ||
+            activeTab != PrimaryTab.ATLAS
+    ) {
         when {
             lightboxUrl != null -> vm.closeImageLightbox()
-            showImportSheet -> showImportSheet = false
-            showSearchSheet -> showSearchSheet = false
-            showQuickSheet -> showQuickSheet = false
+            buzzSheet != null -> vm.closeBuzzword()
+            showImportDialog -> showImportDialog = false
+            showSearchDialog -> showSearchDialog = false
             showFocusDialog -> showFocusDialog = false
-            activeTab != HorizonTab.HOME -> activeTab = HorizonTab.HOME
+            activeTab == PrimaryTab.TOOLS && activeTool != ToolSection.HUB -> activeTool = ToolSection.HUB
+            activeTab != PrimaryTab.ATLAS -> activeTab = PrimaryTab.ATLAS
         }
     }
 
     MedAtlasTheme(isPaperTheme = isPaperTheme) {
-        val h = LocalHorizonColors.current
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().background(h.bg)) {
-            val isTablet = maxWidth >= 600.dp
+    val studio = LocalStudioColors.current
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(studio.canvas)
+    ) {
+        val isTablet = maxWidth >= 600.dp
 
-            Scaffold(
-                containerColor = h.bg,
-                snackbarHost = { SnackbarHost(snackbarHostState) },
-                topBar = {
-                    HorizonSpotlightBar(
-                        isTablet = isTablet,
+        Scaffold(
+            containerColor = studio.canvas,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                MedAtlasTopCommandBar(
+                    isTablet = isTablet,
+                    isPaperTheme = isPaperTheme,
+                    activeTab = activeTab,
+                    activeTool = activeTool,
+                    questionCount = totalQuestionCount,
+                    focusRunning = focus.isRunning,
+                    focusRemainingSec = focus.remainingSec,
+                    transfer = transfer,
+                    onGoHome = { activeTab = PrimaryTab.ATLAS },
+                    onToggleTheme = { vm.toggleGlobalTheme() },
+                    onOpenSearch = { showSearchDialog = true },
+                    onOpenFocus = { showFocusDialog = true },
+                    onOpenImport = { showImportDialog = true }
+                )
+            },
+            bottomBar = {
+                if (!isTablet) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(studio.canvas)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(26.dp),
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.border),
+                            shadowElevation = if (studio.isLight) 6.dp else 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PrimaryTab.entries.forEach { tab ->
+                                    val selected = activeTab == tab
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .background(if (selected) studio.primary.copy(alpha = 0.14f) else Color.Transparent)
+                                            .clickable {
+                                                if (tab == PrimaryTab.TOOLS && activeTab == PrimaryTab.TOOLS) {
+                                                    activeTool = ToolSection.HUB
+                                                }
+                                                activeTab = tab
+                                            }
+                                            .padding(vertical = 8.dp)
+                                            .testTag("nav_bar_${tab.route}"),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label,
+                                            tint = if (selected) studio.primary else studio.inkMuted,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                        Text(
+                                            text = tab.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) studio.primary else studio.inkMuted,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (isTablet) {
+                    StitchStudioNavigationRail(
                         activeTab = activeTab,
                         focusRunning = focus.isRunning,
                         focusRemainingSec = focus.remainingSec,
-                        onGoHome = { activeTab = HorizonTab.HOME },
-                        onOpenSearch = { showSearchSheet = true },
-                        onOpenQuickMenu = { showQuickSheet = true }
+                        onSelectTab = { tab ->
+                            if (tab == PrimaryTab.TOOLS && activeTab == PrimaryTab.TOOLS) {
+                                activeTool = ToolSection.HUB
+                            }
+                            activeTab = tab
+                        },
+                        onOpenFocus = { showFocusDialog = true },
+                        onOpenVault = {
+                            activeTool = ToolSection.LIBRARY
+                            activeTab = PrimaryTab.TOOLS
+                        }
+                    )
+                    Box(
+                        Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .background(studio.border)
                     )
                 }
-            ) { innerPadding ->
-                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    SpatialAmbientMeshBackdrop(
+                        primaryBlob = studio.primary,
+                        secondaryBlob = Color(0xFF6366F1)
+                    )
                     AnimatedContent(
                         targetState = activeTab,
-                        transitionSpec = { fadeIn(tween(110)) togetherWith fadeOut(tween(80)) },
-                        label = "horizon_tab_switch"
-                    ) { tab ->
-                        when (tab) {
-                            HorizonTab.HOME -> {
-                                val study by vm.study.collectAsStateWithLifecycle()
-                                val modules by vm.modules.collectAsStateWithLifecycle()
-                                val totalQs by vm.totalQuestionCount.collectAsStateWithLifecycle()
-                                val totalCards by vm.totalFlashcardCount.collectAsStateWithLifecycle()
-                                val dueCards by vm.dueFlashcardCount.collectAsStateWithLifecycle()
-                                val cardsBySub by vm.flashcardCountsBySubject.collectAsStateWithLifecycle()
-                                val subAggs by vm.subjectAggregates.collectAsStateWithLifecycle()
-                                val subProg by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
-                                val focusSessions by vm.focusSessions.collectAsStateWithLifecycle()
-                                HorizonHomeScreen(
-                                    isTablet = isTablet,
-                                    study = study,
-                                    modules = modules,
-                                    totalQuestionCount = totalQs,
-                                    totalFlashcardCount = totalCards,
-                                    dueFlashcardCount = dueCards,
-                                    flashcardCountsBySubject = cardsBySub,
-                                    subjectAggregates = subAggs,
-                                    subjectProgressAggregates = subProg,
-                                    focusSessions = focusSessions,
-                                    onOpenSubject = { subId ->
-                                        vm.openSubjectInStudy(subId)
-                                        activeTab = HorizonTab.QBANK
-                                    },
-                                    onResumeStudy = { activeTab = HorizonTab.QBANK },
-                                    onStartDailyRounds = { vm.launchAdaptiveDailyQueue(30) { activeTab = HorizonTab.QBANK } },
-                                    onOpenImport = { showImportSheet = true },
-                                    onOpenCards = { activeTab = HorizonTab.CARDS }
-                                )
-                            }
-
-                            HorizonTab.QBANK -> {
-                                val study by vm.study.collectAsStateWithLifecycle()
-                                val chapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
-                                val questions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
-                                val progress by vm.activeSessionProgress.collectAsStateWithLifecycle()
-                                HorizonQBankScreen(
-                                    isTablet = isTablet,
-                                    study = study,
-                                    chapters = chapters,
-                                    sessionQuestions = questions,
-                                    sessionProgress = progress,
-                                    onSelectChapter = { ch -> vm.openChapterById(study.subjectId, ch.chapterId, ch.chapterTitle, ch.institute) },
-                                    onSelectIndex = { vm.setStudyIndex(it) },
-                                    onAnswer = { q, idx -> vm.answerQuestion(q, idx) },
-                                    onToggleBookmark = { vm.toggleBookmark(it) },
-                                    onSetErrorTag = { qid, tag -> vm.setErrorTag(qid, tag) },
-                                    onRetry = { vm.retryQuestion(it) },
-                                    onToggleRapid = { vm.toggleRapidRevision() },
-                                    onToggleTimed = { vm.setTimedMode(it) },
-                                    onSubmitTimed = { vm.submitTimedExam() },
-                                    onSendToCard = { vm.sendQuestionToFlashcard(it) },
-                                    onOpenLightbox = { vm.openImageLightbox(it) },
-                                    onOpenImport = { showImportSheet = true }
-                                )
-                            }
-
-                            HorizonTab.CARDS -> {
-                                val totalCards by vm.totalFlashcardCount.collectAsStateWithLifecycle()
-                                val dueCards by vm.dueFlashcardCount.collectAsStateWithLifecycle()
-                                val decks by vm.deckSummaries.collectAsStateWithLifecycle()
-                                HorizonCardsScreen(
-                                    isTablet = isTablet,
-                                    totalFlashcardCount = totalCards,
-                                    dueFlashcardCount = dueCards,
-                                    deckSummaries = decks,
-                                    observeQueue = { d, s, q -> vm.observeFlashcardQueueFlow(d, s, q) },
-                                    onRateCard = { c, g -> vm.rateFlashcard(c, g) },
-                                    onAddCard = { d, sub, f, b -> vm.addFlashcard(d, sub, f, b) },
-                                    onDeleteCard = { vm.deleteFlashcard(it) },
-                                    onResetDeck = { vm.resetFlashcardDeck(it) },
-                                    onOpenImport = { showImportSheet = true }
-                                )
-                            }
-
-                            HorizonTab.THEATER -> {
-                                val activeVideo by vm.activeVideo.collectAsStateWithLifecycle()
-                                val customVideos by vm.customVideos.collectAsStateWithLifecycle()
-                                val notes by vm.videoNotes.collectAsStateWithLifecycle()
-                                HorizonTheaterScreen(
-                                    isTablet = isTablet,
-                                    activeVideo = activeVideo,
-                                    customVideos = customVideos,
-                                    videoNotes = notes,
-                                    pdfViewModel = pdfVm,
-                                    onSelectVideo = { vm.selectVideo(it) },
-                                    onSaveNote = { id, txt -> vm.saveVideoNote(id, txt) },
-                                    onAddBookmark = { id, ts, lbl -> vm.addVideoBookmark(id, ts, lbl) },
-                                    onDownloadVideo = { vm.downloadVideoOffline(it) },
-                                    onEnterPip = onEnterPip
-                                )
-                            }
-
-                            HorizonTab.GRAPH -> {
-                                val summary by vm.globalProgressSummary.collectAsStateWithLifecycle()
-                                val autopsy by vm.errorTagAutopsy.collectAsStateWithLifecycle()
-                                val modules by vm.modules.collectAsStateWithLifecycle()
-                                val flashcards by vm.flashcards.collectAsStateWithLifecycle()
-                                HorizonGraphScreen(
-                                    isTablet = isTablet,
-                                    globalSummary = summary,
-                                    autopsyRows = autopsy,
-                                    modules = modules,
-                                    flashcards = flashcards,
-                                    onLoadGraphRows = { vm.loadBuzzwordProjectionsAsync(5000) },
-                                    onLaunchConceptMcqs = { title, ids ->
-                                        vm.launchCustomBlock(title, ids, false)
-                                        activeTab = HorizonTab.QBANK
-                                    },
-                                    onPushConceptToCard = { lbl, pearl -> vm.pushConceptToFlashcard(lbl, pearl) },
-                                    onLaunchAutopsyDrill = { tag, lbl ->
-                                        vm.launchErrorTagAutopsyDrill(tag, lbl) { activeTab = HorizonTab.QBANK }
-                                    },
-                                    onLaunchCustomBlock = { t, sub, inst, vlt, st, lim, timed ->
-                                        vm.launchCustomBlockFiltered(t, sub, inst, vlt, st, lim, timed) { activeTab = HorizonTab.QBANK }
-                                    },
-                                    onDeleteModule = { vm.deleteModule(it) },
-                                    onDeduplicate = { vm.deduplicateQuestions() },
-                                    onWipeAll = { vm.wipeAllImportedData() }
-                                )
-                            }
-                        }
-                    }
-
-                    // Background Import Progress Floating Pill
-                    if (transfer.active) {
-                        HorizonCard(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                                .widthIn(max = 460.dp),
-                            cornerRadius = 20.dp,
-                            contentPadding = PaddingValues(12.dp)
-                        ) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(transfer.title, style = MaterialTheme.typography.titleSmall, color = h.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                Text("Cancel", color = h.rose, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { vm.cancelActiveImport() })
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            LinearProgressIndicator(
-                                progress = { transfer.progress.coerceIn(0.05f, 1f) },
-                                modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp)),
-                                color = h.metaBlue,
-                                trackColor = h.track
-                            )
-                        }
-                    }
-
-                    // Floating Meta Horizon Bottom Pill Navigation Dock
-                    HorizonFloatingDock(
-                        activeTab = activeTab,
-                        isTablet = isTablet,
-                        onSelectTab = { activeTab = it },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
-                }
-            }
-
-            // Meta Horizon Slide-Up Universal Action Sheet
-            if (showQuickSheet) {
-                ModalBottomSheet(
-                    onDismissRequest = { showQuickSheet = false },
-                    containerColor = h.surface
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Meta Horizon Menu", style = MaterialTheme.typography.titleLarge, color = h.ink)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HorizonPillButton(text = "Import Files", icon = Icons.Rounded.FolderOpen, onClick = { showQuickSheet = false; showImportSheet = true }, modifier = Modifier.weight(1f))
-                            HorizonPillButton(
-                                text = if (isPaperTheme) "Dark Mode" else "Light Mode",
-                                icon = if (isPaperTheme) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
-                                primary = false,
-                                onClick = { vm.toggleGlobalTheme() },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HorizonPillButton(text = "Focus Timer", icon = Icons.Rounded.Timer, primary = false, onClick = { showQuickSheet = false; showFocusDialog = true }, modifier = Modifier.weight(1f))
-                            HorizonPillButton(text = "Search All", icon = Icons.Rounded.Search, primary = false, onClick = { showQuickSheet = false; showSearchSheet = true }, modifier = Modifier.weight(1f))
-                        }
-                        Spacer(Modifier.height(24.dp))
-                    }
-                }
-            }
-
-            // Meta Horizon Slide-Up Import Sheet
-            if (showImportSheet) {
-                var pasteTitle by remember { mutableStateOf("") }
-                var pasteBody by remember { mutableStateOf("") }
-                ModalBottomSheet(
-                    onDismissRequest = { showImportSheet = false },
-                    containerColor = h.surface
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Import QBank / Anki Vault", style = MaterialTheme.typography.titleLarge, color = h.ink)
-                        Text("Supports HTML, JSON, TSV, CSV, and Anki .apkg files processed offline via Room SQLite.", style = MaterialTheme.typography.bodySmall, color = h.inkSecondary)
-                        HorizonPillButton(
-                            text = "Pick Files from Device",
-                            icon = Icons.Rounded.Add,
-                            onClick = { filePicker.launch(arrayOf("*/*")) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(value = pasteTitle, onValueChange = { pasteTitle = it }, label = { Text("Or Paste Pack Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = pasteBody, onValueChange = { pasteBody = it }, label = { Text("Paste HTML / JSON / TSV") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-                        if (pasteBody.isNotBlank()) {
-                            HorizonPillButton(
-                                text = "Import Pasted Content",
-                                onClick = {
-                                    vm.importPastedContent(pasteTitle, pasteBody, "Auto", "auto", "qbank")
-                                    showImportSheet = false
+                        transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(70)) },
+                        label = "primary_tab_transition"
+                    ) { currentTab ->
+                    when (currentTab) {
+                        PrimaryTab.ATLAS -> {
+                            val study by vm.study.collectAsStateWithLifecycle()
+                            val modules by vm.modules.collectAsStateWithLifecycle()
+                            val totalFlashcardCount by vm.totalFlashcardCount.collectAsStateWithLifecycle()
+                            val dueFlashcardCount by vm.dueFlashcardCount.collectAsStateWithLifecycle()
+                            val flashcardCountsBySubject by vm.flashcardCountsBySubject.collectAsStateWithLifecycle()
+                            val subjectAggregates by vm.subjectAggregates.collectAsStateWithLifecycle()
+                            val subjectProgressAggregates by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
+                            val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
+                            AtlasScreen(
+                                isTablet = isTablet,
+                                study = study,
+                                modules = modules,
+                                totalQuestionCount = totalQuestionCount,
+                                totalFlashcardCount = totalFlashcardCount,
+                                dueFlashcardCount = dueFlashcardCount,
+                                flashcardCountsBySubject = flashcardCountsBySubject,
+                                subjectAggregates = subjectAggregates,
+                                subjectProgressAggregates = subjectProgressAggregates,
+                                activeSessionProgress = activeSessionProgress,
+                                focusSessions = focusSessions,
+                                onOpenSubject = { subId ->
+                                    vm.openSubjectInStudy(subId)
+                                    activeTab = PrimaryTab.STUDY
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                onResumeStudy = { activeTab = PrimaryTab.STUDY },
+                                onStartDailyRounds = {
+                                    vm.launchAdaptiveDailyQueue { activeTab = PrimaryTab.STUDY }
+                                },
+                                onOpenImport = { showImportDialog = true },
+                                onNavigateCards = { activeTab = PrimaryTab.CARDS },
+                                onNavigateVideos = { mediaSection = "videos"; activeTab = PrimaryTab.MEDIA },
+                                onNavigatePdf = { mediaSection = "pdf"; activeTab = PrimaryTab.MEDIA },
+                                onNavigateArticles = { activeTool = ToolSection.ARTICLES; activeTab = PrimaryTab.TOOLS },
+                                onNavigateBuilder = { activeTool = ToolSection.BUILDER; activeTab = PrimaryTab.TOOLS },
+                                onNavigateGraph = { activeTool = ToolSection.ANALYTICS; activeTab = PrimaryTab.TOOLS },
+                                onNavigateLibrary = { activeTool = ToolSection.LIBRARY; activeTab = PrimaryTab.TOOLS }
                             )
                         }
-                        Spacer(Modifier.height(24.dp))
-                    }
-                }
-            }
 
-            // Meta Horizon Spotlight Search Sheet
-            if (showSearchSheet) {
-                var q by remember { mutableStateOf("") }
-                var results by remember { mutableStateOf<List<QuestionEntity>>(emptyList()) }
-                val scope = rememberCoroutineScope()
-                ModalBottomSheet(
-                    onDismissRequest = { showSearchSheet = false },
-                    containerColor = h.surface
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            value = q,
-                            onValueChange = { txt ->
-                                q = txt
-                                scope.launch { results = if (txt.length >= 2) vm.searchQuestionsAsync(txt, 25) else emptyList() }
-                            },
-                            placeholder = { Text("Search MCQs & clinical pearls...") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        LazyColumn(modifier = Modifier.height(300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(results, key = { it.id }) { item ->
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = h.surfaceElevated,
-                                    border = BorderStroke(1.dp, h.border),
-                                    modifier = Modifier.fillMaxWidth().clickable {
-                                        vm.openSingleQuestion(item)
-                                        showSearchSheet = false
-                                        activeTab = HorizonTab.QBANK
+                        PrimaryTab.STUDY -> {
+                            val study by vm.study.collectAsStateWithLifecycle()
+                            val activeSubjectChapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
+                            val activeSessionQuestions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
+                            val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
+                            StudyScreen(
+                                isTablet = isTablet,
+                                study = study,
+                                subjectChapters = activeSubjectChapters,
+                                sessionQuestionMap = activeSessionQuestions,
+                                progressList = activeSessionProgress,
+                                flashcards = emptyList(),
+                                onSelectSubject = { vm.openSubjectInStudy(it) },
+                                onSelectChapterById = { s, c, t, sub -> vm.openChapterById(s, c, t, sub) },
+                                onSelectIndex = { vm.setStudyIndex(it) },
+                                onAnswerQuestion = { q, opt -> vm.answerQuestion(q, opt) },
+                                onRetryQuestion = { vm.retryQuestion(it) },
+                                onSendToFlashcard = { vm.sendQuestionToFlashcard(it) },
+                                onCreateClozeCard = { deck, subId, front, back -> vm.addFlashcard(deck, subId, front, back) },
+                                onToggleBookmark = { vm.toggleBookmark(it) },
+                                onSetErrorTag = { qid, tag -> vm.setErrorTag(qid, tag) },
+                                onSetTimedMode = { vm.setTimedMode(it) },
+                                onSubmitExam = { vm.submitTimedExam() },
+                                onToggleRapid = { vm.toggleRapidRevision() },
+                                onToggleBuzzLinks = { vm.toggleBuzzLinks() },
+                                onOpenBuzzword = { vm.openBuzzword(it) },
+                                onOpenImage = { vm.openImageLightbox(it) },
+                                onOpenImport = { showImportDialog = true },
+                                onOpenVideoUrl = { title, url ->
+                                    vm.selectVideo(
+                                        CoreBtrVideo(
+                                            id = "qvid_${url.hashCode()}",
+                                            title = title,
+                                            blockId = "",
+                                            subject = "QBank Explanation",
+                                            driveId = "",
+                                            size = "Explanation",
+                                            customUrl = url
+                                        )
+                                    )
+                                    mediaSection = "videos"
+                                    activeTab = PrimaryTab.MEDIA
+                                }
+                            )
+                        }
+
+                        PrimaryTab.CARDS -> {
+                            val totalFlashcardCount by vm.totalFlashcardCount.collectAsStateWithLifecycle()
+                            val dueFlashcardCount by vm.dueFlashcardCount.collectAsStateWithLifecycle()
+                            val deckSummaries by vm.deckSummaries.collectAsStateWithLifecycle()
+                            FlashcardsScreen(
+                                isTablet = isTablet,
+                                totalFlashcardCount = totalFlashcardCount,
+                                dueFlashcardCount = dueFlashcardCount,
+                                deckSummaries = deckSummaries,
+                                observeQueue = { deck, status, query -> vm.observeFlashcardQueueFlow(deck, status, query) },
+                                onRateCard = { card, grade -> vm.rateFlashcard(card, grade) },
+                                onAddCard = { deck, sub, front, back -> vm.addFlashcard(deck, sub, front, back) },
+                                onDeleteCard = { vm.deleteFlashcard(it) },
+                                onResetDeck = { vm.resetFlashcardDeck(it) },
+                                onOpenImport = { showImportDialog = true }
+                            )
+                        }
+
+                        PrimaryTab.MEDIA -> {
+                            val activeVideo by vm.activeVideo.collectAsStateWithLifecycle()
+                            val customVideos by vm.customVideos.collectAsStateWithLifecycle()
+                            val videoNotes by vm.videoNotes.collectAsStateWithLifecycle()
+                            MediaScreen(
+                                isTablet = isTablet,
+                                initialSection = mediaSection,
+                                activeVideo = activeVideo,
+                                customVideos = customVideos,
+                                videoNotes = videoNotes,
+                                pdfViewModel = pdfVm,
+                                onSelectVideo = { vm.selectVideo(it) },
+                                onAddCustomVideo = { t, s, u -> vm.addCustomVideo(t, s, u) },
+                                onSaveVideoNote = { id, text -> vm.saveVideoNote(id, text) },
+                                onAddVideoBookmark = { id, ts, lbl -> vm.addVideoBookmark(id, ts, lbl) },
+                                onDownloadVideo = { vm.downloadVideoOffline(it) },
+                                onEnterPip = onEnterPip,
+                                onRecordLog = { vm.recordTransferLog(it) },
+                                onToast = { vm.showToast(it) }
+                            )
+                        }
+
+                        PrimaryTab.TOOLS -> {
+                            val subjectAggregates by vm.subjectAggregates.collectAsStateWithLifecycle()
+                            val subjectProgressAggregates by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
+                            val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
+                            val errorTagAutopsy by vm.errorTagAutopsy.collectAsStateWithLifecycle()
+                            val globalProgressSummary by vm.globalProgressSummary.collectAsStateWithLifecycle()
+                            val articles by vm.articles.collectAsStateWithLifecycle()
+                            val modules by vm.modules.collectAsStateWithLifecycle()
+                            val storageStats by vm.storageStats.collectAsStateWithLifecycle()
+                            val downloadHistory by vm.downloadHistory.collectAsStateWithLifecycle()
+                            ToolsHubScreen(
+                                isTablet = isTablet,
+                                activeTool = activeTool,
+                                onSelectTool = { activeTool = it },
+                                totalQuestionCount = totalQuestionCount,
+                                subjectAggregates = subjectAggregates,
+                                subjectProgressAggregates = subjectProgressAggregates,
+                                progressList = activeSessionProgress,
+                                flashcards = emptyList(),
+                                errorTagAutopsy = errorTagAutopsy,
+                                globalProgressSummary = globalProgressSummary,
+                                articles = articles,
+                                modules = modules,
+                                storageStats = storageStats,
+                                downloadHistory = downloadHistory,
+                                onLoadBuzzwords = { vm.loadBuzzwordProjectionsAsync() },
+                                onCountCustomBlock = { s, i, v, st -> vm.countCustomBlockAsync(s, i, v, st) },
+                                onLaunchCustomBlockFiltered = { title, s, i, v, st, lim, timed ->
+                                    vm.launchCustomBlockFiltered(title, s, i, v, st, lim, timed) {
+                                        activeTab = PrimaryTab.STUDY
                                     }
+                                },
+                                onDrillWeakest = { subId ->
+                                    vm.launchWeakestDrill(subId) { activeTab = PrimaryTab.STUDY }
+                                },
+                                onLaunchAutopsyDrill = { tag, label ->
+                                    vm.launchErrorTagAutopsyDrill(tag, label) { activeTab = PrimaryTab.STUDY }
+                                },
+                                onFetchArticle = { vm.fetchArticleFromUrl(it) },
+                                onPasteArticle = { t, u, b -> vm.savePastedArticle(t, u, b) },
+                                onTogglePinArticle = { vm.toggleArticlePin(it) },
+                                onDeleteArticle = { vm.deleteArticle(it) },
+                                onCreateCardFromArticle = { f, b -> vm.addFlashcard("Medical Articles", "medicine", f, b) },
+                                onPushConceptToFlashcard = { label, pearl -> vm.pushConceptToFlashcard(label, pearl) },
+                                onLaunchCustomBlock = { title, ids, timed ->
+                                    vm.launchCustomBlock(title, ids, timed)
+                                    activeTab = PrimaryTab.STUDY
+                                },
+                                onOpenSubjectInStudy = { subId ->
+                                    vm.openSubjectInStudy(subId)
+                                    activeTab = PrimaryTab.STUDY
+                                },
+                                onOpenBuzzword = { vm.openBuzzword(it) },
+                                onOpenImport = { showImportDialog = true },
+                                onUpdateModuleMeta = { id, t, i, s, v -> vm.updateModuleMetadata(id, t, i, s, v) },
+                                onDeleteModule = { vm.deleteModule(it) },
+                                onDeduplicate = { vm.deduplicateQuestions() },
+                                onExportVault = { uri, pin -> vm.exportEncryptedVault(uri, pin) },
+                                onRestoreVault = { uri, pin -> vm.restoreEncryptedVault(uri, pin) },
+                                onOptimizeMemory = { vm.optimizeMemoryCache() },
+                                onResetProgress = { vm.resetProgressOnly() },
+                                onWipeAll = { vm.wipeAllImportedData() }
+                            )
+                        }
+                    }
+                    }
+
+                    // Non-Blocking Background Transfer Progress Pill (with Cancel button & bottom clearance)
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = transfer.active,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 72.dp, start = 16.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.55f)),
+                            shadowElevation = 10.dp,
+                            modifier = Modifier.widthIn(min = 240.dp, max = 300.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        Text(item.chapterTitle, fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = h.metaCyan)
-                                        Text(item.stem, style = MaterialTheme.typography.bodySmall, color = h.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    }
+                                    Text(
+                                        transfer.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = studio.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        "${(transfer.progress * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = studio.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Cancel",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFF6B6B),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .clickable { vm.cancelActiveImport() }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
                                 }
+                                Text(
+                                    transfer.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = studio.inkMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                LinearProgressIndicator(
+                                    progress = { transfer.progress.coerceIn(0.05f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(5.dp)
+                                        .clip(RoundedCornerShape(999.dp)),
+                                    color = studio.primary,
+                                    trackColor = studio.elevated
+                                )
                             }
                         }
-                        Spacer(Modifier.height(16.dp))
+                    }
+
+                    // Persistent Apple Music-style Floating "Now Studying" Mini-Player Bar
+                    if (activeTab != PrimaryTab.STUDY) {
+                        NowStudyingDockOverlay(
+                            vm = vm,
+                            onResume = { activeTab = PrimaryTab.STUDY },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(horizontal = if (isTablet) 24.dp else 14.dp, vertical = 10.dp)
+                                .widthIn(max = 560.dp)
+                        )
                     }
                 }
             }
+        }
 
-            // Focus Forest Timer Dialog
-            if (showFocusDialog) {
-                AlertDialog(
-                    onDismissRequest = { showFocusDialog = false },
-                    containerColor = h.surface,
-                    title = { Text("Focus Forest Timer", color = h.ink) },
-                    text = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = "%02d:%02d".format(focus.remainingSec / 60, focus.remainingSec % 60),
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = h.emerald
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(15, 25, 45, 60).forEach { m ->
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = if (focus.durationMins == m) h.metaBlue else h.surfaceElevated,
-                                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { vm.setFocusDuration(m) }
-                                    ) {
-                                        Text("${m}m", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (focus.durationMins == m) Color.White else h.ink, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        HorizonPillButton(
-                            text = if (focus.isRunning) "Stop" else "Start Focus",
-                            icon = Icons.Rounded.PlayArrow,
-                            accent = if (focus.isRunning) h.rose else h.emerald,
-                            onClick = { vm.toggleFocusTimer() }
-                        )
-                    },
-                    dismissButton = { TextButton(onClick = { showFocusDialog = false }) { Text("Close") } }
+        // Global Overlays
+        if (showFocusDialog) {
+            FocusForestDialog(
+                focus = focus,
+                sessions = focusSessions,
+                onDismiss = { showFocusDialog = false },
+                onSetDuration = { vm.setFocusDuration(it) },
+                onSetSpecies = { vm.setFocusSpecies(it) },
+                onSetSound = { vm.setAmbientSound(it) },
+                onToggleTimer = { vm.toggleFocusTimer() }
+            )
+        }
+
+        if (showSearchDialog) {
+            GlobalCommandSearchDialog(
+                onSearchQuestions = { vm.searchQuestionsAsync(it) },
+                onSearchFlashcards = { vm.searchFlashcardsAsync(it) },
+                onDismiss = { showSearchDialog = false },
+                onOpenQuestion = { q -> vm.openSingleQuestion(q); activeTab = PrimaryTab.STUDY },
+                onOpenBuzzword = { vm.openBuzzword(it) },
+                onJumpCards = { activeTab = PrimaryTab.CARDS },
+                onJumpPdf = { mediaSection = "pdf"; activeTab = PrimaryTab.MEDIA },
+                onJumpVideos = { mediaSection = "videos"; activeTab = PrimaryTab.MEDIA },
+                onOpenFocus = { showFocusDialog = true },
+                onOpenImport = { showImportDialog = true },
+                onEnterPip = onEnterPip
+            )
+        }
+
+        if (showImportDialog) {
+            ImportFilesDialog(
+                onDismiss = { showImportDialog = false },
+                onImportUris = { uris, i, s, v -> vm.importFilesInBackground(uris, i, s, v) },
+                onImportPaste = { t, b, i, s, v -> vm.importPastedContent(t, b, i, s, v) }
+            )
+        }
+
+        buzzSheet?.let { bs ->
+            BuzzwordCrossLinkDialog(
+                state = bs,
+                onLoadQuestions = { ids -> vm.loadQuestionsByIdsAsync(ids) },
+                onLoadFlashcards = { ids -> vm.loadFlashcardsByIdsAsync(ids) },
+                onDismiss = { vm.closeBuzzword() },
+                onPracticeMcqs = { title, ids ->
+                    vm.launchCustomBlock(title, ids, false)
+                    activeTab = PrimaryTab.STUDY
+                },
+                onOpenQuestion = { q ->
+                    vm.openSingleQuestion(q)
+                    activeTab = PrimaryTab.STUDY
+                }
+            )
+        }
+
+        lightboxUrl?.let { url ->
+            ImageLightboxOverlay(url = url, onDismiss = { vm.closeImageLightbox() })
+        }
+    }
+    }
+}
+
+@Composable
+private fun StitchStudioNavigationRail(
+    activeTab: PrimaryTab,
+    focusRunning: Boolean,
+    focusRemainingSec: Int,
+    onSelectTab: (PrimaryTab) -> Unit,
+    onOpenFocus: () -> Unit,
+    onOpenVault: () -> Unit
+) {
+    val studio = LocalStudioColors.current
+    Column(
+        modifier = Modifier
+            .width(78.dp)
+            .fillMaxHeight()
+            .background(studio.rail)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(vertical = 14.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = studio.card,
+                border = BorderStroke(1.dp, studio.border),
+                modifier = Modifier
+                    .size(42.dp)
+                    .clickable { onSelectTab(PrimaryTab.ATLAS) }
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_medatlas_brand),
+                    contentDescription = "MedAtlas OS",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
-            // Fullscreen High-Res Image Lightbox
-            if (lightboxUrl != null) {
-                Dialog(
-                    onDismissRequest = { vm.closeImageLightbox() },
-                    properties = DialogProperties(usePlatformDefaultWidth = false)
+            Spacer(Modifier.height(8.dp))
+
+            PrimaryTab.entries.forEach { tab ->
+                val selected = activeTab == tab
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .testTag("nav_rail_${tab.route}")
+                        .clickable { onSelectTab(tab) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selected) studio.primary.copy(alpha = 0.14f) else Color.Transparent
                 ) {
-                    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.94f)).clickable { vm.closeImageLightbox() }) {
-                        AsyncImage(
-                            model = lightboxUrl,
-                            contentDescription = "Zoomed clinical image",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().padding(16.dp)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                            contentDescription = tab.label,
+                            tint = if (selected) studio.primary else studio.inkMuted.copy(alpha = 0.78f),
+                            modifier = Modifier.size(21.dp)
                         )
-                        HorizonIconPill(
-                            icon = Icons.Rounded.Close,
-                            contentDescription = "Close",
-                            onClick = { vm.closeImageLightbox() },
-                            modifier = Modifier.align(Alignment.TopEnd).padding(20.dp)
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) studio.primary else studio.inkMuted.copy(alpha = 0.78f),
+                            maxLines = 1
                         )
                     }
+                }
+            }
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val m = focusRemainingSec / 60
+            val s = focusRemainingSec % 60
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("rail_focus_pill")
+                    .clickable(onClick = onOpenFocus),
+                shape = RoundedCornerShape(10.dp),
+                color = if (focusRunning) studio.emerald.copy(alpha = 0.14f) else studio.card,
+                border = BorderStroke(
+                    1.dp,
+                    if (focusRunning) studio.emerald.copy(alpha = 0.45f) else studio.border
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Outlined.Forest,
+                        contentDescription = "Focus Forest",
+                        tint = if (focusRunning) studio.emerald else studio.inkMuted,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        text = "%02d:%02d".format(m, s),
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (focusRunning) studio.emerald else studio.ink
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onOpenVault,
+                modifier = Modifier
+                    .size(42.dp)
+                    .testTag("rail_vault_button")
+            ) {
+                Icon(
+                    Icons.Outlined.Shield,
+                    contentDescription = "Library & AES-256 Vault",
+                    tint = studio.inkMuted.copy(alpha = 0.78f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NowStudyingDockOverlay(
+    vm: MedAtlasViewModel,
+    onResume: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val study by vm.study.collectAsStateWithLifecycle()
+    if (study.questionIds.isEmpty()) return
+    val subMeta = CurriculumCatalog.SUBJECT_BY_ID[study.subjectId]
+    val accent = subMeta?.color ?: LocalStudioColors.current.primary
+    AppleMusicNowStudyingBar(
+        title = study.title.ifBlank { subMeta?.name ?: "Active Clinical Block" },
+        subtitle = subMeta?.name ?: study.subtitle,
+        progressText = "Q ${study.currentIndex + 1} / ${study.questionIds.size}",
+        accent = accent,
+        onResume = onResume,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun MedAtlasTopCommandBar(
+    isTablet: Boolean,
+    isPaperTheme: Boolean,
+    activeTab: PrimaryTab,
+    activeTool: ToolSection,
+    questionCount: Int,
+    focusRunning: Boolean,
+    focusRemainingSec: Int,
+    transfer: BackgroundTransferState,
+    onGoHome: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenFocus: () -> Unit,
+    onOpenImport: () -> Unit
+) {
+    val studio = LocalStudioColors.current
+    Surface(
+        color = studio.rail.copy(alpha = 0.94f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.clickable(onClick = onGoHome),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MedAtlasPulsePrismLogo(size = 30.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(
+                            text = "MedAtlas",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontSize = if (isTablet) 20.sp else 19.sp,
+                            color = studio.ink,
+                            fontWeight = FontWeight.Bold
+                        )
+                        val crumb = if (activeTab == PrimaryTab.TOOLS && activeTool != ToolSection.HUB) {
+                            activeTool.label
+                        } else {
+                            activeTab.label
+                        }
+                        if (isTablet) {
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = studio.inkMuted.copy(alpha = 0.55f)
+                            )
+                            Text(
+                                text = crumb,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = studio.inkMuted,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                if (isTablet) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 18.dp)
+                            .widthIn(max = 420.dp)
+                            .height(40.dp)
+                            .testTag("topbar_search_button")
+                            .clickable(onClick = onOpenSearch),
+                        shape = RoundedCornerShape(999.dp),
+                        color = studio.card.copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, studio.border)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Search,
+                                    contentDescription = "Search",
+                                    tint = studio.inkMuted.copy(alpha = 0.72f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Search MCQs, FSRS cards, buzzwords…",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = studio.inkMuted.copy(alpha = 0.72f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(5.dp),
+                                color = studio.elevated
+                            ) {
+                                Text(
+                                    text = "⌘K",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    color = studio.inkMuted,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    if (transfer.active && isTablet) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = studio.primary.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.35f))
+                        ) {
+                            Text(
+                                text = "${transfer.title} ${(transfer.progress * 100).toInt()}%",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                color = studio.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    // 1-Tap Global Obsidian Studio Dark / Warm Archival Paper Light Switcher
+                    Surface(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("topbar_theme_toggle")
+                            .clickable(onClick = onToggleTheme),
+                        shape = RoundedCornerShape(10.dp),
+                        color = studio.card,
+                        border = BorderStroke(1.dp, studio.border)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isPaperTheme) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
+                                contentDescription = if (isPaperTheme) "Switch to Obsidian Dark" else "Switch to Archival Paper",
+                                tint = if (isPaperTheme) studio.primary else studio.gold,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .testTag("topbar_focus_pill")
+                            .clickable(onClick = onOpenFocus),
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (focusRunning) studio.emerald.copy(alpha = 0.16f) else studio.card,
+                        border = BorderStroke(
+                            1.dp,
+                            if (focusRunning) studio.emerald else studio.border
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Forest,
+                                contentDescription = "Focus Forest",
+                                tint = studio.emerald,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            val m = focusRemainingSec / 60
+                            val s = focusRemainingSec % 60
+                            Text(
+                                text = "%02d:%02d".format(m, s),
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (focusRunning) studio.emerald else studio.ink
+                            )
+                        }
+                    }
+
+                    if (!isTablet) {
+                        Surface(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .testTag("topbar_search_button")
+                                .clickable(onClick = onOpenSearch),
+                            shape = RoundedCornerShape(10.dp),
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.border)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Outlined.Search,
+                                    contentDescription = "Global Search",
+                                    tint = studio.ink,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .height(36.dp)
+                            .clip(if (isTablet) RoundedCornerShape(10.dp) else CircleShape)
+                            .testTag("topbar_import_button")
+                            .clickable(onClick = onOpenImport),
+                        color = studio.primary
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = if (isTablet) 12.dp else 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Add,
+                                contentDescription = "Import Study Files",
+                                tint = studio.onPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            if (isTablet) {
+                                Text(
+                                    text = "Import",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = studio.onPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(color = studio.border)
+        }
+    }
+}
+
+@Composable
+private fun TabletTelemetryFooter(
+    questionCount: Int,
+    cardCount: Int,
+    storageMb: Double
+) {
+    val studio = LocalStudioColors.current
+    Surface(
+        color = studio.rail,
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+    ) {
+        Column {
+            HorizontalDivider(color = studio.border.copy(alpha = 0.3f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(studio.emerald)
+                        )
+                        Text(
+                            text = "ROOM SQLITE [LOCAL]",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 9.5.sp,
+                            color = studio.inkMuted
+                        )
+                    }
+                    Text(
+                        text = "$questionCount MCQS · $cardCount FSRS CARDS",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 9.5.sp,
+                        color = studio.primary
+                    )
+                    Text(
+                        text = "CACHE: ${"%.1f".format(storageMb)} MB · 0ms LATENCY",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 9.5.sp,
+                        color = studio.inkMuted.copy(alpha = 0.78f)
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.CheckCircle,
+                        contentDescription = null,
+                        tint = studio.emerald,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Text(
+                        text = "LOCAL STATE IMMUTABLE",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = studio.emerald
+                    )
                 }
             }
         }
