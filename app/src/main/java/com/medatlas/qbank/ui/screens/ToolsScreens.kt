@@ -2211,6 +2211,12 @@ private fun SyndromeSpiderGraphPane(
 
                     // Bottom Inspector Action Buttons
                     HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.35f))
+                    val clusterQuestionIds = remember(selectedNode.key, selectedNeighbors) {
+                        buildList {
+                            addAll(selectedNode.linkedQuestionIds)
+                            selectedNeighbors.forEach { nb -> addAll(nb.linkedQuestionIds) }
+                        }.distinct().take(60)
+                    }
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { onLaunchConceptMcqs(selectedNode.label, selectedNode.linkedQuestionIds) },
@@ -2223,12 +2229,29 @@ private fun SyndromeSpiderGraphPane(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = if (selectedNode.linkedQuestionIds.isNotEmpty())
-                                    "DRILL LINKED MCQS (${selectedNode.linkedQuestionIds.size})"
-                                else "IMPORT QBANK TO DRILL MCQS",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
+                                    "Drill ${selectedNode.label} (${selectedNode.linkedQuestionIds.size})"
+                                else "Import QBank to Drill MCQs",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                        }
+                        if (clusterQuestionIds.size > selectedNode.linkedQuestionIds.size) {
+                            OutlinedButton(
+                                onClick = { onLaunchConceptMcqs("${selectedNode.label} Cluster", clusterQuestionIds) },
+                                modifier = Modifier.fillMaxWidth(),
+                                border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.55f)),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Outlined.Hub, contentDescription = null, modifier = Modifier.size(15.dp), tint = StitchGold)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Drill Entire Cluster (${clusterQuestionIds.size} MCQs)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = StitchGold
+                                )
+                            }
                         }
                         OutlinedButton(
                             onClick = { onPushConceptToFlashcard(selectedNode.label, brief.pearl) },

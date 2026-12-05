@@ -98,6 +98,7 @@ import com.medatlas.qbank.ui.theme.AmberGold
 import com.medatlas.qbank.ui.theme.ClinicalTeal
 import com.medatlas.qbank.ui.theme.DiagnosticCyan
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.SlateOutline
 import com.medatlas.qbank.ui.theme.SlateSurface
 import com.medatlas.qbank.ui.theme.SlateSurfaceElevated
@@ -767,6 +768,31 @@ private fun LectureSplitWorkspace(
                             .fillMaxWidth()
                     )
                 } else {
+                    val studio = LocalStudioColors.current
+                    val noteTimestamps = remember(notesDraft) {
+                        Regex("\\b(\\d{1,2}:\\d{2}(?::\\d{2})?)\\b")
+                            .findAll(notesDraft)
+                            .map { it.groupValues[1] }
+                            .distinct()
+                            .take(12)
+                            .toList()
+                    }
+                    fun parseTsMs(raw: String): Long? {
+                        val parts = raw.trim().split(":").mapNotNull { it.toLongOrNull() }
+                        return when (parts.size) {
+                            2 -> (parts[0] * 60L + parts[1]) * 1000L
+                            3 -> (parts[0] * 3600L + parts[1] * 60L + parts[2]) * 1000L
+                            else -> null
+                        }
+                    }
+                    fun formatMsToTs(ms: Long): String {
+                        val totalSec = (ms / 1000L).coerceAtLeast(0L)
+                        val h = totalSec / 3600L
+                        val m = (totalSec % 3600L) / 60L
+                        val s = totalSec % 60L
+                        return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+                    }
+
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -775,33 +801,94 @@ private fun LectureSplitWorkspace(
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        if (exoPlayer != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Live Lecture Notes", style = MaterialTheme.typography.titleSmall, color = studio.ink)
+                                OutlinedButton(
+                                    onClick = {
+                                        val stamp = formatMsToTs(exoPlayer.currentPosition)
+                                        val next = if (notesDraft.isBlank()) "[$stamp] " else "$notesDraft\n[$stamp] "
+                                        notesDraft = next
+                                        onSaveNote(next)
+                                        tsDraft = stamp
+                                    },
+                                    border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.5f)),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text("+ Stamp Time", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = studio.primary)
+                                }
+                            }
+                        }
+
                         OutlinedTextField(
                             value = notesDraft,
                             onValueChange = {
                                 notesDraft = it
                                 onSaveNote(it)
                             },
-                            placeholder = { Text("Jot high-yield lecture takeaways while watching (auto-saved to Room)…") },
+                            placeholder = { Text("Jot high-yield lecture takeaways while watching (auto-saved; type 12:30 for clickable seek chips)…") },
                             minLines = 6,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
 
-                        Text("TIMESTAMP BOOKMARKS", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = AmberGold)
+                        if (noteTimestamps.isNotEmpty() && exoPlayer != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Jump:", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
+                                noteTimestamps.forEach { ts ->
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = studio.primary.copy(alpha = 0.14f),
+                                        border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.4f)),
+                                        modifier = Modifier.clickable {
+                                            parseTsMs(ts)?.let { ms ->
+                                                exoPlayer.seekTo(ms)
+                                                exoPlayer.playWhenReady = true
+                                                onToast("Jumped to $ts")
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            text = "▶ $ts",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = studio.primary,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Text("Timestamp Bookmarks", style = MaterialTheme.typography.titleSmall, color = studio.gold)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = tsDraft,
                                 onValueChange = { tsDraft = it },
                                 placeholder = { Text("14:20") },
                                 singleLine = true,
-                                modifier = Modifier.width(86.dp)
+                                modifier = Modifier.width(86.dp),
+                                shape = RoundedCornerShape(10.dp)
                             )
                             OutlinedTextField(
                                 value = bmLabelDraft,
                                 onValueChange = { bmLabelDraft = it },
                                 placeholder = { Text("ECG pearl…") },
                                 singleLine = true,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
                             )
                             Button(
                                 onClick = {
@@ -810,7 +897,8 @@ private fun LectureSplitWorkspace(
                                     bmLabelDraft = ""
                                 },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                                colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
+                                shape = RoundedCornerShape(10.dp)
                             ) {
                                 Icon(Icons.Outlined.BookmarkAdd, contentDescription = "Save bookmark", modifier = Modifier.size(18.dp))
                             }
@@ -818,18 +906,35 @@ private fun LectureSplitWorkspace(
 
                         bookmarks.forEach { bm ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = SlateSurfaceElevated,
-                                border = BorderStroke(1.dp, SlateOutline),
-                                modifier = Modifier.fillMaxWidth()
+                                shape = RoundedCornerShape(12.dp),
+                                color = studio.cardAlt,
+                                border = BorderStroke(1.dp, studio.border),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val ms = parseTsMs(bm.timestampText)
+                                        if (exoPlayer != null && ms != null) {
+                                            exoPlayer.seekTo(ms)
+                                            exoPlayer.playWhenReady = true
+                                            onToast("Seeked to ${bm.timestampText}")
+                                        } else {
+                                            onToast("Bookmark: ${bm.timestampText} — ${bm.label}")
+                                        }
+                                    }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(bm.timestampText, style = MaterialTheme.typography.labelMedium, color = AmberGold, fontWeight = FontWeight.Bold)
-                                    Text(bm.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Text(
+                                        text = if (exoPlayer != null) "▶ ${bm.timestampText}" else bm.timestampText,
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 11.5.sp,
+                                        color = studio.gold,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(bm.label, style = MaterialTheme.typography.bodySmall, color = studio.ink, modifier = Modifier.weight(1f))
                                 }
                             }
                         }
