@@ -269,11 +269,75 @@ val MedAtlasShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp)
 )
 
+data class StudioColors(
+    val isLight: Boolean,
+    val rail: Color,
+    val canvas: Color,
+    val card: Color,
+    val cardAlt: Color,
+    val elevated: Color,
+    val track: Color,
+    val border: Color,
+    val ink: Color,
+    val inkMuted: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val emerald: Color,
+    val gold: Color,
+    val rose: Color
+)
+
+val DarkStudioColors = StudioColors(
+    isLight = false,
+    rail = StitchLowest,
+    canvas = StitchSurface,
+    card = StitchLow,
+    cardAlt = StitchContainer,
+    elevated = StitchHigh,
+    track = StitchHighest,
+    border = StitchOutlineVariant.copy(alpha = 0.45f),
+    ink = StitchOnSurface,
+    inkMuted = StitchOnSurfaceVariant,
+    primary = StitchPrimaryGlow,
+    onPrimary = StitchOnPrimary,
+    emerald = StitchEmerald,
+    gold = StitchGold,
+    rose = StitchRose
+)
+
+val LightPaperStudioColors = StudioColors(
+    isLight = true,
+    rail = Color(0xFFEEE8DC),
+    canvas = Color(0xFFF6F2EA),
+    card = Color(0xFFFFFFFF),
+    cardAlt = Color(0xFFF2ECE0),
+    elevated = Color(0xFFE9E1D2),
+    track = Color(0xFFDCD3C2),
+    border = Color(0xFFDED5C4),
+    ink = Color(0xFF1A1D24),
+    inkMuted = Color(0xFF5D6575),
+    primary = Color(0xFF0F766E),
+    onPrimary = Color(0xFFFFFFFF),
+    emerald = Color(0xFF2E7D5B),
+    gold = Color(0xFF9A6B2F),
+    rose = Color(0xFFB84A4A)
+)
+
+val LocalStudioColors = staticCompositionLocalOf { DarkStudioColors }
+val LocalIsPaperTheme = staticCompositionLocalOf { false }
+
 @Composable
-fun MedAtlasTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalPaperColors provides PaperColors()) {
+fun MedAtlasTheme(
+    isPaperTheme: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    CompositionLocalProvider(
+        LocalPaperColors provides PaperColors(),
+        LocalStudioColors provides if (isPaperTheme) LightPaperStudioColors else DarkStudioColors,
+        LocalIsPaperTheme provides isPaperTheme
+    ) {
         MaterialTheme(
-            colorScheme = DarkClinicalColorScheme,
+            colorScheme = if (isPaperTheme) CrispPaperColorScheme else DarkClinicalColorScheme,
             typography = MedAtlasTypography,
             shapes = MedAtlasShapes,
             content = content

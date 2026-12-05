@@ -1,6 +1,7 @@
 package com.medatlas.qbank.viewmodel
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
@@ -11,7 +12,9 @@ import com.medatlas.qbank.data.ChapterSummaryRow
 import com.medatlas.qbank.data.CoreBtrVideo
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.CustomVideoEntity
+import com.medatlas.qbank.data.DeckSummaryRow
 import com.medatlas.qbank.data.EncryptedVaultBackup
+import com.medatlas.qbank.data.ErrorTagAutopsyRow
 import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.FocusAudioEngine
 import com.medatlas.qbank.data.FocusSessionEntity
@@ -26,6 +29,7 @@ import com.medatlas.qbank.data.SavedArticleEntity
 import com.medatlas.qbank.data.StorageStats
 import com.medatlas.qbank.data.StudyModuleEntity
 import com.medatlas.qbank.data.SubjectAggregateRow
+import com.medatlas.qbank.data.SubjectCardCountRow
 import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.data.VideoBookmark
 import com.medatlas.qbank.data.VideoNoteEntity
@@ -97,8 +101,18 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
 
     private val db = MedAtlasDatabase.getInstance(application)
     private val dao = db.dao()
+    private val uiPrefs = application.getSharedPreferences("medatlas_ui_prefs", Context.MODE_PRIVATE)
     val mediaManager = OfflineMediaManager(application)
     private val focusAudio = FocusAudioEngine(viewModelScope)
+
+    private val _isPaperTheme = MutableStateFlow(uiPrefs.getBoolean("is_paper_theme", false))
+    val isPaperTheme: StateFlow<Boolean> = _isPaperTheme.asStateFlow()
+
+    fun toggleGlobalTheme() {
+        val next = !_isPaperTheme.value
+        _isPaperTheme.value = next
+        uiPrefs.edit().putBoolean("is_paper_theme", next).apply()
+    }
 
     val modules: StateFlow<List<StudyModuleEntity>> = dao.observeModules()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -110,6 +124,21 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val subjectProgressAggregates: StateFlow<List<SubjectProgressRow>> = dao.observeSubjectProgressAggregates()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val totalFlashcardCount: StateFlow<Int> = dao.observeFlashcardTotalCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val dueFlashcardCount: StateFlow<Int> = dao.observeDueFlashcardCount(System.currentTimeMillis() + 60_000L)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val flashcardCountsBySubject: StateFlow<List<SubjectCardCountRow>> = dao.observeFlashcardCountsBySubject()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val deckSummaries: StateFlow<List<DeckSummaryRow>> = dao.observeDeckSummaries(System.currentTimeMillis() + 60_000L)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val errorTagAutopsy: StateFlow<List<ErrorTagAutopsyRow>> = dao.observeErrorTagAutopsy()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val progressList: StateFlow<List<QuestionProgressEntity>> = dao.observeProgress()
@@ -140,12 +169,30 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     private val _study = MutableStateFlow(StudySessionState())
     val study: StateFlow<StudySessionState> = _study.asStateFlow()
 
-    // Reactive per-subject chapter index & active-session-only questions (zero OOM even with 150k+ MCQs!)
+    // Reactive per-subject chapter index & active-session-only questions + progress (zero OOM even with 150k+ MCQs!)
     val activeSubjectChapters: StateFlow<List<ChapterSummaryRow>> = _study
         .map { it.subjectId }
         .distinctUntilChanged()
         .flatMapLatest { subId -> dao.observeChaptersForSubject(subId) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val activeSessionProgress: StateFlow<List<QuestionProgressEntity>> = _study
+        .map { it.questionIds }
+        .distinctUntilChanged()
+        .flatMapLatest { ids ->
+            if (ids.isEmpty()) flow { emit(emptyList()) }
+            else dao.observeProgressForIds(ids.take(500))
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun observeFlashcardQueueFlow(deck: String, status: String, query: String, limit: Int = 250) =
+        dao.observeFlashcardQueue(
+            deck = deck,
+            status = status,
+            pattern = if (query.isBlank()) "" else "%${query.trim()}%",
+            nowMs = System.currentTimeMillis() + 60_000L,
+            limit = limit
+        )
 
     val activeSessionQuestions: StateFlow<Map<String, QuestionEntity>> = _study
         .map { it.questionIds }
@@ -388,6 +435,18 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                 return@launch
             }
             launchCustomBlock("Today's Rounds · Adaptive ${ids.size}Q", ids, false)
+            withContext(Dispatchers.Main) { onLaunched() }
+        }
+    }
+
+    fun launchErrorTagAutopsyDrill(errorTag: String, label: String, limit: Int = 30, onLaunched: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ids = dao.getQuestionIdsByErrorTag(errorTag, limit)
+            if (ids.isEmpty()) {
+                showToast("No incorrect questions tagged '$label' yet")
+                return@launch
+            }
+            launchCustomBlock("Autopsy Drill · $label (${ids.size}Q)", ids, false)
             withContext(Dispatchers.Main) { onLaunched() }
         }
     }

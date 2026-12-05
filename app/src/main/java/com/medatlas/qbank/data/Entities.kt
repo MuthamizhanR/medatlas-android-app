@@ -49,7 +49,10 @@ data class QuestionEntity(
 )
 
 @Serializable
-@Entity(tableName = "question_progress")
+@Entity(
+    tableName = "question_progress",
+    indices = [Index("errorTag"), Index("dueAt")]
+)
 data class QuestionProgressEntity(
     @PrimaryKey val questionId: String,
     val selectedIndex: Int = -1,

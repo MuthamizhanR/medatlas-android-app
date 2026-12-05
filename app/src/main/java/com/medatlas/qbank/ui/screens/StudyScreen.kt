@@ -167,8 +167,8 @@ fun StudyScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    // Dual-Mode Stitch Reading Surface: Dark Studio default on Tablets, Crisp Clinical Paper on Phones (instant 1-tap switch)
-    var usePaperMode by remember(isTablet) { mutableStateOf(!isTablet) }
+    val globalPaper = com.medatlas.qbank.ui.theme.LocalIsPaperTheme.current
+    var usePaperMode by remember(globalPaper) { mutableStateOf(globalPaper) }
 
     if (!isTablet && drawerState.isOpen) {
         BackHandler {

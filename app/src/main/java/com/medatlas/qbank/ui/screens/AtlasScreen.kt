@@ -75,8 +75,10 @@ import com.medatlas.qbank.data.MedicalSubject
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.StudyModuleEntity
 import com.medatlas.qbank.data.SubjectAggregateRow
+import com.medatlas.qbank.data.SubjectCardCountRow
 import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.StitchContainer
 import com.medatlas.qbank.ui.theme.StitchEmerald
@@ -116,10 +118,12 @@ fun AtlasScreen(
     study: StudySessionState,
     modules: List<StudyModuleEntity>,
     totalQuestionCount: Int,
+    totalFlashcardCount: Int,
+    dueFlashcardCount: Int,
+    flashcardCountsBySubject: List<SubjectCardCountRow>,
     subjectAggregates: List<SubjectAggregateRow>,
     subjectProgressAggregates: List<SubjectProgressRow>,
-    progressList: List<QuestionProgressEntity>,
-    flashcards: List<FlashcardEntity>,
+    activeSessionProgress: List<QuestionProgressEntity>,
     focusSessions: List<FocusSessionEntity>,
     onOpenSubject: (String) -> Unit,
     onResumeStudy: () -> Unit,
@@ -133,6 +137,7 @@ fun AtlasScreen(
     onNavigateGraph: () -> Unit,
     onNavigateLibrary: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var selectedVault by remember { mutableStateOf("all") }
     var selectedInstitute by remember { mutableStateOf("all") }
     var loadedOnly by remember { mutableStateOf(false) }
@@ -140,9 +145,9 @@ fun AtlasScreen(
     var instMenuExpanded by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
-    val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
+    val progressMap = remember(activeSessionProgress) { activeSessionProgress.associateBy { it.questionId } }
     val institutes = remember(subjectAggregates) { subjectAggregates.map { it.institute }.distinct().sorted() }
-    val cardsBySubject = remember(flashcards) { flashcards.groupingBy { it.subjectId }.eachCount() }
+    val cardsBySubject = remember(flashcardCountsBySubject) { flashcardCountsBySubject.associate { it.subjectId to it.count } }
 
     val filteredAggs = remember(subjectAggregates, selectedVault, selectedInstitute) {
         subjectAggregates.filter { row ->
@@ -196,10 +201,6 @@ fun AtlasScreen(
     val totalAttempted = remember(filteredProgAggs) { filteredProgAggs.sumOf { it.attemptedCount } }
     val totalCorrect = remember(filteredProgAggs) { filteredProgAggs.sumOf { it.correctCount } }
     val overallAcc = if (totalAttempted == 0) 0 else ((totalCorrect * 100f) / totalAttempted).toInt()
-    val dueCards = remember(flashcards) {
-        val now = System.currentTimeMillis()
-        flashcards.count { it.dueAt <= now }
-    }
     val todayKey = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val todayFocusMins = remember(focusSessions, todayKey) {
         focusSessions.filter { it.dateKey == todayKey }.sumOf { it.durationMins }
@@ -224,8 +225,9 @@ fun AtlasScreen(
         columns = GridCells.Adaptive(minSize = if (isTablet) 280.dp else 300.dp),
         modifier = Modifier
             .fillMaxSize()
+            .background(studio.canvas)
             .testTag("atlas_grid"),
-        contentPadding = PaddingValues(horizontal = if (isTablet) 22.dp else 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = if (isTablet) 24.dp else 16.dp, vertical = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -238,17 +240,17 @@ fun AtlasScreen(
                     fontSize = if (isTablet) 34.sp else 28.sp,
                     lineHeight = if (isTablet) 40.sp else 34.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = StitchOnSurface
+                    color = studio.ink
                 )
 
                 Text(
                     text = if (totalQuestionCount > 0) {
-                        "$totalQuestionCount offline MCQs · ${modules.size} modules · ${flashcards.size} FSRS cards ready"
+                        "$totalQuestionCount offline MCQs · ${modules.size} modules · $totalFlashcardCount FSRS cards ready"
                     } else {
                         "Import QBanks, PYQs, or Anki decks to begin offline clinical practice with FSRS flashcards and paired lectures."
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = StitchOnSurfaceVariant
+                    color = studio.inkMuted
                 )
 
                 Spacer(Modifier.height(2.dp))
@@ -267,8 +269,8 @@ fun AtlasScreen(
                                 .height(46.dp)
                                 .testTag("hero_daily_rounds_button"),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = StitchPrimaryGlow,
-                                contentColor = StitchOnPrimary
+                                containerColor = studio.primary,
+                                contentColor = studio.onPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
@@ -286,13 +288,13 @@ fun AtlasScreen(
                             modifier = Modifier
                                 .height(46.dp)
                                 .testTag("hero_import_button"),
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.65f)),
+                            border = BorderStroke(1.dp, studio.border),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
-                            Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = StitchOnSurface, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = studio.ink, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Import Files", style = MaterialTheme.typography.labelLarge, color = StitchOnSurface)
+                            Text("Import Files", style = MaterialTheme.typography.labelLarge, color = studio.ink)
                         }
                     } else {
                         Button(
@@ -301,8 +303,8 @@ fun AtlasScreen(
                                 .height(46.dp)
                                 .testTag("hero_import_button"),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = StitchPrimaryGlow,
-                                contentColor = StitchOnPrimary
+                                containerColor = studio.primary,
+                                contentColor = studio.onPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
@@ -312,131 +314,97 @@ fun AtlasScreen(
                             Text("Add Study Files", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    StitchLaunchChip("Lectures", Icons.Outlined.PlayCircleOutline, StitchPrimaryGlow, onNavigateVideos)
-                    StitchLaunchChip("PDF Studio", Icons.Outlined.PictureAsPdf, StitchEmerald, onNavigatePdf)
-                    StitchLaunchChip("Flashcards", Icons.Outlined.Style, StitchGold, onNavigateCards)
-                    StitchLaunchChip("Spider Graph", Icons.Outlined.Hub, StitchPrimaryGlow, onNavigateGraph)
-                    StitchLaunchChip("Custom Test", Icons.Outlined.Tune, StitchEmerald, onNavigateBuilder)
-                    StitchLaunchChip("Articles", Icons.Outlined.Article, StitchGold, onNavigateArticles)
+                    StitchLaunchChip("Lectures", Icons.Outlined.PlayCircleOutline, studio.primary, onNavigateVideos)
+                    StitchLaunchChip("PDF Studio", Icons.Outlined.PictureAsPdf, studio.emerald, onNavigatePdf)
+                    StitchLaunchChip("Flashcards", Icons.Outlined.Style, studio.gold, onNavigateCards)
+                    StitchLaunchChip("Spider Graph", Icons.Outlined.Hub, studio.primary, onNavigateGraph)
+                    StitchLaunchChip("Custom Test", Icons.Outlined.Tune, studio.emerald, onNavigateBuilder)
+                    StitchLaunchChip("Articles", Icons.Outlined.Article, studio.gold, onNavigateArticles)
                 }
             }
         }
 
-        // 2. Telemetry & Sync Index (100% Real Live Room Data)
+        // 2. Clean Editorial Metric Strip (Zero Telemetry Clutter)
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (isTablet) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "TELEMETRY & SYNC INDEX",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.5.sp,
-                        letterSpacing = 1.2.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = StitchOnSurfaceVariant
+                    StitchTelemetryCard(
+                        modifier = Modifier.weight(1f),
+                        label = "Questions",
+                        value = filteredQuestionTotal.toString(),
+                        sub = "$chapterCountTotal chapters · ${modules.size} modules",
+                        accent = studio.primary,
+                        progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.06f, 1f)
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Box(
-                            Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(StitchEmerald)
-                        )
-                        Text(
-                            text = "0ms Latency (Local)",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 10.5.sp,
-                            color = StitchEmerald
-                        )
-                    }
+                    StitchTelemetryCard(
+                        modifier = Modifier.weight(1f),
+                        label = "Accuracy",
+                        value = if (totalAttempted > 0) "$overallAcc%" else "—",
+                        sub = "$totalAttempted attempted · $totalCorrect correct",
+                        accent = studio.emerald,
+                        progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
+                    )
+                    StitchTelemetryCard(
+                        modifier = Modifier.weight(1f),
+                        label = "Due Flashcards",
+                        value = dueFlashcardCount.toString(),
+                        sub = "$totalFlashcardCount total cards",
+                        accent = studio.gold,
+                        progress = if (totalFlashcardCount == 0) 0f else (dueFlashcardCount.toFloat() / totalFlashcardCount).coerceIn(0.06f, 1f),
+                        onClick = onNavigateCards
+                    )
+                    StitchTelemetryCard(
+                        modifier = Modifier.weight(1f),
+                        label = "Focus Today",
+                        value = "${todayFocusMins}m",
+                        sub = "$todayTrees sessions logged",
+                        accent = studio.primary,
+                        progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
+                    )
                 }
-
-                if (isTablet) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        StitchTelemetryCard(
-                            modifier = Modifier.weight(1f),
-                            label = "LOADED MCQS",
-                            value = filteredQuestionTotal.toString(),
-                            sub = "$chapterCountTotal chapters · ${modules.size} mod",
-                            accent = StitchPrimaryGlow,
-                            progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.08f, 1f)
-                        )
-                        StitchTelemetryCard(
-                            modifier = Modifier.weight(1f),
-                            label = "OVERALL ACC.",
-                            value = if (totalAttempted > 0) "$overallAcc%" else "—",
-                            sub = "$totalAttempted att · $totalCorrect hit",
-                            accent = StitchEmerald,
-                            progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
-                        )
-                        StitchTelemetryCard(
-                            modifier = Modifier.weight(1f),
-                            label = "FSRS DUE",
-                            value = dueCards.toString(),
-                            sub = "${flashcards.size} cards in deck",
-                            accent = StitchGold,
-                            progress = if (flashcards.isEmpty()) 0f else (dueCards.toFloat() / flashcards.size).coerceIn(0.08f, 1f),
-                            onClick = onNavigateCards
-                        )
-                        StitchTelemetryCard(
-                            modifier = Modifier.weight(1f),
-                            label = "FOCUS TODAY",
-                            value = "${todayFocusMins}m",
-                            sub = "$todayTrees trees harvested",
-                            accent = StitchPrimaryGlow,
-                            progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        StitchTelemetryCard(
-                            modifier = Modifier.width(172.dp),
-                            label = "LOADED MCQS",
-                            value = filteredQuestionTotal.toString(),
-                            sub = "$chapterCountTotal chapters · ${modules.size} mod",
-                            accent = StitchPrimaryGlow,
-                            progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.08f, 1f)
-                        )
-                        StitchTelemetryCard(
-                            modifier = Modifier.width(172.dp),
-                            label = "OVERALL ACC.",
-                            value = if (totalAttempted > 0) "$overallAcc%" else "—",
-                            sub = "$totalAttempted att · $totalCorrect hit",
-                            accent = StitchEmerald,
-                            progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
-                        )
-                        StitchTelemetryCard(
-                            modifier = Modifier.width(164.dp),
-                            label = "FSRS DUE",
-                            value = dueCards.toString(),
-                            sub = "${flashcards.size} cards total",
-                            accent = StitchGold,
-                            progress = if (flashcards.isEmpty()) 0f else (dueCards.toFloat() / flashcards.size).coerceIn(0.08f, 1f),
-                            onClick = onNavigateCards
-                        )
-                        StitchTelemetryCard(
-                            modifier = Modifier.width(164.dp),
-                            label = "FOCUS TODAY",
-                            value = "${todayFocusMins}m",
-                            sub = "$todayTrees trees today",
-                            accent = StitchPrimaryGlow,
-                            progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
-                        )
-                    }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    StitchTelemetryCard(
+                        modifier = Modifier.width(168.dp),
+                        label = "Questions",
+                        value = filteredQuestionTotal.toString(),
+                        sub = "$chapterCountTotal chapters",
+                        accent = studio.primary,
+                        progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.06f, 1f)
+                    )
+                    StitchTelemetryCard(
+                        modifier = Modifier.width(168.dp),
+                        label = "Accuracy",
+                        value = if (totalAttempted > 0) "$overallAcc%" else "—",
+                        sub = "$totalAttempted attempted",
+                        accent = studio.emerald,
+                        progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
+                    )
+                    StitchTelemetryCard(
+                        modifier = Modifier.width(162.dp),
+                        label = "Due Cards",
+                        value = dueFlashcardCount.toString(),
+                        sub = "$totalFlashcardCount total",
+                        accent = studio.gold,
+                        progress = if (totalFlashcardCount == 0) 0f else (dueFlashcardCount.toFloat() / totalFlashcardCount).coerceIn(0.06f, 1f),
+                        onClick = onNavigateCards
+                    )
+                    StitchTelemetryCard(
+                        modifier = Modifier.width(162.dp),
+                        label = "Focus Today",
+                        value = "${todayFocusMins}m",
+                        sub = "$todayTrees sessions",
+                        accent = studio.primary,
+                        progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
+                    )
                 }
             }
         }
@@ -860,13 +828,14 @@ private fun StitchLaunchChip(
     tint: Color,
     onClick: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         modifier = Modifier
-            .height(48.dp)
+            .height(44.dp)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = StitchLow,
-        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f))
+        shape = RoundedCornerShape(12.dp),
+        color = studio.card,
+        border = BorderStroke(1.dp, studio.border)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp),
@@ -877,7 +846,7 @@ private fun StitchLaunchChip(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = StitchOnSurface
+                color = studio.ink
             )
         }
     }
@@ -893,22 +862,22 @@ private fun StitchTelemetryCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         modifier = modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(16.dp),
-        color = StitchLow,
-        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+        color = studio.card,
+        border = BorderStroke(1.dp, studio.border)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
                 text = label,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.sp,
-                letterSpacing = 1.sp,
-                color = StitchOnSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = studio.inkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -922,9 +891,9 @@ private fun StitchTelemetryCard(
             )
             Text(
                 text = sub,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.5.sp,
-                color = StitchOnSurfaceVariant.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.5.sp,
+                color = studio.inkMuted.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -936,7 +905,7 @@ private fun StitchTelemetryCard(
                     .height(4.dp)
                     .clip(RoundedCornerShape(999.dp)),
                 color = accent,
-                trackColor = StitchHighest
+                trackColor = studio.track
             )
         }
     }
@@ -949,11 +918,12 @@ private fun SessionSubTile(
     valueColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = StitchContainer,
-        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.3f))
+        color = studio.cardAlt,
+        border = BorderStroke(1.dp, studio.border)
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -961,9 +931,8 @@ private fun SessionSubTile(
         ) {
             Text(
                 text = label,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.5.sp,
-                color = StitchOnSurfaceVariant.copy(alpha = 0.78f)
+                style = MaterialTheme.typography.bodySmall,
+                color = studio.inkMuted
             )
             Text(
                 text = value,
@@ -985,10 +954,11 @@ private fun VaultFilterPill(
     dotColor: Color?,
     onClick: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = if (selected) StitchPrimaryGlow else StitchLow,
-        border = BorderStroke(1.dp, if (selected) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.45f)),
+        color = if (selected) studio.primary else studio.card,
+        border = BorderStroke(1.dp, if (selected) studio.primary else studio.border),
         modifier = Modifier.clickable(onClick = onClick)
     ) {
         Row(
@@ -1006,10 +976,10 @@ private fun VaultFilterPill(
             }
             Text(
                 text = label,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 11.5.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) StitchOnPrimary else StitchOnSurface
+                style = MaterialTheme.typography.labelLarge,
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (selected) studio.onPrimary else studio.ink
             )
         }
     }
@@ -1024,22 +994,21 @@ fun KpiMetricCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         modifier = modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(15.dp),
-        color = StitchLow,
-        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+        color = studio.card,
+        border = BorderStroke(1.dp, studio.border)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
                 text = label,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.sp,
-                letterSpacing = 0.8.sp,
-                color = StitchOnSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                color = studio.inkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1053,9 +1022,9 @@ fun KpiMetricCard(
             )
             Text(
                 text = sub,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.5.sp,
-                color = StitchOnSurfaceVariant.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.sp,
+                color = studio.inkMuted.copy(alpha = 0.8f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1065,13 +1034,14 @@ fun KpiMetricCard(
 
 @Composable
 private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
+    val studio = LocalStudioColors.current
     val sub = stats.subject
     val pctDone = (stats.coverage * 100).toInt()
     val ringColor = when {
-        stats.total == 0 -> StitchHighest
-        stats.attempted > 0 && stats.accuracy < 60 -> StitchGold
-        stats.attempted > 0 && stats.accuracy >= 75 -> StitchEmerald
-        else -> StitchPrimaryGlow
+        stats.total == 0 -> studio.track
+        stats.attempted > 0 && stats.accuracy < 60 -> studio.gold
+        stats.attempted > 0 && stats.accuracy >= 75 -> studio.emerald
+        else -> studio.primary
     }
 
     Surface(
@@ -1079,19 +1049,18 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
             .fillMaxWidth()
             .testTag("subject_card_${sub.id}")
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = StitchLow,
+        shape = RoundedCornerShape(16.dp),
+        color = studio.card,
         border = BorderStroke(
             1.dp,
-            if (stats.total > 0) sub.color.copy(alpha = 0.42f) else StitchOutlineVariant.copy(alpha = 0.35f)
+            if (stats.total > 0) sub.color.copy(alpha = 0.35f) else studio.border
         )
     ) {
         Column {
-            // Top 3dp Subject Color Accent Ribbon (Matches Stitch Command Atlas cards)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.5.dp)
+                    .height(3.dp)
                     .background(sub.color)
             )
             Column(
@@ -1105,11 +1074,11 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             Text(
                                 text = sub.code,
@@ -1119,11 +1088,10 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                                 color = sub.color
                             )
                             Text(
-                                text = sub.phase.uppercase(),
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                letterSpacing = 0.8.sp,
-                                color = StitchOnSurfaceVariant.copy(alpha = 0.75f)
+                                text = sub.phase,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.sp,
+                                color = studio.inkMuted
                             )
                         }
                         Text(
@@ -1131,7 +1099,7 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                             fontFamily = NewsreaderFamily,
                             fontSize = 21.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = StitchOnSurface,
+                            color = studio.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1144,9 +1112,9 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = "Accuracy",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 9.5.sp,
-                                color = StitchOnSurfaceVariant.copy(alpha = 0.7f)
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 10.sp,
+                                color = studio.inkMuted
                             )
                             Text(
                                 text = if (stats.attempted > 0) "${stats.accuracy}%" else "—",
@@ -1154,23 +1122,22 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = when {
-                                    stats.attempted == 0 -> StitchOnSurfaceVariant
-                                    stats.accuracy >= 70 -> StitchEmerald
-                                    else -> StitchGold
+                                    stats.attempted == 0 -> studio.inkMuted
+                                    stats.accuracy >= 70 -> studio.emerald
+                                    else -> studio.gold
                                 }
                             )
                         }
-                        // Native Canvas Circular Progress Ring
                         Box(
-                            modifier = Modifier.size(46.dp),
+                            modifier = Modifier.size(44.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val sw = 4.dp.toPx()
+                                val sw = 3.5.dp.toPx()
                                 val inset = sw / 2f
                                 val arcSize = Size(size.width - sw, size.height - sw)
                                 drawArc(
-                                    color = StitchHighest,
+                                    color = studio.track,
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
@@ -1195,7 +1162,7 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = StitchOnSurface
+                                color = studio.ink
                             )
                         }
                     }
@@ -1207,15 +1174,13 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                 ) {
                     Text(
                         text = if (stats.total > 0) "${stats.total} Qs · ${stats.chapters} Ch" else "0 Qs · Ready to import",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 11.5.sp,
-                        color = StitchOnSurfaceVariant
+                        style = MaterialTheme.typography.bodySmall,
+                        color = studio.inkMuted
                     )
                     if (stats.total > 0) {
                         Text(
                             text = "· $pctDone% Done",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 11.5.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = ringColor
                         )

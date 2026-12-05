@@ -93,7 +93,11 @@ import com.medatlas.qbank.ui.screens.MediaScreen
 import com.medatlas.qbank.ui.screens.StudyScreen
 import com.medatlas.qbank.ui.screens.ToolSection
 import com.medatlas.qbank.ui.screens.ToolsHubScreen
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
+import com.medatlas.qbank.ui.theme.LocalStudioColors
+import com.medatlas.qbank.ui.theme.MedAtlasTheme
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.StitchContainer
 import com.medatlas.qbank.ui.theme.StitchEmerald
@@ -130,12 +134,17 @@ fun MedAtlasApp(
     vm: MedAtlasViewModel = viewModel(),
     pdfVm: PdfStudioViewModel = viewModel()
 ) {
+    val isPaperTheme by vm.isPaperTheme.collectAsStateWithLifecycle()
     val modules by vm.modules.collectAsStateWithLifecycle()
     val totalQuestionCount by vm.totalQuestionCount.collectAsStateWithLifecycle()
     val subjectAggregates by vm.subjectAggregates.collectAsStateWithLifecycle()
     val subjectProgressAggregates by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
+    val totalFlashcardCount by vm.totalFlashcardCount.collectAsStateWithLifecycle()
+    val dueFlashcardCount by vm.dueFlashcardCount.collectAsStateWithLifecycle()
+    val flashcardCountsBySubject by vm.flashcardCountsBySubject.collectAsStateWithLifecycle()
     val activeSubjectChapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
     val activeSessionQuestions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
+    val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
     val progressList by vm.progressList.collectAsStateWithLifecycle()
     val flashcards by vm.flashcards.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
@@ -190,21 +199,23 @@ fun MedAtlasApp(
         }
     }
 
+    MedAtlasTheme(isPaperTheme = isPaperTheme) {
+    val studio = LocalStudioColors.current
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(StitchSurface)
+            .background(studio.canvas)
     ) {
         val isTablet = maxWidth >= 600.dp
-        val isExpandedTablet = maxWidth >= 840.dp
 
         Scaffold(
-            containerColor = StitchSurface,
+            containerColor = studio.canvas,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 MedAtlasTopCommandBar(
                     isTablet = isTablet,
+                    isPaperTheme = isPaperTheme,
                     activeTab = activeTab,
                     activeTool = activeTool,
                     questionCount = totalQuestionCount,
@@ -212,6 +223,7 @@ fun MedAtlasApp(
                     focusRemainingSec = focus.remainingSec,
                     transfer = transfer,
                     onGoHome = { activeTab = PrimaryTab.ATLAS },
+                    onToggleTheme = { vm.toggleGlobalTheme() },
                     onOpenSearch = { showSearchDialog = true },
                     onOpenFocus = { showFocusDialog = true },
                     onOpenImport = { showImportDialog = true }
@@ -219,10 +231,10 @@ fun MedAtlasApp(
             },
             bottomBar = {
                 if (!isTablet) {
-                    Column(modifier = Modifier.background(StitchLowest)) {
-                        HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.35f))
+                    Column(modifier = Modifier.background(studio.rail)) {
+                        HorizontalDivider(color = studio.border)
                         NavigationBar(
-                            containerColor = StitchLowest,
+                            containerColor = studio.rail,
                             tonalElevation = 0.dp,
                             windowInsets = WindowInsets.navigationBars
                         ) {
@@ -252,11 +264,11 @@ fun MedAtlasApp(
                                         )
                                     },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = StitchPrimaryGlow,
-                                        selectedTextColor = StitchPrimaryGlow,
-                                        indicatorColor = StitchPrimaryGlow.copy(alpha = 0.14f),
-                                        unselectedIconColor = StitchOnSurfaceVariant.copy(alpha = 0.72f),
-                                        unselectedTextColor = StitchOnSurfaceVariant.copy(alpha = 0.72f)
+                                        selectedIconColor = studio.primary,
+                                        selectedTextColor = studio.primary,
+                                        indicatorColor = studio.primary.copy(alpha = 0.14f),
+                                        unselectedIconColor = studio.inkMuted.copy(alpha = 0.78f),
+                                        unselectedTextColor = studio.inkMuted.copy(alpha = 0.78f)
                                     )
                                 )
                             }
@@ -291,7 +303,7 @@ fun MedAtlasApp(
                         Modifier
                             .width(1.dp)
                             .fillMaxHeight()
-                            .background(StitchOutlineVariant.copy(alpha = 0.35f))
+                            .background(studio.border)
                     )
                 }
 
@@ -307,10 +319,12 @@ fun MedAtlasApp(
                             study = study,
                             modules = modules,
                             totalQuestionCount = totalQuestionCount,
+                            totalFlashcardCount = totalFlashcardCount,
+                            dueFlashcardCount = dueFlashcardCount,
+                            flashcardCountsBySubject = flashcardCountsBySubject,
                             subjectAggregates = subjectAggregates,
                             subjectProgressAggregates = subjectProgressAggregates,
-                            progressList = progressList,
-                            flashcards = flashcards,
+                            activeSessionProgress = activeSessionProgress,
                             focusSessions = focusSessions,
                             onOpenSubject = { subId ->
                                 vm.openSubjectInStudy(subId)
@@ -335,7 +349,7 @@ fun MedAtlasApp(
                             study = study,
                             subjectChapters = activeSubjectChapters,
                             sessionQuestionMap = activeSessionQuestions,
-                            progressList = progressList,
+                            progressList = activeSessionProgress,
                             flashcards = flashcards,
                             onSelectSubject = { vm.openSubjectInStudy(it) },
                             onSelectChapterById = { s, c, t, sub -> vm.openChapterById(s, c, t, sub) },
@@ -580,6 +594,7 @@ fun MedAtlasApp(
             ImageLightboxOverlay(url = url, onDismiss = { vm.closeImageLightbox() })
         }
     }
+    }
 }
 
 @Composable
@@ -591,11 +606,12 @@ private fun StitchStudioNavigationRail(
     onOpenFocus: () -> Unit,
     onOpenVault: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     Column(
         modifier = Modifier
             .width(78.dp)
             .fillMaxHeight()
-            .background(StitchLowest)
+            .background(studio.rail)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -607,8 +623,8 @@ private fun StitchStudioNavigationRail(
         ) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = StitchLow,
-                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
+                color = studio.card,
+                border = BorderStroke(1.dp, studio.border),
                 modifier = Modifier
                     .size(42.dp)
                     .clickable { onSelectTab(PrimaryTab.ATLAS) }
@@ -632,7 +648,7 @@ private fun StitchStudioNavigationRail(
                         .testTag("nav_rail_${tab.route}")
                         .clickable { onSelectTab(tab) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (selected) StitchPrimaryGlow.copy(alpha = 0.14f) else Color.Transparent
+                    color = if (selected) studio.primary.copy(alpha = 0.14f) else Color.Transparent
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -642,7 +658,7 @@ private fun StitchStudioNavigationRail(
                         Icon(
                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                             contentDescription = tab.label,
-                            tint = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant.copy(alpha = 0.72f),
+                            tint = if (selected) studio.primary else studio.inkMuted.copy(alpha = 0.78f),
                             modifier = Modifier.size(21.dp)
                         )
                         Spacer(Modifier.height(3.dp))
@@ -651,7 +667,7 @@ private fun StitchStudioNavigationRail(
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant.copy(alpha = 0.72f),
+                            color = if (selected) studio.primary else studio.inkMuted.copy(alpha = 0.78f),
                             maxLines = 1
                         )
                     }
@@ -671,10 +687,10 @@ private fun StitchStudioNavigationRail(
                     .testTag("rail_focus_pill")
                     .clickable(onClick = onOpenFocus),
                 shape = RoundedCornerShape(10.dp),
-                color = if (focusRunning) StitchEmerald.copy(alpha = 0.14f) else StitchLow,
+                color = if (focusRunning) studio.emerald.copy(alpha = 0.14f) else studio.card,
                 border = BorderStroke(
                     1.dp,
-                    if (focusRunning) StitchEmerald.copy(alpha = 0.45f) else StitchOutlineVariant.copy(alpha = 0.35f)
+                    if (focusRunning) studio.emerald.copy(alpha = 0.45f) else studio.border
                 )
             ) {
                 Row(
@@ -685,7 +701,7 @@ private fun StitchStudioNavigationRail(
                     Icon(
                         Icons.Outlined.Forest,
                         contentDescription = "Focus Forest",
-                        tint = if (focusRunning) StitchEmerald else StitchOnSurfaceVariant,
+                        tint = if (focusRunning) studio.emerald else studio.inkMuted,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(Modifier.width(3.dp))
@@ -694,7 +710,7 @@ private fun StitchStudioNavigationRail(
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (focusRunning) StitchEmerald else StitchOnSurface
+                        color = if (focusRunning) studio.emerald else studio.ink
                     )
                 }
             }
@@ -708,7 +724,7 @@ private fun StitchStudioNavigationRail(
                 Icon(
                     Icons.Outlined.Shield,
                     contentDescription = "Library & AES-256 Vault",
-                    tint = StitchOnSurfaceVariant.copy(alpha = 0.75f),
+                    tint = studio.inkMuted.copy(alpha = 0.78f),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -719,6 +735,7 @@ private fun StitchStudioNavigationRail(
 @Composable
 private fun MedAtlasTopCommandBar(
     isTablet: Boolean,
+    isPaperTheme: Boolean,
     activeTab: PrimaryTab,
     activeTool: ToolSection,
     questionCount: Int,
@@ -726,12 +743,14 @@ private fun MedAtlasTopCommandBar(
     focusRemainingSec: Int,
     transfer: BackgroundTransferState,
     onGoHome: () -> Unit,
+    onToggleTheme: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenFocus: () -> Unit,
     onOpenImport: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     Surface(
-        color = StitchLowest,
+        color = studio.rail,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
@@ -750,8 +769,8 @@ private fun MedAtlasTopCommandBar(
                     if (!isTablet) {
                         Surface(
                             shape = RoundedCornerShape(9.dp),
-                            color = StitchLow,
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.border),
                             modifier = Modifier.size(30.dp)
                         ) {
                             Image(
@@ -767,7 +786,7 @@ private fun MedAtlasTopCommandBar(
                             text = "MedAtlas",
                             fontFamily = NewsreaderFamily,
                             fontSize = if (isTablet) 20.sp else 19.sp,
-                            color = StitchOnSurface,
+                            color = studio.ink,
                             fontWeight = FontWeight.SemiBold
                         )
                         val crumb = if (activeTab == PrimaryTab.TOOLS && activeTool != ToolSection.HUB) {
@@ -779,19 +798,18 @@ private fun MedAtlasTopCommandBar(
                             Text(
                                 text = "·",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = StitchOnSurfaceVariant.copy(alpha = 0.5f)
+                                color = studio.inkMuted.copy(alpha = 0.55f)
                             )
                             Text(
                                 text = crumb,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = StitchOnSurfaceVariant,
+                                color = studio.inkMuted,
                                 fontWeight = FontWeight.Medium
                             )
                         }
                     }
                 }
 
-                // Center Command Search Bar on Tablets
                 if (isTablet) {
                     Surface(
                         modifier = Modifier
@@ -802,8 +820,8 @@ private fun MedAtlasTopCommandBar(
                             .testTag("topbar_search_button")
                             .clickable(onClick = onOpenSearch),
                         shape = RoundedCornerShape(10.dp),
-                        color = StitchLow,
-                        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f))
+                        color = studio.card,
+                        border = BorderStroke(1.dp, studio.border)
                     ) {
                         Row(
                             modifier = Modifier
@@ -820,26 +838,26 @@ private fun MedAtlasTopCommandBar(
                                 Icon(
                                     Icons.Outlined.Search,
                                     contentDescription = "Search",
-                                    tint = StitchOnSurfaceVariant.copy(alpha = 0.65f),
+                                    tint = studio.inkMuted.copy(alpha = 0.72f),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "Search MCQs, FSRS cards, buzzwords…",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = StitchOnSurfaceVariant.copy(alpha = 0.65f),
+                                    color = studio.inkMuted.copy(alpha = 0.72f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Surface(
                                 shape = RoundedCornerShape(5.dp),
-                                color = StitchHigh
+                                color = studio.elevated
                             ) {
                                 Text(
                                     text = "⌘K",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
-                                    color = StitchOnSurfaceVariant,
+                                    color = studio.inkMuted,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
@@ -847,7 +865,6 @@ private fun MedAtlasTopCommandBar(
                     }
                 }
 
-                // Right Controls
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -855,30 +872,49 @@ private fun MedAtlasTopCommandBar(
                     if (transfer.active && isTablet) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = StitchPrimaryGlow.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.4f))
+                            color = studio.primary.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.35f))
                         ) {
                             Text(
                                 text = "${transfer.title} ${(transfer.progress * 100).toInt()}%",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
-                                color = StitchPrimaryGlow,
+                                color = studio.primary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 maxLines = 1
                             )
                         }
                     }
 
-                    // Focus Forest Live Pill
+                    // 1-Tap Global Obsidian Studio Dark / Warm Archival Paper Light Switcher
+                    Surface(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("topbar_theme_toggle")
+                            .clickable(onClick = onToggleTheme),
+                        shape = RoundedCornerShape(10.dp),
+                        color = studio.card,
+                        border = BorderStroke(1.dp, studio.border)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isPaperTheme) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
+                                contentDescription = if (isPaperTheme) "Switch to Obsidian Dark" else "Switch to Archival Paper",
+                                tint = if (isPaperTheme) studio.primary else studio.gold,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
                     Surface(
                         modifier = Modifier
                             .testTag("topbar_focus_pill")
                             .clickable(onClick = onOpenFocus),
                         shape = RoundedCornerShape(999.dp),
-                        color = if (focusRunning) StitchEmerald.copy(alpha = 0.18f) else StitchLow,
+                        color = if (focusRunning) studio.emerald.copy(alpha = 0.16f) else studio.card,
                         border = BorderStroke(
                             1.dp,
-                            if (focusRunning) StitchEmerald else StitchOutlineVariant.copy(alpha = 0.45f)
+                            if (focusRunning) studio.emerald else studio.border
                         )
                     ) {
                         Row(
@@ -889,7 +925,7 @@ private fun MedAtlasTopCommandBar(
                             Icon(
                                 Icons.Outlined.Forest,
                                 contentDescription = "Focus Forest",
-                                tint = StitchEmerald,
+                                tint = studio.emerald,
                                 modifier = Modifier.size(15.dp)
                             )
                             val m = focusRemainingSec / 60
@@ -898,8 +934,8 @@ private fun MedAtlasTopCommandBar(
                                 text = "%02d:%02d".format(m, s),
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (focusRunning) StitchEmerald else StitchOnSurface
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (focusRunning) studio.emerald else studio.ink
                             )
                         }
                     }
@@ -911,14 +947,14 @@ private fun MedAtlasTopCommandBar(
                                 .testTag("topbar_search_button")
                                 .clickable(onClick = onOpenSearch),
                             shape = RoundedCornerShape(10.dp),
-                            color = StitchLow,
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f))
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.border)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Outlined.Search,
                                     contentDescription = "Global Search",
-                                    tint = StitchOnSurface,
+                                    tint = studio.ink,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -931,7 +967,7 @@ private fun MedAtlasTopCommandBar(
                             .clip(if (isTablet) RoundedCornerShape(10.dp) else CircleShape)
                             .testTag("topbar_import_button")
                             .clickable(onClick = onOpenImport),
-                        color = StitchMintCore
+                        color = studio.primary
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = if (isTablet) 12.dp else 9.dp),
@@ -941,22 +977,22 @@ private fun MedAtlasTopCommandBar(
                             Icon(
                                 Icons.Outlined.Add,
                                 contentDescription = "Import Study Files",
-                                tint = StitchOnPrimary,
+                                tint = studio.onPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                             if (isTablet) {
                                 Text(
                                     text = "Import",
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = StitchOnPrimary
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = studio.onPrimary
                                 )
                             }
                         }
                     }
                 }
             }
-            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.35f))
+            HorizontalDivider(color = studio.border)
         }
     }
 }

@@ -48,6 +48,23 @@ data class QuestionBuzzwordProjection(
     val buzzwordsCsv: String
 )
 
+data class SubjectCardCountRow(
+    val subjectId: String,
+    val count: Int
+)
+
+data class DeckSummaryRow(
+    val deckName: String,
+    val totalCards: Int,
+    val dueCards: Int
+)
+
+data class ErrorTagAutopsyRow(
+    val errorTag: String,
+    val errorCount: Int,
+    val avgTimeSpentMs: Double
+)
+
 @Dao
 interface MedAtlasDao {
 
@@ -231,6 +248,23 @@ interface MedAtlasDao {
     @Query("SELECT * FROM question_progress WHERE questionId = :questionId LIMIT 1")
     suspend fun getProgressForQuestion(questionId: String): QuestionProgressEntity?
 
+    @Query("SELECT * FROM question_progress WHERE questionId IN (:ids)")
+    fun observeProgressForIds(ids: List<String>): Flow<List<QuestionProgressEntity>>
+
+    @Query(
+        "SELECT errorTag, COUNT(*) AS errorCount, AVG(timeSpentMs) AS avgTimeSpentMs " +
+            "FROM question_progress WHERE selectedIndex >= 0 AND isCorrect = 0 AND errorTag != '' " +
+            "GROUP BY errorTag ORDER BY errorCount DESC"
+    )
+    fun observeErrorTagAutopsy(): Flow<List<ErrorTagAutopsyRow>>
+
+    @Query(
+        "SELECT questionId FROM question_progress " +
+            "WHERE selectedIndex >= 0 AND isCorrect = 0 AND errorTag = :errorTag " +
+            "ORDER BY lastAttemptAt DESC LIMIT :limit"
+    )
+    suspend fun getQuestionIdsByErrorTag(errorTag: String, limit: Int = 40): List<String>
+
     @Query("SELECT * FROM question_progress")
     suspend fun getAllProgress(): List<QuestionProgressEntity>
 
@@ -243,9 +277,45 @@ interface MedAtlasDao {
     @Query("DELETE FROM question_progress")
     suspend fun clearAllProgress()
 
-    // Flashcards
+    // Flashcards (OOM-safe Aggregates + Paginated FSRS Queue for 50k+ Anki decks!)
     @Query("SELECT * FROM flashcards ORDER BY dueAt ASC")
     fun observeFlashcards(): Flow<List<FlashcardEntity>>
+
+    @Query("SELECT COUNT(*) FROM flashcards")
+    fun observeFlashcardTotalCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM flashcards WHERE dueAt <= :nowMs")
+    fun observeDueFlashcardCount(nowMs: Long): Flow<Int>
+
+    @Query("SELECT subjectId, COUNT(*) AS count FROM flashcards GROUP BY subjectId")
+    fun observeFlashcardCountsBySubject(): Flow<List<SubjectCardCountRow>>
+
+    @Query(
+        "SELECT deckName, COUNT(*) AS totalCards, " +
+            "SUM(CASE WHEN dueAt <= :nowMs THEN 1 ELSE 0 END) AS dueCards " +
+            "FROM flashcards GROUP BY deckName ORDER BY totalCards DESC, deckName ASC"
+    )
+    fun observeDeckSummaries(nowMs: Long): Flow<List<DeckSummaryRow>>
+
+    @Query(
+        "SELECT * FROM flashcards " +
+            "WHERE (:deck = 'all' OR deckName = :deck) " +
+            "AND (" +
+            "  :status = 'all' OR " +
+            "  (:status = 'due' AND dueAt <= :nowMs) OR " +
+            "  (:status = 'new' AND state = 'new') OR " +
+            "  (:status = 'review' AND state != 'new')" +
+            ") " +
+            "AND (:pattern = '' OR front LIKE :pattern OR back LIKE :pattern) " +
+            "ORDER BY dueAt ASC LIMIT :limit"
+    )
+    fun observeFlashcardQueue(
+        deck: String,
+        status: String,
+        pattern: String,
+        nowMs: Long,
+        limit: Int = 250
+    ): Flow<List<FlashcardEntity>>
 
     @Query("SELECT COUNT(*) FROM flashcards")
     suspend fun getFlashcardCount(): Int
@@ -362,7 +432,7 @@ interface MedAtlasDao {
         CustomVideoEntity::class,
         FocusSessionEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class MedAtlasDatabase : RoomDatabase() {
@@ -380,6 +450,13 @@ abstract class MedAtlasDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_question_progress_errorTag ON question_progress(errorTag)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_question_progress_dueAt ON question_progress(dueAt)")
+            }
+        }
+
         fun getInstance(context: Context): MedAtlasDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -387,7 +464,7 @@ abstract class MedAtlasDatabase : RoomDatabase() {
                     MedAtlasDatabase::class.java,
                     "medatlas_native_v5.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .addCallback(object : Callback() {
                         override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
