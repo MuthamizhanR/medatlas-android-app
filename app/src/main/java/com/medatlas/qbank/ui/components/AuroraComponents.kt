@@ -404,7 +404,8 @@ fun FluidSegmentDock(
     items: List<Pair<String, String>>,
     selectedKey: String,
     onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollable: Boolean = false
 ) {
     val studio = LocalStudioColors.current
     val containerShape = RoundedCornerShape(16.dp)
@@ -416,10 +417,13 @@ fun FluidSegmentDock(
         color = studio.card,
         border = BorderStroke(1.dp, studio.border)
     ) {
+        val rowMod = if (scrollable) {
+            Modifier.horizontalScroll(rememberScrollState()).padding(4.dp)
+        } else {
+            Modifier.padding(4.dp)
+        }
         Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(4.dp),
+            modifier = rowMod,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
