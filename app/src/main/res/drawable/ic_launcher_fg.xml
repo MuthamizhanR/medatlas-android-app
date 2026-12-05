@@ -4,31 +4,26 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer Frosted Indigo Prism Diamond -->
+    <!-- Meta Horizon Outer Spatial Ring -->
     <path
-        android:fillColor="#1A6366F1"
-        android:strokeColor="#6366F1"
-        android:strokeWidth="3.2"
-        android:strokeLineJoin="round"
-        android:pathData="M54,23 L85,54 L54,85 L23,54 Z" />
-    <!-- Inner Specular Top Facet -->
-    <path
-        android:fillColor="#26FFFFFF"
-        android:pathData="M54,26 L80,52 L54,52 L28,52 Z" />
-    <!-- Luminous Apple Music Crimson-Rose Pulse Line -->
+        android:fillColor="#1A0866FF"
+        android:strokeColor="#0866FF"
+        android:strokeWidth="4.2"
+        android:pathData="M54,22 A32,32 0 1,0 54,86 A32,32 0 1,0 54,22 Z" />
+    <!-- Continuous Meta-Inspired M-Infinity Ribbon -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FA2D48"
-        android:strokeWidth="4.2"
+        android:strokeColor="#00C2FF"
+        android:strokeWidth="5.2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M24,54 L39,54 L45,40 L52,69 L60,37 L67,54 L84,54" />
-    <!-- Specular White Pulse Highlight Core -->
+        android:pathData="M34,64 L34,44 L54,58 L74,44 L74,64" />
+    <!-- Crisp White Specular Core -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.6"
+        android:strokeWidth="2.0"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M39,54 L45,40 L52,69 L60,37 L67,54" />
+        android:pathData="M34,64 L34,44 L54,58 L74,44 L74,64" />
 </vector>
