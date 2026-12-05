@@ -47,22 +47,22 @@ val JetBrainsMonoFamily = FontFamily(
 )
 
 // -----------------------------------------------------------------------------
-// MedAtlas OS Flagship Obsidian-Editorial Tonal Palette
+// MedAtlas OS v6.0 Dual-Mode Clinical Studio Palette (Calm Obsidian + Archival Paper)
 // -----------------------------------------------------------------------------
-val StitchLowest = Color(0xFF090B10)           // Deepest Rail, Topbar, Canvas Wells, Footer
-val StitchSurface = Color(0xFF0E1117)          // Primary Workspace Canvas
-val StitchLow = Color(0xFF151923)              // Level-1 Elevated Cards & Inspector
-val StitchContainer = Color(0xFF1B202E)        // Nested Telemetry Tiles & Sub-Cards
-val StitchHigh = Color(0xFF232A3B)             // Raised Buttons, Active Chapter Card, Chips
-val StitchHighest = Color(0xFF2E374D)          // Progress Tracks & Raised Highlights
+val StitchLowest = Color(0xFF0A0D12)           // Deepest Rail, Topbar, Canvas Wells
+val StitchSurface = Color(0xFF0D1118)          // Primary Workspace Canvas
+val StitchLow = Color(0xFF121722)              // Level-1 Elevated Cards & Inspector
+val StitchContainer = Color(0xFF181F2C)        // Nested Telemetry Tiles & Sub-Cards
+val StitchHigh = Color(0xFF20293A)             // Raised Buttons, Active Chapter Card, Chips
+val StitchHighest = Color(0xFF2B3548)          // Progress Tracks & Raised Highlights
 
 val StitchOnSurface = Color(0xFFF1F5F9)
 val StitchOnSurfaceVariant = Color(0xFF94A3B8)
 val StitchOutline = Color(0xFF475569)
-val StitchOutlineVariant = Color(0xFF262E42)
+val StitchOutlineVariant = Color(0xFF232C3E)
 
-val StitchPrimaryGlow = Color(0xFF38D9C0)      // Refined Clinical Mint-Teal Accent
-val StitchMintCore = Color(0xFF14B8A6)         // Active Rail Pill / Primary Container
+val StitchPrimaryGlow = Color(0xFF2DD4BF)      // Calm Clinical Teal Accent
+val StitchMintCore = Color(0xFF14B8A6)         // Active Accent Container
 val StitchPrimaryDim = Color(0xFF2DD4BF)
 val StitchOnPrimary = Color(0xFF042F2E)
 val StitchOnPrimaryContainer = Color(0xFF064E3B)
@@ -71,21 +71,21 @@ val StitchEmerald = Color(0xFF34D399)          // Secondary / Focus Forest / Acc
 val StitchEmeraldContainer = Color(0xFF059669)
 val StitchOnEmerald = Color(0xFF022C22)
 
-val StitchGold = Color(0xFFF5B942)             // Tertiary / Warm Champagne-Amber Pearl
-val StitchGoldContainer = Color(0xFFD97706)
-val StitchOnGold = Color(0xFF3B1F00)
+val StitchGold = Color(0xFFD4A359)             // Muted Archival Gold Pearl
+val StitchGoldContainer = Color(0xFFB47B2B)
+val StitchOnGold = Color(0xFF2E1900)
 
-val StitchRose = Color(0xFFFB7185)             // Refined Coral-Rose Error / Attention
+val StitchRose = Color(0xFFF87171)             // Refined Clinical Coral-Rose Error
 val StitchRoseContainer = Color(0xFF9F1239)
 val StitchOnRose = Color(0xFF4C0519)
 val StitchOnRoseContainer = Color(0xFFFFE4E6)
 
-// Semantic Aliases (Propagates Stitch Palette Across Every Screen Seamlessly)
+// Semantic Aliases (Propagates v6.0 Palette Across Every Screen Seamlessly)
 val ObsidianBg = StitchSurface
 val SlateSurface = StitchLow
 val SlateSurfaceElevated = StitchContainer
 val SlateSurfaceHigher = StitchHigh
-val SlateOutline = StitchOutlineVariant.copy(alpha = 0.55f)
+val SlateOutline = StitchOutlineVariant.copy(alpha = 0.50f)
 val ClinicalTeal = StitchPrimaryGlow
 val ClinicalTealDark = StitchMintCore
 val DiagnosticCyan = StitchPrimaryDim
@@ -95,30 +95,30 @@ val ClinicalRose = StitchRose
 val InkLight = StitchOnSurface
 val InkMuted = StitchOnSurfaceVariant
 
-// Crisp Clinical Paper Tokens (Stitch High-Contrast Light Study Surface & Articles)
+// Warm Archival Paper Tokens (Editorial High-Contrast Light Study Surface & Articles)
 data class PaperColors(
-    val background: Color = Color(0xFFF8F9FA),
+    val background: Color = Color(0xFFF6F2EA),
     val sheet: Color = Color(0xFFFFFFFF),
-    val sheetAlt: Color = Color(0xFFEEF1F5),
-    val border: Color = Color(0xFFE2E8F0),
-    val ink: Color = Color(0xFF1A1A2E),
-    val muted: Color = Color(0xFF64748B),
+    val sheetAlt: Color = Color(0xFFEFE9DC),
+    val border: Color = Color(0xFFE3DAC9),
+    val ink: Color = Color(0xFF1A1D24),
+    val muted: Color = Color(0xFF646C7A),
     val coreBg: Color = Color(0xFFEBF5FB),
-    val coreBorder: Color = Color(0xFF2471A3),
-    val pearlBg: Color = Color(0xFFEAF9F5),
-    val pearlBorder: Color = Color(0xFF117A65),
+    val coreBorder: Color = Color(0xFF1D628F),
+    val pearlBg: Color = Color(0xFFEAF6F2),
+    val pearlBorder: Color = Color(0xFF0F766E),
     val pyqBg: Color = Color(0xFFFEF2F2),
-    val pyqBorder: Color = Color(0xFFDC2626),
-    val whyBg: Color = Color(0xFFFFFBEB),
-    val whyBorder: Color = Color(0xFFD97706),
+    val pyqBorder: Color = Color(0xFFB84A4A),
+    val whyBg: Color = Color(0xFFFDF8EB),
+    val whyBorder: Color = Color(0xFF9A6B2F),
     val mnemonicBg: Color = Color(0xFFF5EEF8),
     val mnemonicBorder: Color = Color(0xFF6C3483),
     val rxBg: Color = Color(0xFFFDF2E9),
     val rxBorder: Color = Color(0xFFBA4A00),
     val correctBg: Color = Color(0xFFECFDF5),
-    val correctBorder: Color = Color(0xFF059669),
+    val correctBorder: Color = Color(0xFF2E7D5B),
     val wrongBg: Color = Color(0xFFFEF2F2),
-    val wrongBorder: Color = Color(0xFFDC2626)
+    val wrongBorder: Color = Color(0xFFB84A4A)
 )
 
 val LocalPaperColors = staticCompositionLocalOf { PaperColors() }

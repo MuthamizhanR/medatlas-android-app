@@ -90,8 +90,13 @@ import com.medatlas.qbank.ui.theme.LocalPaperColors
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.StrikethroughS
+import androidx.compose.ui.text.style.TextDecoration
 import com.medatlas.qbank.data.ChapterSummaryRow
 import com.medatlas.qbank.ui.components.InlineAudioExplanationPlayer
+import com.medatlas.qbank.ui.components.QuickMarginScratchpad
+import com.medatlas.qbank.ui.components.SmartClozeCardDialog
 import com.medatlas.qbank.ui.components.VideoExplanationCard
 import com.medatlas.qbank.ui.components.mergeAndExtractExplanationMedia
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
@@ -146,6 +151,7 @@ fun StudyScreen(
     onAnswerQuestion: (QuestionEntity, Int) -> Unit,
     onRetryQuestion: (String) -> Unit,
     onSendToFlashcard: (QuestionEntity) -> Unit,
+    onCreateClozeCard: (deckName: String, subjectId: String, front: String, back: String) -> Unit = { _, _, _, _ -> },
     onToggleBookmark: (String) -> Unit,
     onSetErrorTag: (String, String) -> Unit,
     onSetTimedMode: (Boolean) -> Unit,
@@ -206,6 +212,7 @@ fun StudyScreen(
             onAnswerQuestion = onAnswerQuestion,
             onRetryQuestion = onRetryQuestion,
             onSendToFlashcard = onSendToFlashcard,
+            onCreateClozeCard = onCreateClozeCard,
             onToggleBookmark = onToggleBookmark,
             onSetErrorTag = onSetErrorTag,
             onSetTimedMode = onSetTimedMode,
@@ -690,6 +697,7 @@ private fun StitchStudyStage(
     onAnswerQuestion: (QuestionEntity, Int) -> Unit,
     onRetryQuestion: (String) -> Unit,
     onSendToFlashcard: (QuestionEntity) -> Unit,
+    onCreateClozeCard: (deckName: String, subjectId: String, front: String, back: String) -> Unit,
     onToggleBookmark: (String) -> Unit,
     onSetErrorTag: (String, String) -> Unit,
     onSetTimedMode: (Boolean) -> Unit,
@@ -703,6 +711,8 @@ private fun StitchStudyStage(
 ) {
     val paper = LocalPaperColors.current
     val haptics = LocalHapticFeedback.current
+    var showScratchpad by remember { mutableStateOf(false) }
+    var showClozeDialog by remember { mutableStateOf(false) }
 
     val stageBg = if (usePaperMode) paper.background else StitchSurface
     val cardBg = if (usePaperMode) paper.sheet else StitchLow
@@ -794,6 +804,12 @@ private fun StitchStudyStage(
                             selected = study.buzzLinksEnabled,
                             icon = Icons.Outlined.Link,
                             onClick = onToggleBuzzLinks
+                        )
+                        StudyModePill(
+                            label = if (showScratchpad) "Scratchpad: ON" else "Scratchpad",
+                            selected = showScratchpad,
+                            icon = Icons.Outlined.EditNote,
+                            onClick = { showScratchpad = !showScratchpad }
                         )
 
                         // Paper / Dark Mode Reading Toggle
@@ -987,6 +1003,30 @@ private fun StitchStudyStage(
                     score
                 }
 
+                var struckOptions by remember(currentQ.id) { mutableStateOf(emptySet<Int>()) }
+
+                if (showClozeDialog) {
+                    val correctOpt = options.getOrNull(currentQ.correctIndex).orEmpty()
+                    val subName = CurriculumCatalog.SUBJECT_BY_ID[currentQ.subjectId]?.name ?: "Clinical"
+                    val defaultFront = buildString {
+                        append(currentQ.stem.take(260))
+                        if (correctOpt.isNotBlank()) append("\n\nAnswer: {{c1::$correctOpt}}")
+                    }
+                    val defaultBack = buildString {
+                        if (currentQ.clinicalPearl.isNotBlank()) append("Pearl: ${currentQ.clinicalPearl}\n\n")
+                        append(parsedMedia.cleanText.take(420))
+                    }.trim()
+                    SmartClozeCardDialog(
+                        defaultDeck = "$subName — Cloze Pearls",
+                        defaultFront = defaultFront,
+                        defaultBack = defaultBack,
+                        onDismiss = { showClozeDialog = false },
+                        onSave = { deckName, front, back ->
+                            onCreateClozeCard(deckName, currentQ.subjectId, front, back)
+                        }
+                    )
+                }
+
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -995,12 +1035,23 @@ private fun StitchStudyStage(
                 ) {
                     Column(
                         modifier = Modifier
-                            .widthIn(max = 860.dp)
+                            .widthIn(max = 820.dp)
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = if (isTablet) 24.dp else 14.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        AnimatedVisibility(
+                            visible = showScratchpad,
+                            enter = fadeIn() + expandVertically()
+                        ) {
+                            QuickMarginScratchpad(
+                                questionKey = currentQ.id,
+                                usePaperMode = usePaperMode,
+                                onClose = { showScratchpad = false }
+                            )
+                        }
+
                         // Main Vignette + Options Surface
                         Surface(
                             shape = RoundedCornerShape(18.dp),
@@ -1073,18 +1124,30 @@ private fun StitchStudyStage(
                                         }
                                     }
 
-                                    IconButton(
-                                        onClick = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onToggleBookmark(currentQ.id)
-                                        },
-                                        modifier = Modifier.testTag("study_bookmark_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = if (prog?.bookmarked == true) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                                            contentDescription = "Bookmark question",
-                                            tint = if (prog?.bookmarked == true) StitchGold else inkMuted
-                                        )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = { showClozeDialog = true },
+                                            modifier = Modifier.testTag("study_cloze_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Style,
+                                                contentDescription = "Create Smart Cloze Flashcard",
+                                                tint = if (usePaperMode) paper.pearlBorder else StitchPrimaryGlow
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onToggleBookmark(currentQ.id)
+                                            },
+                                            modifier = Modifier.testTag("study_bookmark_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = if (prog?.bookmarked == true) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                                contentDescription = "Bookmark question",
+                                                tint = if (prog?.bookmarked == true) StitchGold else inkMuted
+                                            )
+                                        }
                                     }
                                 }
 
@@ -1154,11 +1217,12 @@ private fun StitchStudyStage(
                                     }
                                 }
 
-                                // Options A – D
+                                // Options A – D (Exam-grade Strike-Through enabled)
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     options.forEachIndexed { idx, optText ->
                                         val isSelected = selectedIdx == idx
                                         val isCorrect = idx == currentQ.correctIndex
+                                        val isStruck = idx in struckOptions && !revealAnswer
                                         val optStyle = resolveOptionStyle(
                                             usePaper = usePaperMode,
                                             reveal = revealAnswer,
@@ -1175,14 +1239,14 @@ private fun StitchStudyStage(
                                                     onAnswerQuestion(currentQ, idx)
                                                 },
                                             shape = RoundedCornerShape(14.dp),
-                                            color = optStyle.bg,
+                                            color = if (isStruck) optStyle.bg.copy(alpha = 0.45f) else optStyle.bg,
                                             border = BorderStroke(
                                                 if (isSelected || (revealAnswer && isCorrect)) 1.5.dp else 1.dp,
                                                 optStyle.border
                                             )
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 13.dp),
+                                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
@@ -1210,11 +1274,26 @@ private fun StitchStudyStage(
                                                 Text(
                                                     text = optText,
                                                     style = MaterialTheme.typography.bodyLarge,
+                                                    textDecoration = if (isStruck) TextDecoration.LineThrough else TextDecoration.None,
                                                     fontWeight = if (revealAnswer && isCorrect) FontWeight.SemiBold else FontWeight.Normal,
-                                                    color = optStyle.textInk,
+                                                    color = if (isStruck) optStyle.textInk.copy(alpha = 0.45f) else optStyle.textInk,
                                                     modifier = Modifier.weight(1f)
                                                 )
-                                                if (revealAnswer && isCorrect) {
+                                                if (!revealAnswer) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            struckOptions = if (idx in struckOptions) struckOptions - idx else struckOptions + idx
+                                                        },
+                                                        modifier = Modifier.size(30.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.StrikethroughS,
+                                                            contentDescription = "Strike out option",
+                                                            tint = if (isStruck) StitchRose else inkMuted.copy(alpha = 0.5f),
+                                                            modifier = Modifier.size(17.dp)
+                                                        )
+                                                    }
+                                                } else if (isCorrect) {
                                                     Surface(
                                                         shape = RoundedCornerShape(6.dp),
                                                         color = if (usePaperMode) paper.correctBorder else StitchEmerald.copy(alpha = 0.22f)
@@ -1228,7 +1307,7 @@ private fun StitchStudyStage(
                                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                                         )
                                                     }
-                                                } else if (revealAnswer && isSelected && !isCorrect) {
+                                                } else if (isSelected) {
                                                     Surface(
                                                         shape = RoundedCornerShape(6.dp),
                                                         color = if (usePaperMode) paper.wrongBorder.copy(alpha = 0.16f) else StitchRose.copy(alpha = 0.2f)

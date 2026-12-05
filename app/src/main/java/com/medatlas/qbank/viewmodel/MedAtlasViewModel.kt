@@ -380,6 +380,18 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun launchAdaptiveDailyQueue(limit: Int = 30, onLaunched: () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ids = dao.getAdaptiveDailyQueueIds(System.currentTimeMillis(), limit)
+            if (ids.isEmpty()) {
+                showToast("Import a QBank first to generate Today's Rounds")
+                return@launch
+            }
+            launchCustomBlock("Today's Rounds · Adaptive ${ids.size}Q", ids, false)
+            withContext(Dispatchers.Main) { onLaunched() }
+        }
+    }
+
     suspend fun searchQuestionsAsync(query: String, limit: Int = 40): List<QuestionEntity> = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (q.isEmpty()) emptyList() else dao.searchQuestions("%$q%", limit)

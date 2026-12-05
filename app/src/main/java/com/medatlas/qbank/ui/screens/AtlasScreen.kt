@@ -123,6 +123,7 @@ fun AtlasScreen(
     focusSessions: List<FocusSessionEntity>,
     onOpenSubject: (String) -> Unit,
     onResumeStudy: () -> Unit,
+    onStartDailyRounds: () -> Unit = {},
     onOpenImport: () -> Unit,
     onNavigateCards: () -> Unit,
     onNavigateVideos: () -> Unit,
@@ -228,43 +229,23 @@ fun AtlasScreen(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Stitch Command Atlas Hero + Launchpad
+        // 1. Calm Editorial Command Hero + Today's Rounds Launchpad
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(StitchPrimaryGlow)
-                    )
-                    Text(
-                        text = "INTEGRATED MEDICAL STUDY WORKSPACE · 19 SUBJECTS",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.5.sp,
-                        letterSpacing = 1.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = StitchPrimaryGlow
-                    )
-                }
-
                 Text(
-                    text = "Medical Command Atlas",
+                    text = "Clinical Atlas",
                     fontFamily = NewsreaderFamily,
-                    fontSize = if (isTablet) 36.sp else 30.sp,
-                    lineHeight = if (isTablet) 42.sp else 36.sp,
+                    fontSize = if (isTablet) 34.sp else 28.sp,
+                    lineHeight = if (isTablet) 40.sp else 34.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = StitchOnSurface
                 )
 
                 Text(
                     text = if (totalQuestionCount > 0) {
-                        "$totalQuestionCount offline MCQs across ${modules.size} modules, ${flashcards.size} FSRS flashcards, and 37 paired CoreBTR clinical lectures ready at 0ms latency."
+                        "$totalQuestionCount offline MCQs · ${modules.size} modules · ${flashcards.size} FSRS cards ready"
                     } else {
-                        "Practice multi-institute QBanks, PYQs, and Grand Tests offline alongside FSRS flashcards, S-Pen PDFs, and 37 CoreBTR lectures."
+                        "Import QBanks, PYQs, or Anki decks to begin offline clinical practice with FSRS flashcards and paired lectures."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = StitchOnSurfaceVariant
@@ -279,31 +260,62 @@ fun AtlasScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
-                        onClick = onOpenImport,
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("hero_import_button"),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = StitchPrimaryGlow,
-                            contentColor = StitchOnPrimary
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-                    ) {
-                        Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, modifier = Modifier.size(19.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "Add Study Files",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                    if (totalQuestionCount > 0) {
+                        Button(
+                            onClick = onStartDailyRounds,
+                            modifier = Modifier
+                                .height(46.dp)
+                                .testTag("hero_daily_rounds_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = StitchPrimaryGlow,
+                                contentColor = StitchOnPrimary
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                        ) {
+                            Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                "Today's Rounds",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onOpenImport,
+                            modifier = Modifier
+                                .height(46.dp)
+                                .testTag("hero_import_button"),
+                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.65f)),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = StitchOnSurface, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Import Files", style = MaterialTheme.typography.labelLarge, color = StitchOnSurface)
+                        }
+                    } else {
+                        Button(
+                            onClick = onOpenImport,
+                            modifier = Modifier
+                                .height(46.dp)
+                                .testTag("hero_import_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = StitchPrimaryGlow,
+                                contentColor = StitchOnPrimary
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                        ) {
+                            Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Add Study Files", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        }
                     }
-                    StitchLaunchChip("CoreBTR Videos", Icons.Outlined.PlayCircleOutline, StitchPrimaryGlow, onNavigateVideos)
+                    StitchLaunchChip("Lectures", Icons.Outlined.PlayCircleOutline, StitchPrimaryGlow, onNavigateVideos)
                     StitchLaunchChip("PDF Studio", Icons.Outlined.PictureAsPdf, StitchEmerald, onNavigatePdf)
                     StitchLaunchChip("Flashcards", Icons.Outlined.Style, StitchGold, onNavigateCards)
-                    StitchLaunchChip("Syndrome Graph", Icons.Outlined.Hub, StitchPrimaryGlow, onNavigateGraph)
+                    StitchLaunchChip("Spider Graph", Icons.Outlined.Hub, StitchPrimaryGlow, onNavigateGraph)
                     StitchLaunchChip("Custom Test", Icons.Outlined.Tune, StitchEmerald, onNavigateBuilder)
                     StitchLaunchChip("Articles", Icons.Outlined.Article, StitchGold, onNavigateArticles)
                 }

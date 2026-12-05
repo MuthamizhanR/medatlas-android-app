@@ -201,6 +201,20 @@ interface MedAtlasDao {
     )
     suspend fun getIncorrectQuestionIds(limit: Int = 40): List<String>
 
+    @Query(
+        "SELECT q.id FROM questions q LEFT JOIN question_progress p ON q.id = p.questionId " +
+            "ORDER BY " +
+            "CASE " +
+            "  WHEN p.selectedIndex >= 0 AND p.isCorrect = 0 THEN 0 " +
+            "  WHEN p.dueAt > 0 AND p.dueAt <= :nowMs THEN 1 " +
+            "  WHEN p.selectedIndex IS NULL OR p.selectedIndex < 0 THEN 2 " +
+            "  ELSE 3 " +
+            "END ASC, " +
+            "COALESCE(p.lastAttemptAt, 0) ASC " +
+            "LIMIT :limit"
+    )
+    suspend fun getAdaptiveDailyQueueIds(nowMs: Long, limit: Int = 30): List<String>
+
     @Query("SELECT * FROM questions")
     suspend fun getAllQuestions(): List<QuestionEntity>
 

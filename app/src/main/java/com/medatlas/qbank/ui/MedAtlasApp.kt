@@ -262,12 +262,6 @@ fun MedAtlasApp(
                             }
                         }
                     }
-                } else if (isExpandedTablet) {
-                    TabletTelemetryFooter(
-                        questionCount = totalQuestionCount,
-                        cardCount = flashcards.size,
-                        storageMb = storageStats.totalDataMb
-                    )
                 }
             }
         ) { innerPadding ->
@@ -323,6 +317,9 @@ fun MedAtlasApp(
                                 activeTab = PrimaryTab.STUDY
                             },
                             onResumeStudy = { activeTab = PrimaryTab.STUDY },
+                            onStartDailyRounds = {
+                                vm.launchAdaptiveDailyQueue { activeTab = PrimaryTab.STUDY }
+                            },
                             onOpenImport = { showImportDialog = true },
                             onNavigateCards = { activeTab = PrimaryTab.CARDS },
                             onNavigateVideos = { mediaSection = "videos"; activeTab = PrimaryTab.MEDIA },
@@ -346,6 +343,7 @@ fun MedAtlasApp(
                             onAnswerQuestion = { q, opt -> vm.answerQuestion(q, opt) },
                             onRetryQuestion = { vm.retryQuestion(it) },
                             onSendToFlashcard = { vm.sendQuestionToFlashcard(it) },
+                            onCreateClozeCard = { deck, subId, front, back -> vm.addFlashcard(deck, subId, front, back) },
                             onToggleBookmark = { vm.toggleBookmark(it) },
                             onSetErrorTag = { qid, tag -> vm.setErrorTag(qid, tag) },
                             onSetTimedMode = { vm.setTimedMode(it) },
@@ -595,11 +593,11 @@ private fun StitchStudioNavigationRail(
 ) {
     Column(
         modifier = Modifier
-            .width(88.dp)
+            .width(78.dp)
             .fillMaxHeight()
             .background(StitchLowest)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(vertical = 12.dp, horizontal = 8.dp),
+            .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -607,13 +605,12 @@ private fun StitchStudioNavigationRail(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Stitch Brand Mark
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xFF040A16),
-                border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.35f)),
+                color = StitchLow,
+                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(42.dp)
                     .clickable { onSelectTab(PrimaryTab.ATLAS) }
             ) {
                 Image(
@@ -623,27 +620,19 @@ private fun StitchStudioNavigationRail(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            Text(
-                text = "MEDATLAS",
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 8.5.sp,
-                letterSpacing = 1.sp,
-                fontWeight = FontWeight.Bold,
-                color = StitchPrimaryGlow
-            )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
 
             PrimaryTab.entries.forEach { tab ->
                 val selected = activeTab == tab
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(58.dp)
+                        .height(56.dp)
                         .testTag("nav_rail_${tab.route}")
                         .clickable { onSelectTab(tab) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (selected) StitchMintCore else Color.Transparent
+                    color = if (selected) StitchPrimaryGlow.copy(alpha = 0.14f) else Color.Transparent
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -653,16 +642,16 @@ private fun StitchStudioNavigationRail(
                         Icon(
                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                             contentDescription = tab.label,
-                            tint = if (selected) StitchOnPrimary else StitchOnSurfaceVariant.copy(alpha = 0.72f),
+                            tint = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant.copy(alpha = 0.72f),
                             modifier = Modifier.size(21.dp)
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            text = tab.label.uppercase(),
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) StitchOnPrimary else StitchOnSurfaceVariant.copy(alpha = 0.72f),
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant.copy(alpha = 0.72f),
                             maxLines = 1
                         )
                     }
@@ -670,7 +659,6 @@ private fun StitchStudioNavigationRail(
             }
         }
 
-        // Bottom Rail Telemetry Dock (Live Focus Pill + Vault Shield + Offline Badge)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -683,10 +671,10 @@ private fun StitchStudioNavigationRail(
                     .testTag("rail_focus_pill")
                     .clickable(onClick = onOpenFocus),
                 shape = RoundedCornerShape(10.dp),
-                color = if (focusRunning) StitchEmerald.copy(alpha = 0.16f) else StitchLow,
+                color = if (focusRunning) StitchEmerald.copy(alpha = 0.14f) else StitchLow,
                 border = BorderStroke(
                     1.dp,
-                    if (focusRunning) StitchEmerald.copy(alpha = 0.55f) else StitchOutlineVariant.copy(alpha = 0.4f)
+                    if (focusRunning) StitchEmerald.copy(alpha = 0.45f) else StitchOutlineVariant.copy(alpha = 0.35f)
                 )
             ) {
                 Row(
@@ -697,7 +685,7 @@ private fun StitchStudioNavigationRail(
                     Icon(
                         Icons.Outlined.Forest,
                         contentDescription = "Focus Forest",
-                        tint = StitchEmerald,
+                        tint = if (focusRunning) StitchEmerald else StitchOnSurfaceVariant,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(Modifier.width(3.dp))
@@ -705,7 +693,7 @@ private fun StitchStudioNavigationRail(
                         text = "%02d:%02d".format(m, s),
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (focusRunning) StitchEmerald else StitchOnSurface
                     )
                 }
@@ -714,52 +702,15 @@ private fun StitchStudioNavigationRail(
             IconButton(
                 onClick = onOpenVault,
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(42.dp)
                     .testTag("rail_vault_button")
             ) {
                 Icon(
                     Icons.Outlined.Shield,
                     contentDescription = "Library & AES-256 Vault",
-                    tint = StitchOnSurfaceVariant.copy(alpha = 0.78f),
+                    tint = StitchOnSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier.size(20.dp)
                 )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = StitchLow,
-                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(vertical = 5.dp, horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Icon(
-                            Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            tint = StitchEmerald,
-                            modifier = Modifier.size(10.dp)
-                        )
-                        Text(
-                            text = "100%",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = StitchEmerald
-                        )
-                    }
-                    Text(
-                        text = "OFFLINE",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 7.5.sp,
-                        color = StitchOnSurfaceVariant.copy(alpha = 0.75f)
-                    )
-                }
             }
         }
     }
@@ -787,21 +738,20 @@ private fun MedAtlasTopCommandBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left Brand / Breadcrumb
                 Row(
                     modifier = Modifier.clickable(onClick = onGoHome),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (!isTablet) {
                         Surface(
                             shape = RoundedCornerShape(9.dp),
-                            color = Color(0xFF040A16),
-                            border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.4f)),
+                            color = StitchLow,
+                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
                             modifier = Modifier.size(30.dp)
                         ) {
                             Image(
@@ -812,76 +762,31 @@ private fun MedAtlasTopCommandBar(
                             )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(
-                            text = if (isTablet) "MedAtlas" else "MEDATLAS",
-                            fontFamily = if (isTablet) NewsreaderFamily else JetBrainsMonoFamily,
-                            fontSize = if (isTablet) 20.sp else 14.sp,
-                            letterSpacing = if (isTablet) 0.sp else 1.1.sp,
+                            text = "MedAtlas",
+                            fontFamily = NewsreaderFamily,
+                            fontSize = if (isTablet) 20.sp else 19.sp,
                             color = StitchOnSurface,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
+                        val crumb = if (activeTab == PrimaryTab.TOOLS && activeTool != ToolSection.HUB) {
+                            activeTool.label
+                        } else {
+                            activeTab.label
+                        }
                         if (isTablet) {
                             Text(
-                                text = "/",
+                                text = "·",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = StitchOutlineVariant
+                                color = StitchOnSurfaceVariant.copy(alpha = 0.5f)
                             )
-                            val crumb = if (activeTab == PrimaryTab.TOOLS && activeTool != ToolSection.HUB) {
-                                activeTool.label
-                            } else {
-                                activeTab.label
-                            }
                             Text(
                                 text = crumb,
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 13.sp,
-                                color = StitchPrimaryGlow,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleSmall,
+                                color = StitchOnSurfaceVariant,
+                                fontWeight = FontWeight.Medium
                             )
-                        } else {
-                            Surface(
-                                shape = RoundedCornerShape(5.dp),
-                                color = StitchPrimaryGlow.copy(alpha = 0.14f),
-                                border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.32f))
-                            ) {
-                                Text(
-                                    text = "OS",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = StitchPrimaryGlow,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    if (isTablet) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = StitchEmerald.copy(alpha = 0.10f),
-                            border = BorderStroke(1.dp, StitchEmerald.copy(alpha = 0.28f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(StitchEmerald)
-                                )
-                                Text(
-                                    text = "100% Offline · $questionCount Qs",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.5.sp,
-                                    color = StitchEmerald,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
                         }
                     }
                 }
