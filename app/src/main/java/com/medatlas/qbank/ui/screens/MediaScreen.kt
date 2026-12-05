@@ -42,9 +42,11 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Forward10
+import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -75,6 +77,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -83,6 +88,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.medatlas.qbank.ui.components.SpringGlassIconButton
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.ExoPlayer
@@ -526,26 +532,37 @@ private fun LectureSplitWorkspace(
                         maxLines = 1
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    OutlinedButton(
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SpringGlassIconButton(
+                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = "Open external",
                         onClick = { openExternalUrl(context, embedUrl) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Open external", modifier = Modifier.size(15.dp))
-                    }
-                    OutlinedButton(onClick = onEnterPip, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                        Icon(Icons.Outlined.PictureInPictureAlt, contentDescription = "PiP", modifier = Modifier.size(15.dp))
-                    }
-                    OutlinedButton(onClick = onDownload, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                        Icon(Icons.Outlined.Download, contentDescription = "Download video", modifier = Modifier.size(15.dp))
-                    }
-                    OutlinedButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Close lecture", modifier = Modifier.size(15.dp))
-                    }
+                        size = 38.dp
+                    )
+                    SpringGlassIconButton(
+                        icon = Icons.Outlined.PictureInPictureAlt,
+                        contentDescription = "PiP",
+                        onClick = onEnterPip,
+                        size = 38.dp
+                    )
+                    SpringGlassIconButton(
+                        icon = Icons.Outlined.Download,
+                        contentDescription = "Download video",
+                        onClick = onDownload,
+                        size = 38.dp
+                    )
+                    SpringGlassIconButton(
+                        icon = Icons.Outlined.Close,
+                        contentDescription = "Close lecture",
+                        onClick = onClose,
+                        size = 38.dp,
+                        tint = studio.rose
+                    )
                 }
             }
 
-            // Cinema Video Container (Media3 ExoPlayer for direct/offline streams, Hardened WebView for Drive/YouTube)
+            // Spatial Cinema Video Stage (Apple Music ambient color-bleed glow + 24dp specular squircle)
+            val cinemaShape = RoundedCornerShape(24.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -553,7 +570,24 @@ private fun LectureSplitWorkspace(
                         if (isTablet && splitMode == "theater") Modifier.weight(1f)
                         else Modifier.aspectRatio(16f / 9f)
                     )
-                    .clip(RoundedCornerShape(14.dp))
+                    .drawBehind {
+                        val r = (size.width * 0.65f).coerceAtLeast(180f)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(studio.primary.copy(alpha = 0.24f), Color.Transparent),
+                                center = Offset(size.width * 0.22f, size.height * 0.5f),
+                                radius = r
+                            ),
+                            radius = r,
+                            center = Offset(size.width * 0.22f, size.height * 0.5f)
+                        )
+                    }
+                    .clip(cinemaShape)
+                    .border(
+                        1.dp,
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), studio.border)),
+                        cinemaShape
+                    )
                     .background(Color.Black)
             ) {
                 if (exoPlayer != null) {
@@ -597,114 +631,139 @@ private fun LectureSplitWorkspace(
                 }
             }
 
-            // Quick Transport, Speed & Split-Layout Control Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // Apple Music / macOS Frosted Glass Cinema Transport Dock
+            var isPlayingUi by remember(exoPlayer) { mutableStateOf(exoPlayer?.isPlaying == true) }
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = studio.card.copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, studio.border),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                if (exoPlayer != null) {
-                    OutlinedButton(
-                        onClick = { exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L)) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(Icons.Outlined.Replay10, contentDescription = "Back 10s", modifier = Modifier.size(16.dp))
-                    }
-                    OutlinedButton(
-                        onClick = { exoPlayer.seekTo(exoPlayer.currentPosition + 10_000L) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(Icons.Outlined.Forward10, contentDescription = "Forward 10s", modifier = Modifier.size(16.dp))
-                    }
-                    listOf(1.0f, 1.25f, 1.5f, 2.0f).forEach { spd ->
-                        val active = playbackSpeed == spd
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (exoPlayer != null) {
+                        SpringGlassIconButton(
+                            icon = Icons.Outlined.Replay10,
+                            contentDescription = "Back 10s",
+                            onClick = { exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L)) },
+                            size = 38.dp
+                        )
+                        SpringGlassIconButton(
+                            icon = if (isPlayingUi) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                            contentDescription = if (isPlayingUi) "Pause" else "Play",
+                            onClick = {
+                                if (exoPlayer.isPlaying) {
+                                    exoPlayer.pause()
+                                    isPlayingUi = false
+                                } else {
+                                    exoPlayer.play()
+                                    isPlayingUi = true
+                                }
+                            },
+                            size = 42.dp,
+                            active = true,
+                            accent = studio.primary
+                        )
+                        SpringGlassIconButton(
+                            icon = Icons.Outlined.Forward10,
+                            contentDescription = "Forward 10s",
+                            onClick = { exoPlayer.seekTo(exoPlayer.currentPosition + 10_000L) },
+                            size = 38.dp
+                        )
+                        listOf(1.0f, 1.25f, 1.5f, 2.0f).forEach { spd ->
+                            val active = playbackSpeed == spd
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (active) studio.primary.copy(alpha = 0.22f) else studio.elevated,
+                                border = BorderStroke(1.dp, if (active) studio.primary else studio.border.copy(alpha = 0.45f)),
+                                modifier = Modifier.clickable {
+                                    playbackSpeed = spd
+                                    exoPlayer.playbackParameters = PlaybackParameters(spd)
+                                }
+                            ) {
+                                Text(
+                                    "${spd}x",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) studio.primary else studio.inkMuted,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (active) studio.primary.copy(alpha = 0.2f) else studio.elevated,
-                            border = BorderStroke(1.dp, if (active) studio.primary else studio.border.copy(alpha = 0.35f)),
+                            shape = RoundedCornerShape(999.dp),
+                            color = studio.emerald.copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, studio.emerald.copy(alpha = 0.55f)),
                             modifier = Modifier.clickable {
-                                playbackSpeed = spd
-                                exoPlayer.playbackParameters = PlaybackParameters(spd)
+                                val sec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
+                                tsDraft = "%02d:%02d".format(sec / 60L, sec % 60L)
+                                rightPaneTab = "notes"
                             }
                         ) {
                             Text(
-                                "${spd}x",
+                                "+ Stamp",
                                 fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) studio.primary else studio.inkMuted,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                color = studio.emerald,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                             )
                         }
                     }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = studio.emerald.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, studio.emerald.copy(alpha = 0.45f)),
-                        modifier = Modifier.clickable {
-                            val sec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
-                            tsDraft = "%02d:%02d".format(sec / 60L, sec % 60L)
-                            rightPaneTab = "notes"
-                        }
-                    ) {
-                        Text(
-                            "+ Stamp",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = studio.emerald,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        )
-                    }
-                }
 
-                if (isTablet) {
-                    listOf("split_50" to "50/50", "split_60" to "60/40", "theater" to "Theater").forEach { (k, lbl) ->
-                        val active = splitMode == k
+                    if (isTablet) {
+                        listOf("split_50" to "50/50", "split_60" to "60/40", "theater" to "Theater").forEach { (k, lbl) ->
+                            val active = splitMode == k
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (active) studio.primary.copy(alpha = 0.22f) else studio.elevated,
+                                border = BorderStroke(1.dp, if (active) studio.primary else studio.border.copy(alpha = 0.45f)),
+                                modifier = Modifier.clickable { splitMode = k }
+                            ) {
+                                Text(
+                                    lbl,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) studio.primary else studio.inkMuted,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (video.blockId.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (active) studio.primary.copy(alpha = 0.2f) else studio.card,
-                            border = BorderStroke(1.dp, if (active) studio.primary else studio.border.copy(alpha = 0.35f)),
-                            modifier = Modifier.clickable { splitMode = k }
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (rightPaneTab == "pdf") studio.primary.copy(alpha = 0.22f) else studio.elevated,
+                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.5f)),
+                            modifier = Modifier.clickable {
+                                pdfViewModel.selectPdfByBlock(video.blockId, preferAnnotated = true)
+                                rightPaneTab = if (rightPaneTab == "pdf") "notes" else "pdf"
+                                if (splitMode == "theater") splitMode = "split_50"
+                            }
                         ) {
-                            Text(
-                                lbl,
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (active) studio.primary else studio.inkMuted,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (video.blockId.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (rightPaneTab == "pdf") studio.primary.copy(alpha = 0.22f) else studio.card,
-                        border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.5f)),
-                        modifier = Modifier.clickable {
-                            pdfViewModel.selectPdfByBlock(video.blockId, preferAnnotated = true)
-                            rightPaneTab = if (rightPaneTab == "pdf") "notes" else "pdf"
-                            if (splitMode == "theater") splitMode = "split_50"
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = studio.primary, modifier = Modifier.size(13.dp))
-                            Text(
-                                if (rightPaneTab == "pdf") "Show Notes" else "Paired PDF Side-by-Side",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = studio.primary
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = studio.primary, modifier = Modifier.size(13.dp))
+                                Text(
+                                    if (rightPaneTab == "pdf") "Show Notes" else "Paired PDF",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = studio.primary
+                                )
+                            }
                         }
                     }
                 }
@@ -716,8 +775,8 @@ private fun LectureSplitWorkspace(
         val studio = LocalStudioColors.current
         Surface(
             modifier = mod.imePadding(),
-            shape = RoundedCornerShape(16.dp),
-            color = studio.card,
+            shape = RoundedCornerShape(24.dp),
+            color = studio.card.copy(alpha = 0.90f),
             border = BorderStroke(1.dp, studio.border)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {

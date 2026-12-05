@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyRowItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -77,6 +79,7 @@ import com.medatlas.qbank.data.StudyModuleEntity
 import com.medatlas.qbank.data.SubjectAggregateRow
 import com.medatlas.qbank.data.SubjectCardCountRow
 import com.medatlas.qbank.data.SubjectProgressRow
+import com.medatlas.qbank.ui.components.AppleMusicSubjectCoverCard
 import com.medatlas.qbank.ui.components.AuroraBentoSubjectCard
 import com.medatlas.qbank.ui.components.AuroraHeroSpotlightCard
 import com.medatlas.qbank.ui.components.FluidSegmentDock
@@ -224,19 +227,29 @@ fun AtlasScreen(
         }
     }
 
+    val spotlightSubjects = remember(subjectRows) {
+        val loaded = subjectRows.filter { it.total > 0 }.sortedByDescending { it.total }
+        (if (loaded.isNotEmpty()) loaded else subjectRows).take(8)
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = if (isTablet) 280.dp else 300.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(studio.canvas)
+            .background(Color.Transparent)
             .testTag("atlas_grid"),
-        contentPadding = PaddingValues(horizontal = if (isTablet) 24.dp else 16.dp, vertical = 18.dp),
+        contentPadding = PaddingValues(
+            start = if (isTablet) 24.dp else 16.dp,
+            end = if (isTablet) 24.dp else 16.dp,
+            top = 18.dp,
+            bottom = 92.dp
+        ),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. GPU-Accelerated Aurora Command Hero + Quick-Launch Bar
+        // 1. Spatial Glass Command Hero + Quick-Launch Bar
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 AuroraHeroSpotlightCard(
                     isTablet = isTablet,
                     totalQuestionCount = totalQuestionCount,
@@ -262,6 +275,49 @@ fun AtlasScreen(
                     StitchLaunchChip("Spider Graph", Icons.Outlined.Hub, studio.primary, onNavigateGraph)
                     StitchLaunchChip("Custom Test", Icons.Outlined.Tune, studio.emerald, onNavigateBuilder)
                     StitchLaunchChip("Articles", Icons.Outlined.Article, studio.gold, onNavigateArticles)
+                }
+            }
+        }
+
+        // 1B. Apple Music "Jump Back In" Album-Cover Subject Carousel
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "JUMP BACK IN",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 11.sp,
+                        letterSpacing = 1.4.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = studio.inkMuted
+                    )
+                    Text(
+                        text = "SPATIAL COVERS · ${spotlightSubjects.size}",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        color = studio.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    lazyRowItems(spotlightSubjects, key = { "cover_${it.subject.id}" }) { row ->
+                        AppleMusicSubjectCoverCard(
+                            code = row.subject.code,
+                            name = row.subject.name,
+                            questionCount = row.total,
+                            accuracy = row.accuracy,
+                            coverage = row.coverage,
+                            accent = row.subject.color,
+                            onClick = { onOpenSubject(row.subject.id) }
+                        )
+                    }
                 }
             }
         }

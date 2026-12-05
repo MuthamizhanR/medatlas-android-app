@@ -227,67 +227,28 @@ fun AuroraHeroSpotlightCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (totalQuestionCount > 0) {
-                            Button(
+                            SpringGlassButton(
+                                text = "Today's Rounds",
+                                icon = Icons.Outlined.Bolt,
+                                filled = true,
                                 onClick = onStartDailyRounds,
-                                modifier = Modifier
-                                    .height(44.dp)
-                                    .testTag("hero_daily_rounds_button"),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = studio.primary,
-                                    contentColor = studio.onPrimary
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-                            ) {
-                                Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text(
-                                    "Today's Rounds",
-                                    fontFamily = PlusJakartaFamily,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            OutlinedButton(
+                                modifier = Modifier.testTag("hero_daily_rounds_button")
+                            )
+                            SpringGlassButton(
+                                text = "Import Files",
+                                icon = Icons.Outlined.AddCircleOutline,
+                                filled = false,
                                 onClick = onOpenImport,
-                                modifier = Modifier
-                                    .height(44.dp)
-                                    .testTag("hero_import_button"),
-                                border = BorderStroke(1.dp, studio.border),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                            ) {
-                                Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = studio.ink, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "Import Files",
-                                    fontFamily = PlusJakartaFamily,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = studio.ink
-                                )
-                            }
+                                modifier = Modifier.testTag("hero_import_button")
+                            )
                         } else {
-                            Button(
+                            SpringGlassButton(
+                                text = "Add Study Files",
+                                icon = Icons.Outlined.AddCircleOutline,
+                                filled = true,
                                 onClick = onOpenImport,
-                                modifier = Modifier
-                                    .height(44.dp)
-                                    .testTag("hero_import_button"),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = studio.primary,
-                                    contentColor = studio.onPrimary
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-                            ) {
-                                Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text(
-                                    "Add Study Files",
-                                    fontFamily = PlusJakartaFamily,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                                modifier = Modifier.testTag("hero_import_button")
+                            )
                         }
                     }
                 }

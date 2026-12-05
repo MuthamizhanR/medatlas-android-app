@@ -51,157 +51,157 @@ val JetBrainsMonoFamily = FontFamily(
 )
 
 // -----------------------------------------------------------------------------
-// MedAtlas OS v8.0 — Warm Clinical Atelier (Scorched-Earth Theme Replacement)
-// Zero legacy public Stitch* constants: compiler enforces LocalStudioColors.current everywhere.
+// MedAtlas OS v9.0 — Apple Music × Fluent 2 Mica × Linux Hyprland Spatial Glass
+// Zero legacy public static constants: LocalStudioColors.current enforced everywhere.
 // -----------------------------------------------------------------------------
 
-// Deep Espresso / Charcoal Dark Palette
-private val AtelierDarkRail = Color(0xFF0A0908)
-private val AtelierDarkCanvas = Color(0xFF0E0C0A)
-private val AtelierDarkCard = Color(0xFF171411)
-private val AtelierDarkCardAlt = Color(0xFF211C18)
-private val AtelierDarkElevated = Color(0xFF2C2520)
-private val AtelierDarkTrack = Color(0xFF3A322B)
-private val AtelierDarkBorder = Color(0xFF352D26)
-private val AtelierDarkInk = Color(0xFFF6F1EA)
-private val AtelierDarkInkMuted = Color(0xFFA69B8E)
-private val AtelierDarkPrimary = Color(0xFFE86A4A)        // Terracotta-Coral
-private val AtelierDarkOnPrimary = Color(0xFF1E0B05)
-private val AtelierDarkEmerald = Color(0xFF2E9E76)        // Sage Emerald
-private val AtelierDarkGold = Color(0xFFD9A441)           // Warm Brass
-private val AtelierDarkRose = Color(0xFFE85D75)           // Clinical Coral Rose
+// Midnight Velvet & Frosted Acrylic Glass (NEW DEFAULT)
+private val SpatialDarkRail = Color(0xFF05060A)
+private val SpatialDarkCanvas = Color(0xFF08090F)
+private val SpatialDarkCard = Color(0xFF121521)
+private val SpatialDarkCardAlt = Color(0xFF181C2C)
+private val SpatialDarkElevated = Color(0xFF22283E)
+private val SpatialDarkTrack = Color(0xFF2C3450)
+private val SpatialDarkBorder = Color(0xFF2D3552)
+private val SpatialDarkInk = Color(0xFFF5F7FF)
+private val SpatialDarkInkMuted = Color(0xFF94A0BC)
+private val SpatialDarkPrimary = Color(0xFFFA2D48)        // Apple Music Luminous Crimson-Rose
+private val SpatialDarkOnPrimary = Color(0xFFFFFFFF)
+private val SpatialDarkEmerald = Color(0xFF30D158)        // Apple System Mint Green
+private val SpatialDarkGold = Color(0xFFFFD60A)           // Apple Luminous Gold
+private val SpatialDarkRose = Color(0xFFFF453A)           // Apple System Red
 
-// Warm Ivory Paper Light Palette (NEW DEFAULT)
-private val AtelierLightRail = Color(0xFFEFE9DE)
-private val AtelierLightCanvas = Color(0xFFF8F5EF)
-private val AtelierLightCard = Color(0xFFFFFDF9)
-private val AtelierLightCardAlt = Color(0xFFF2ECE1)
-private val AtelierLightElevated = Color(0xFFE8E0D2)
-private val AtelierLightTrack = Color(0xFFDED5C5)
-private val AtelierLightBorder = Color(0xFFE0D7C6)
-private val AtelierLightInk = Color(0xFF1C1815)
-private val AtelierLightInkMuted = Color(0xFF6B6258)
-private val AtelierLightPrimary = Color(0xFFD45534)       // Rich Terracotta (WCAG AA on Ivory)
-private val AtelierLightOnPrimary = Color(0xFFFFFFFF)
-private val AtelierLightEmerald = Color(0xFF237D5D)       // Deep Sage Emerald
-private val AtelierLightGold = Color(0xFFB37D20)          // Antique Warm Brass
-private val AtelierLightRose = Color(0xFFC43A4B)          // Editorial Crimson
+// Frosted Pearl Daylight (1-tap toggle)
+private val SpatialLightRail = Color(0xFFECEEF6)
+private val SpatialLightCanvas = Color(0xFFF5F6FA)
+private val SpatialLightCard = Color(0xFFFFFFFF)
+private val SpatialLightCardAlt = Color(0xFFEEEFF6)
+private val SpatialLightElevated = Color(0xFFE4E6F0)
+private val SpatialLightTrack = Color(0xFFD7DAE8)
+private val SpatialLightBorder = Color(0xFFDCE0EE)
+private val SpatialLightInk = Color(0xFF11131C)
+private val SpatialLightInkMuted = Color(0xFF5D657A)
+private val SpatialLightPrimary = Color(0xFFE01E3C)       // Rich Apple Crimson
+private val SpatialLightOnPrimary = Color(0xFFFFFFFF)
+private val SpatialLightEmerald = Color(0xFF1D9A4B)
+private val SpatialLightGold = Color(0xFFB57B00)
+private val SpatialLightRose = Color(0xFFD92D3A)
 
-// Warm Editorial Paper Callout Tokens (Clinical Explanations & Article Reader)
 data class PaperColors(
-    val background: Color = AtelierLightCanvas,
-    val sheet: Color = AtelierLightCard,
-    val sheetAlt: Color = AtelierLightCardAlt,
-    val border: Color = AtelierLightBorder,
-    val ink: Color = AtelierLightInk,
-    val muted: Color = AtelierLightInkMuted,
-    val coreBg: Color = Color(0xFFF4EDE4),
-    val coreBorder: Color = AtelierLightPrimary,
-    val pearlBg: Color = Color(0xFFEAF4EE),
-    val pearlBorder: Color = AtelierLightEmerald,
-    val pyqBg: Color = Color(0xFFFDF0F1),
-    val pyqBorder: Color = AtelierLightRose,
-    val whyBg: Color = Color(0xFFFBF5E7),
-    val whyBorder: Color = AtelierLightGold,
-    val mnemonicBg: Color = Color(0xFFF4EEF7),
-    val mnemonicBorder: Color = Color(0xFF7A4988),
-    val rxBg: Color = Color(0xFFFDF2EA),
-    val rxBorder: Color = Color(0xFFC25B28),
-    val correctBg: Color = Color(0xFFEAF6F0),
-    val correctBorder: Color = AtelierLightEmerald,
-    val wrongBg: Color = Color(0xFFFDF0F1),
-    val wrongBorder: Color = AtelierLightRose
+    val background: Color = SpatialLightCanvas,
+    val sheet: Color = SpatialLightCard,
+    val sheetAlt: Color = SpatialLightCardAlt,
+    val border: Color = SpatialLightBorder,
+    val ink: Color = SpatialLightInk,
+    val muted: Color = SpatialLightInkMuted,
+    val coreBg: Color = Color(0xFFFDF0F2),
+    val coreBorder: Color = SpatialLightPrimary,
+    val pearlBg: Color = Color(0xFFEAF7EE),
+    val pearlBorder: Color = SpatialLightEmerald,
+    val pyqBg: Color = Color(0xFFFEEFEF),
+    val pyqBorder: Color = SpatialLightRose,
+    val whyBg: Color = Color(0xFFFFF8E6),
+    val whyBorder: Color = SpatialLightGold,
+    val mnemonicBg: Color = Color(0xFFF2EFFC),
+    val mnemonicBorder: Color = Color(0xFF6366F1),
+    val rxBg: Color = Color(0xFFFFF2EC),
+    val rxBorder: Color = Color(0xFFD9532F),
+    val correctBg: Color = Color(0xFFEAF7EE),
+    val correctBorder: Color = SpatialLightEmerald,
+    val wrongBg: Color = Color(0xFFFEEFEF),
+    val wrongBorder: Color = SpatialLightRose
 )
 
 val LocalPaperColors = staticCompositionLocalOf { PaperColors() }
 
-private val DarkAtelierColorScheme = darkColorScheme(
-    primary = AtelierDarkPrimary,
-    onPrimary = AtelierDarkOnPrimary,
-    primaryContainer = Color(0xFF4A1F13),
-    onPrimaryContainer = Color(0xFFFFDBD1),
-    secondary = AtelierDarkEmerald,
-    onSecondary = Color(0xFF04261B),
-    secondaryContainer = Color(0xFF113C2D),
-    onSecondaryContainer = Color(0xFFC9F2E1),
-    tertiary = AtelierDarkGold,
-    onTertiary = Color(0xFF2B1C00),
-    tertiaryContainer = Color(0xFF45310A),
-    onTertiaryContainer = Color(0xFFFBE5B5),
-    background = AtelierDarkCanvas,
-    onBackground = AtelierDarkInk,
-    surface = AtelierDarkCanvas,
-    onSurface = AtelierDarkInk,
-    surfaceVariant = AtelierDarkElevated,
-    onSurfaceVariant = AtelierDarkInkMuted,
-    surfaceContainerLowest = AtelierDarkRail,
-    surfaceContainerLow = AtelierDarkCard,
-    surfaceContainer = AtelierDarkCardAlt,
-    surfaceContainerHigh = AtelierDarkElevated,
-    surfaceContainerHighest = AtelierDarkTrack,
-    outline = Color(0xFF52473D),
-    outlineVariant = AtelierDarkBorder,
-    error = AtelierDarkRose,
-    onError = Color(0xFF3E0815),
-    errorContainer = Color(0xFF6B1528),
-    onErrorContainer = Color(0xFFFFDCE2)
+private val DarkSpatialColorScheme = darkColorScheme(
+    primary = SpatialDarkPrimary,
+    onPrimary = SpatialDarkOnPrimary,
+    primaryContainer = Color(0xFF5C0B19),
+    onPrimaryContainer = Color(0xFFFFD9DE),
+    secondary = Color(0xFF6366F1),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF1E1F4F),
+    onSecondaryContainer = Color(0xFFE0E1FF),
+    tertiary = SpatialDarkGold,
+    onTertiary = Color(0xFF282000),
+    tertiaryContainer = Color(0xFF473A00),
+    onTertiaryContainer = Color(0xFFFFF0A8),
+    background = SpatialDarkCanvas,
+    onBackground = SpatialDarkInk,
+    surface = SpatialDarkCanvas,
+    onSurface = SpatialDarkInk,
+    surfaceVariant = SpatialDarkElevated,
+    onSurfaceVariant = SpatialDarkInkMuted,
+    surfaceContainerLowest = SpatialDarkRail,
+    surfaceContainerLow = SpatialDarkCard,
+    surfaceContainer = SpatialDarkCardAlt,
+    surfaceContainerHigh = SpatialDarkElevated,
+    surfaceContainerHighest = SpatialDarkTrack,
+    outline = Color(0xFF424D72),
+    outlineVariant = SpatialDarkBorder,
+    error = SpatialDarkRose,
+    onError = Color.White,
+    errorContainer = Color(0xFF5F1112),
+    onErrorContainer = Color(0xFFFFDAD8)
 )
 
-private val LightAtelierColorScheme = lightColorScheme(
-    primary = AtelierLightPrimary,
-    onPrimary = AtelierLightOnPrimary,
-    primaryContainer = Color(0xFFFBE4DC),
-    onPrimaryContainer = Color(0xFF6B200D),
-    secondary = AtelierLightEmerald,
+private val LightSpatialColorScheme = lightColorScheme(
+    primary = SpatialLightPrimary,
+    onPrimary = SpatialLightOnPrimary,
+    primaryContainer = Color(0xFFFFDCE1),
+    onPrimaryContainer = Color(0xFF6A0717),
+    secondary = Color(0xFF4F46E5),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE2F3EB),
-    onSecondaryContainer = Color(0xFF0E402E),
-    tertiary = AtelierLightGold,
+    secondaryContainer = Color(0xFFE8E7FF),
+    onSecondaryContainer = Color(0xFF1B1668),
+    tertiary = SpatialLightGold,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFAF0D7),
-    onTertiaryContainer = Color(0xFF5B3D08),
-    background = AtelierLightCanvas,
-    onBackground = AtelierLightInk,
-    surface = AtelierLightCard,
-    onSurface = AtelierLightInk,
-    surfaceVariant = AtelierLightCardAlt,
-    onSurfaceVariant = AtelierLightInkMuted,
-    surfaceContainerLowest = AtelierLightCard,
-    surfaceContainerLow = AtelierLightCanvas,
-    surfaceContainer = AtelierLightCardAlt,
-    surfaceContainerHigh = AtelierLightElevated,
-    surfaceContainerHighest = AtelierLightTrack,
-    outline = Color(0xFFC8BCA8),
-    outlineVariant = AtelierLightBorder,
-    error = AtelierLightRose,
+    tertiaryContainer = Color(0xFFFFF0C4),
+    onTertiaryContainer = Color(0xFF563A00),
+    background = SpatialLightCanvas,
+    onBackground = SpatialLightInk,
+    surface = SpatialLightCard,
+    onSurface = SpatialLightInk,
+    surfaceVariant = SpatialLightCardAlt,
+    onSurfaceVariant = SpatialLightInkMuted,
+    surfaceContainerLowest = SpatialLightCard,
+    surfaceContainerLow = SpatialLightCanvas,
+    surfaceContainer = SpatialLightCardAlt,
+    surfaceContainerHigh = SpatialLightElevated,
+    surfaceContainerHighest = SpatialLightTrack,
+    outline = Color(0xFFBDC3D8),
+    outlineVariant = SpatialLightBorder,
+    error = SpatialLightRose,
     onError = Color.White,
-    errorContainer = Color(0xFFFDECEF),
-    onErrorContainer = Color(0xFF7F1624)
+    errorContainer = Color(0xFFFFE4E6),
+    onErrorContainer = Color(0xFF7A111A)
 )
 
 val MedAtlasTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = NewsreaderFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = PlusJakartaFamily,
+        fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 38.sp,
-        letterSpacing = (-0.3).sp
+        letterSpacing = (-0.6).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = NewsreaderFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = PlusJakartaFamily,
+        fontWeight = FontWeight.Bold,
         fontSize = 25.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.2).sp
+        lineHeight = 31.sp,
+        letterSpacing = (-0.4).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = NewsreaderFamily,
+        fontFamily = PlusJakartaFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 21.sp,
-        lineHeight = 28.sp
+        lineHeight = 27.sp,
+        letterSpacing = (-0.25).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = NewsreaderFamily,
+        fontFamily = PlusJakartaFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 19.sp,
         lineHeight = 25.sp
@@ -254,16 +254,16 @@ val MedAtlasTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 10.5.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.25.sp
+        letterSpacing = 0.2.sp
     )
 )
 
 val MedAtlasShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 data class StudioColors(
@@ -286,46 +286,46 @@ data class StudioColors(
 
 val DarkStudioColors = StudioColors(
     isLight = false,
-    rail = AtelierDarkRail,
-    canvas = AtelierDarkCanvas,
-    card = AtelierDarkCard,
-    cardAlt = AtelierDarkCardAlt,
-    elevated = AtelierDarkElevated,
-    track = AtelierDarkTrack,
-    border = AtelierDarkBorder,
-    ink = AtelierDarkInk,
-    inkMuted = AtelierDarkInkMuted,
-    primary = AtelierDarkPrimary,
-    onPrimary = AtelierDarkOnPrimary,
-    emerald = AtelierDarkEmerald,
-    gold = AtelierDarkGold,
-    rose = AtelierDarkRose
+    rail = SpatialDarkRail,
+    canvas = SpatialDarkCanvas,
+    card = SpatialDarkCard,
+    cardAlt = SpatialDarkCardAlt,
+    elevated = SpatialDarkElevated,
+    track = SpatialDarkTrack,
+    border = SpatialDarkBorder,
+    ink = SpatialDarkInk,
+    inkMuted = SpatialDarkInkMuted,
+    primary = SpatialDarkPrimary,
+    onPrimary = SpatialDarkOnPrimary,
+    emerald = SpatialDarkEmerald,
+    gold = SpatialDarkGold,
+    rose = SpatialDarkRose
 )
 
 val LightPaperStudioColors = StudioColors(
     isLight = true,
-    rail = AtelierLightRail,
-    canvas = AtelierLightCanvas,
-    card = AtelierLightCard,
-    cardAlt = AtelierLightCardAlt,
-    elevated = AtelierLightElevated,
-    track = AtelierLightTrack,
-    border = AtelierLightBorder,
-    ink = AtelierLightInk,
-    inkMuted = AtelierLightInkMuted,
-    primary = AtelierLightPrimary,
-    onPrimary = AtelierLightOnPrimary,
-    emerald = AtelierLightEmerald,
-    gold = AtelierLightGold,
-    rose = AtelierLightRose
+    rail = SpatialLightRail,
+    canvas = SpatialLightCanvas,
+    card = SpatialLightCard,
+    cardAlt = SpatialLightCardAlt,
+    elevated = SpatialLightElevated,
+    track = SpatialLightTrack,
+    border = SpatialLightBorder,
+    ink = SpatialLightInk,
+    inkMuted = SpatialLightInkMuted,
+    primary = SpatialLightPrimary,
+    onPrimary = SpatialLightOnPrimary,
+    emerald = SpatialLightEmerald,
+    gold = SpatialLightGold,
+    rose = SpatialLightRose
 )
 
-val LocalStudioColors = staticCompositionLocalOf { LightPaperStudioColors }
-val LocalIsPaperTheme = staticCompositionLocalOf { true }
+val LocalStudioColors = staticCompositionLocalOf { DarkStudioColors }
+val LocalIsPaperTheme = staticCompositionLocalOf { false }
 
 @Composable
 fun MedAtlasTheme(
-    isPaperTheme: Boolean = true,
+    isPaperTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current
@@ -346,7 +346,7 @@ fun MedAtlasTheme(
         LocalIsPaperTheme provides isPaperTheme
     ) {
         MaterialTheme(
-            colorScheme = if (isPaperTheme) LightAtelierColorScheme else DarkAtelierColorScheme,
+            colorScheme = if (isPaperTheme) LightSpatialColorScheme else DarkSpatialColorScheme,
             typography = MedAtlasTypography,
             shapes = MedAtlasShapes,
             content = content
@@ -357,7 +357,7 @@ fun MedAtlasTheme(
 @Composable
 fun WarmPaperScope(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = LightAtelierColorScheme,
+        colorScheme = LightSpatialColorScheme,
         typography = MedAtlasTypography,
         shapes = MedAtlasShapes,
         content = content

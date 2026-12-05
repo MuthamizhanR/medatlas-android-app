@@ -1358,50 +1358,87 @@ private fun SyndromeSpiderGraphPane(
         availableSubjects = subs
     }
 
-    // 2. Build dynamic nodes & co-occurrence edges 100% off the Main Thread (zero UI freeze!)
-    LaunchedEffect(buzzRows, selectedSubjectFilter, resetCounter) {
+    // 2. Build 100% dynamic nodes & co-occurrence edges from imported Chapters, Buzzwords & Anki Decks (off-thread!)
+    LaunchedEffect(buzzRows, selectedSubjectFilter, resetCounter, flashcards.size) {
         isBuildingGraph = true
         val fcSnapshot = flashcards
         val (builtNodes, builtEdges) = withContext(Dispatchers.Default) {
             val filtered = if (selectedSubjectFilter == "all") buzzRows
             else buzzRows.filter { it.subjectId == selectedSubjectFilter }
 
-            val byKey = HashMap<String, MutableList<String>>(256)
+            // Map topicKey -> (displayLabel, linkedQuestionIds, subjectIds, isDisease)
+            val byKey = HashMap<String, MutableList<String>>(512)
+            val labelByKey = HashMap<String, String>(512)
+            val subjectByKey = HashMap<String, String>(512)
+            val rowTopics = ArrayList<List<String>>(filtered.size)
+
             for (r in filtered) {
+                val thisRowKeys = ArrayList<String>(8)
+                // A. Dynamically index imported Chapter name
+                val cleanChapter = r.chapter.trim()
+                if (cleanChapter.length in 3..48 && !cleanChapter.equals("General", ignoreCase = true) && !cleanChapter.equals("Imported", ignoreCase = true)) {
+                    val chKey = "ch_" + cleanChapter.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                    if (chKey.length > 4) {
+                        labelByKey.putIfAbsent(chKey, cleanChapter)
+                        subjectByKey.putIfAbsent(chKey, r.subjectId)
+                        val list = byKey.getOrPut(chKey) { ArrayList(12) }
+                        if (list.size < 250) list.add(r.id)
+                        thisRowKeys.add(chKey)
+                    }
+                }
+                // B. Dynamically index extracted Buzzwords
                 val csv = r.buzzwordsCsv
                 var start = 0
                 while (start < csv.length) {
                     val comma = csv.indexOf(',', start).let { if (it < 0) csv.length else it }
                     val k = csv.substring(start, comma).trim()
                     if (k.isNotEmpty()) {
+                        subjectByKey.putIfAbsent(k, r.subjectId)
                         val list = byKey.getOrPut(k) { ArrayList(8) }
-                        if (list.size < 200) list.add(r.id)
+                        if (list.size < 250) list.add(r.id)
+                        thisRowKeys.add(k)
                     }
                     start = comma + 1
+                }
+                if (thisRowKeys.isNotEmpty()) rowTopics.add(thisRowKeys)
+            }
+
+            // C. Dynamically index Anki Flashcard sub-deck topics (capped scan to 1,500 cards)
+            val fcSample = if (fcSnapshot.size > 1500) fcSnapshot.subList(0, 1500) else fcSnapshot
+            val fcCountByKey = HashMap<String, Int>(256)
+            for (fc in fcSample) {
+                if (selectedSubjectFilter != "all" && fc.subjectId != selectedSubjectFilter) continue
+                val subDeck = fc.deckName.substringAfterLast("::").trim()
+                if (subDeck.length in 3..42 && !subDeck.equals("Default", ignoreCase = true)) {
+                    val dkKey = "dk_" + subDeck.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                    if (dkKey.length > 4) {
+                        labelByKey.putIfAbsent(dkKey, subDeck)
+                        subjectByKey.putIfAbsent(dkKey, fc.subjectId)
+                        fcCountByKey[dkKey] = (fcCountByKey[dkKey] ?: 0) + 1
+                        byKey.putIfAbsent(dkKey, ArrayList())
+                    }
                 }
             }
 
             val presetByKey = CurriculumCatalog.CLINICAL_CONCEPTS.associateBy { it.key }
             val dynamicKeys: List<Triple<String, String, Boolean>> = if (byKey.isNotEmpty()) {
                 byKey.entries
-                    .sortedByDescending { it.value.size }
-                    .take(36)
+                    .sortedByDescending { (k, qs) -> qs.size * 3 + (fcCountByKey[k] ?: 0) }
+                    .take(40)
                     .map { (key, _) ->
                         val preset = presetByKey[key]
-                        val label = preset?.label ?: key.split("_")
+                        val label = labelByKey[key] ?: preset?.label ?: key.removePrefix("ch_").removePrefix("dk_").split("_")
                             .filter { it.isNotBlank() }
                             .joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
-                        val isDisease = preset?.type == "disease" ||
+                        val isDisease = key.startsWith("ch_") || preset?.type == "disease" ||
                             key.contains("syndrome") || key.contains("disease") ||
                             key.contains("itis") || key.contains("oma") || key.contains("emia")
                         Triple(key, label, isDisease)
                     }
             } else {
-                CurriculumCatalog.CLINICAL_CONCEPTS.take(36).map { Triple(it.key, it.label, it.type == "disease") }
+                CurriculumCatalog.CLINICAL_CONCEPTS.take(28).map { Triple(it.key, it.label, it.type == "disease") }
             }
 
-            // Cap flashcard scan to 1,500 cards on background thread so massive Anki decks never stall graph launch
-            val fcSample = if (fcSnapshot.size > 1500) fcSnapshot.subList(0, 1500) else fcSnapshot
             val nodeList = ArrayList<PhysicsNode>(dynamicKeys.size)
             val nodeKeySet = HashSet<String>(dynamicKeys.size * 2)
 
@@ -1410,10 +1447,12 @@ private fun SyndromeSpiderGraphPane(
                 val angle = (idx * 2.39996f)
                 val rad = if (idx == 0) 0f else 68f + (idx * 5.2f)
                 val linkedQs = byKey[key].orEmpty()
-                var linkedFcs = 0
-                for (fc in fcSample) {
-                    if (fc.front.contains(label, ignoreCase = true) || fc.back.contains(label, ignoreCase = true)) {
-                        linkedFcs++
+                var linkedFcs = fcCountByKey[key] ?: 0
+                if (linkedFcs == 0 && !key.startsWith("dk_")) {
+                    for (fc in fcSample) {
+                        if (fc.front.contains(label, ignoreCase = true) || fc.back.contains(label, ignoreCase = true)) {
+                            linkedFcs++
+                        }
                     }
                 }
                 nodeList.add(
@@ -1429,27 +1468,39 @@ private fun SyndromeSpiderGraphPane(
                 )
             }
 
+            // Build co-occurrence edges (chapter <-> buzzword & buzzword <-> buzzword)
             val pairWeight = HashMap<Pair<String, String>, Int>(256)
-            for (q in filtered) {
-                val buzz = q.buzzwordsCsv.split(",")
-                    .map { it.trim() }
-                    .filter { it in nodeKeySet }
-                    .distinct()
-                val lim = buzz.size.coerceAtMost(8)
+            for (keysInRow in rowTopics) {
+                val valid = keysInRow.filter { it in nodeKeySet }.distinct()
+                val lim = valid.size.coerceAtMost(8)
                 for (i in 0 until lim) {
                     for (j in i + 1 until lim) {
-                        val pair = if (buzz[i] < buzz[j]) buzz[i] to buzz[j] else buzz[j] to buzz[i]
+                        val pair = if (valid[i] < valid[j]) valid[i] to valid[j] else valid[j] to valid[i]
                         pairWeight[pair] = (pairWeight[pair] ?: 0) + 1
+                    }
+                }
+            }
+
+            // Also connect sibling topics sharing the same imported Subject so every chapter/deck is linked in a constellation!
+            val nodesBySubject = nodeList.groupBy { subjectByKey[it.key] ?: "general" }
+            for ((_, group) in nodesBySubject) {
+                if (group.size >= 2) {
+                    val anchor = group.first().key
+                    for (i in 1 until group.size.coerceAtMost(10)) {
+                        val other = group[i].key
+                        val pair = if (anchor < other) anchor to other else other to anchor
+                        pairWeight.putIfAbsent(pair, 1)
                     }
                 }
             }
 
             val dynamicEdges = pairWeight.entries
                 .sortedByDescending { it.value }
-                .take(90)
+                .take(100)
                 .map { it.key }
                 .toMutableList()
-            if (dynamicEdges.isEmpty()) {
+
+            if (dynamicEdges.isEmpty() && byKey.isEmpty()) {
                 CurriculumCatalog.BASELINE_SYNDROME_EDGES.forEach { e ->
                     if (e.first in nodeKeySet && e.second in nodeKeySet) dynamicEdges += e
                 }

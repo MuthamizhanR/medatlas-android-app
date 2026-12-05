@@ -82,11 +82,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.medatlas.qbank.R
+import com.medatlas.qbank.data.CurriculumCatalog
+import com.medatlas.qbank.ui.components.AppleMusicNowStudyingBar
 import com.medatlas.qbank.ui.components.BuzzwordCrossLinkDialog
 import com.medatlas.qbank.ui.components.FocusForestDialog
 import com.medatlas.qbank.ui.components.GlobalCommandSearchDialog
 import com.medatlas.qbank.ui.components.ImageLightboxOverlay
 import com.medatlas.qbank.ui.components.ImportFilesDialog
+import com.medatlas.qbank.ui.components.MedAtlasPulsePrismLogo
+import com.medatlas.qbank.ui.components.SpatialAmbientMeshBackdrop
 import com.medatlas.qbank.ui.screens.AtlasScreen
 import com.medatlas.qbank.ui.screens.FlashcardsScreen
 import com.medatlas.qbank.ui.screens.MediaScreen
@@ -293,6 +297,10 @@ fun MedAtlasApp(
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    SpatialAmbientMeshBackdrop(
+                        primaryBlob = studio.primary,
+                        secondaryBlob = Color(0xFF6366F1)
+                    )
                     AnimatedContent(
                         targetState = activeTab,
                         transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(70)) },
@@ -562,6 +570,18 @@ fun MedAtlasApp(
                             }
                         }
                     }
+
+                    // Persistent Apple Music-style Floating "Now Studying" Mini-Player Bar
+                    if (activeTab != PrimaryTab.STUDY) {
+                        NowStudyingDockOverlay(
+                            vm = vm,
+                            onResume = { activeTab = PrimaryTab.STUDY },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(horizontal = if (isTablet) 24.dp else 14.dp, vertical = 10.dp)
+                                .widthIn(max = 560.dp)
+                        )
+                    }
                 }
             }
         }
@@ -763,6 +783,26 @@ private fun StitchStudioNavigationRail(
 }
 
 @Composable
+private fun NowStudyingDockOverlay(
+    vm: MedAtlasViewModel,
+    onResume: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val study by vm.study.collectAsStateWithLifecycle()
+    if (study.questionIds.isEmpty()) return
+    val subMeta = CurriculumCatalog.SUBJECT_BY_ID[study.subjectId]
+    val accent = subMeta?.color ?: LocalStudioColors.current.primary
+    AppleMusicNowStudyingBar(
+        title = study.title.ifBlank { subMeta?.name ?: "Active Clinical Block" },
+        subtitle = subMeta?.name ?: study.subtitle,
+        progressText = "Q ${study.currentIndex + 1} / ${study.questionIds.size}",
+        accent = accent,
+        onResume = onResume,
+        modifier = modifier
+    )
+}
+
+@Composable
 private fun MedAtlasTopCommandBar(
     isTablet: Boolean,
     isPaperTheme: Boolean,
@@ -780,14 +820,14 @@ private fun MedAtlasTopCommandBar(
 ) {
     val studio = LocalStudioColors.current
     Surface(
-        color = studio.rail,
+        color = studio.rail.copy(alpha = 0.94f),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -796,28 +836,14 @@ private fun MedAtlasTopCommandBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (!isTablet) {
-                        Surface(
-                            shape = RoundedCornerShape(9.dp),
-                            color = studio.card,
-                            border = BorderStroke(1.dp, studio.border),
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_medatlas_brand),
-                                contentDescription = "MedAtlas OS",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
+                    MedAtlasPulsePrismLogo(size = 30.dp)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(
                             text = "MedAtlas",
-                            fontFamily = NewsreaderFamily,
+                            style = MaterialTheme.typography.titleLarge,
                             fontSize = if (isTablet) 20.sp else 19.sp,
                             color = studio.ink,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                         val crumb = if (activeTab == PrimaryTab.TOOLS && activeTool != ToolSection.HUB) {
                             activeTool.label
@@ -846,11 +872,11 @@ private fun MedAtlasTopCommandBar(
                             .weight(1f)
                             .padding(horizontal = 18.dp)
                             .widthIn(max = 420.dp)
-                            .height(38.dp)
+                            .height(40.dp)
                             .testTag("topbar_search_button")
                             .clickable(onClick = onOpenSearch),
-                        shape = RoundedCornerShape(10.dp),
-                        color = studio.card,
+                        shape = RoundedCornerShape(999.dp),
+                        color = studio.card.copy(alpha = 0.85f),
                         border = BorderStroke(1.dp, studio.border)
                     ) {
                         Row(
