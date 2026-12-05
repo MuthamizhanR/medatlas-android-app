@@ -166,7 +166,7 @@ interface MedAtlasDao {
     )
     suspend fun countQuestionsByConcept(keyPattern: String, labelPattern: String): Int
 
-    @Query("SELECT id, subjectId, chapter, buzzwordsCsv FROM questions LIMIT :limit")
+    @Query("SELECT id, subjectId, chapterTitle AS chapter, buzzwordsCsv FROM questions LIMIT :limit")
     suspend fun getBuzzwordProjections(limit: Int = 5000): List<QuestionBuzzwordProjection>
 
     @Query("SELECT id, stem FROM questions")
