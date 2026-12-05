@@ -94,22 +94,8 @@ import com.medatlas.qbank.data.ImportersAndCrypto
 import com.medatlas.qbank.data.VideoBookmark
 import com.medatlas.qbank.data.VideoNoteEntity
 import com.medatlas.qbank.ui.components.openExternalUrl
-import com.medatlas.qbank.ui.theme.AmberGold
-import com.medatlas.qbank.ui.theme.ClinicalTeal
-import com.medatlas.qbank.ui.theme.DiagnosticCyan
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
-import com.medatlas.qbank.ui.theme.SlateOutline
-import com.medatlas.qbank.ui.theme.SlateSurface
-import com.medatlas.qbank.ui.theme.SlateSurfaceElevated
-import com.medatlas.qbank.ui.theme.StitchEmerald
-import com.medatlas.qbank.ui.theme.StitchHigh
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
 import com.medatlas.qbank.viewmodel.PdfStudioViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,6 +116,7 @@ fun MediaScreen(
     onRecordLog: (String) -> Unit,
     onToast: (String) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var section by remember(initialSection) { mutableStateOf(initialSection) }
     var videoSubTab by remember { mutableStateOf("lectures") } // "lectures" or "schedule"
     var search by remember { mutableStateOf("") }
@@ -157,8 +144,8 @@ fun MediaScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         // Clean Segmented Switch: CoreBTR Lectures | Offline PDF Studio
         Surface(
-            color = SlateSurface,
-            border = BorderStroke(1.dp, SlateOutline),
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -247,7 +234,7 @@ fun MediaScreen(
                     }
                     Button(
                         onClick = { showAddVideoDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E)),
+                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E)),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -264,15 +251,15 @@ fun MediaScreen(
                         items(CurriculumCatalog.COREBTR_SCHEDULE) { wk ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = SlateSurface,
-                                border = BorderStroke(1.dp, SlateOutline),
+                                color = studio.card,
+                                border = BorderStroke(1.dp, studio.border),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
                                     modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Text(wk.week, style = MaterialTheme.typography.labelMedium, color = ClinicalTeal)
+                                    Text(wk.week, style = MaterialTheme.typography.labelMedium, color = studio.primary)
                                     Text(wk.title, style = MaterialTheme.typography.titleLarge)
                                     Text(wk.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -309,8 +296,8 @@ fun MediaScreen(
                                     .fillMaxWidth()
                                     .clickable { onSelectVideo(vid) },
                                 shape = RoundedCornerShape(16.dp),
-                                color = StitchLow,
-                                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.65f))
+                                color = studio.card,
+                                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.65f))
                             ) {
                                 Column {
                                     // Cinema Gradient Thumbnail Header
@@ -322,7 +309,7 @@ fun MediaScreen(
                                                 Brush.linearGradient(
                                                     listOf(
                                                         Color(0xFF0E1726),
-                                                        StitchPrimaryGlow.copy(alpha = 0.22f),
+                                                        studio.primary.copy(alpha = 0.22f),
                                                         Color(0xFF131B2E)
                                                     )
                                                 )
@@ -339,7 +326,7 @@ fun MediaScreen(
                                                 fontFamily = JetBrainsMonoFamily,
                                                 fontSize = 9.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = StitchPrimaryGlow,
+                                                color = studio.primary,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
                                         }
@@ -352,7 +339,7 @@ fun MediaScreen(
                                                 vid.size,
                                                 fontFamily = JetBrainsMonoFamily,
                                                 fontSize = 9.5.sp,
-                                                color = StitchOnSurfaceVariant,
+                                                color = studio.inkMuted,
                                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                             )
                                         }
@@ -361,13 +348,13 @@ fun MediaScreen(
                                                 .size(36.dp)
                                                 .align(Alignment.BottomEnd)
                                                 .clip(CircleShape)
-                                                .background(StitchPrimaryGlow),
+                                                .background(studio.primary),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 Icons.Outlined.PlayArrow,
                                                 contentDescription = "Play lecture",
-                                                tint = StitchOnPrimary,
+                                                tint = studio.onPrimary,
                                                 modifier = Modifier.size(22.dp)
                                             )
                                         }
@@ -380,7 +367,7 @@ fun MediaScreen(
                                             text = vid.title,
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = StitchOnSurface,
+                                            color = studio.ink,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -392,15 +379,15 @@ fun MediaScreen(
                                             if (hasPdf) {
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
-                                                    color = AmberGold.copy(alpha = 0.14f),
-                                                    border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.35f))
+                                                    color = studio.gold.copy(alpha = 0.14f),
+                                                    border = BorderStroke(1.dp, studio.gold.copy(alpha = 0.35f))
                                                 ) {
                                                     Text(
                                                         "Video + PDF Split",
                                                         fontFamily = JetBrainsMonoFamily,
                                                         fontSize = 9.5.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = AmberGold,
+                                                        color = studio.gold,
                                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                                     )
                                                 }
@@ -412,7 +399,7 @@ fun MediaScreen(
                                                 fontFamily = JetBrainsMonoFamily,
                                                 fontSize = 10.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = StitchPrimaryGlow
+                                                color = studio.primary
                                             )
                                         }
                                     }
@@ -431,7 +418,7 @@ fun MediaScreen(
         var url by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddVideoDialog = false },
-            containerColor = SlateSurface,
+            containerColor = studio.card,
             title = { Text("Add Video Lecture Link", style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -444,7 +431,7 @@ fun MediaScreen(
                 Button(
                     onClick = { onAddCustomVideo(title, subject, url); showAddVideoDialog = false },
                     enabled = title.isNotBlank() && url.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
                 ) { Text("Add", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
@@ -528,13 +515,13 @@ private fun LectureSplitWorkspace(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = StitchOnSurface
+                        color = studio.ink
                     )
                     Text(
                         "${video.subject} · ${video.size} · ${if (isDirectStream) "Native Media3" else "Embedded Stream"}",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
-                        color = DiagnosticCyan,
+                        color = studio.primary,
                         maxLines = 1
                     )
                 }
@@ -634,8 +621,8 @@ private fun LectureSplitWorkspace(
                         val active = playbackSpeed == spd
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (active) StitchPrimaryGlow.copy(alpha = 0.2f) else StitchHigh,
-                            border = BorderStroke(1.dp, if (active) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.35f)),
+                            color = if (active) studio.primary.copy(alpha = 0.2f) else studio.elevated,
+                            border = BorderStroke(1.dp, if (active) studio.primary else studio.border.copy(alpha = 0.35f)),
                             modifier = Modifier.clickable {
                                 playbackSpeed = spd
                                 exoPlayer.playbackParameters = PlaybackParameters(spd)
@@ -646,15 +633,15 @@ private fun LectureSplitWorkspace(
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                                color = if (active) studio.primary else studio.inkMuted,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                             )
                         }
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = StitchEmerald.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, StitchEmerald.copy(alpha = 0.45f)),
+                        color = studio.emerald.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, studio.emerald.copy(alpha = 0.45f)),
                         modifier = Modifier.clickable {
                             val sec = (exoPlayer.currentPosition / 1000L).coerceAtLeast(0L)
                             tsDraft = "%02d:%02d".format(sec / 60L, sec % 60L)
@@ -666,7 +653,7 @@ private fun LectureSplitWorkspace(
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = StitchEmerald,
+                            color = studio.emerald,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                         )
                     }
@@ -677,8 +664,8 @@ private fun LectureSplitWorkspace(
                         val active = splitMode == k
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (active) StitchPrimaryGlow.copy(alpha = 0.2f) else StitchLow,
-                            border = BorderStroke(1.dp, if (active) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.35f)),
+                            color = if (active) studio.primary.copy(alpha = 0.2f) else studio.card,
+                            border = BorderStroke(1.dp, if (active) studio.primary else studio.border.copy(alpha = 0.35f)),
                             modifier = Modifier.clickable { splitMode = k }
                         ) {
                             Text(
@@ -686,7 +673,7 @@ private fun LectureSplitWorkspace(
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                                color = if (active) studio.primary else studio.inkMuted,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                             )
                         }
@@ -696,8 +683,8 @@ private fun LectureSplitWorkspace(
                 if (video.blockId.isNotBlank()) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (rightPaneTab == "pdf") DiagnosticCyan.copy(alpha = 0.22f) else StitchLow,
-                        border = BorderStroke(1.dp, DiagnosticCyan.copy(alpha = 0.5f)),
+                        color = if (rightPaneTab == "pdf") studio.primary.copy(alpha = 0.22f) else studio.card,
+                        border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.5f)),
                         modifier = Modifier.clickable {
                             pdfViewModel.selectPdfByBlock(video.blockId, preferAnnotated = true)
                             rightPaneTab = if (rightPaneTab == "pdf") "notes" else "pdf"
@@ -709,13 +696,13 @@ private fun LectureSplitWorkspace(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = DiagnosticCyan, modifier = Modifier.size(13.dp))
+                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = studio.primary, modifier = Modifier.size(13.dp))
                             Text(
                                 if (rightPaneTab == "pdf") "Show Notes" else "Paired PDF Side-by-Side",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = DiagnosticCyan
+                                color = studio.primary
                             )
                         }
                     }
@@ -728,8 +715,8 @@ private fun LectureSplitWorkspace(
         Surface(
             modifier = mod.imePadding(),
             shape = RoundedCornerShape(16.dp),
-            color = SlateSurface,
-            border = BorderStroke(1.dp, SlateOutline)
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Tab Switcher: Live Notes | Paired PDF (both viewable simultaneously with Video!)

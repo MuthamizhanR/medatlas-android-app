@@ -75,17 +75,9 @@ import com.medatlas.qbank.data.StorageStats
 import com.medatlas.qbank.data.StudyModuleEntity
 import com.medatlas.qbank.data.SubjectAggregateRow
 import com.medatlas.qbank.data.SubjectProgressRow
-import com.medatlas.qbank.ui.theme.AmberGold
-import com.medatlas.qbank.ui.theme.ClinicalEmerald
-import com.medatlas.qbank.ui.theme.ClinicalRose
-import com.medatlas.qbank.ui.theme.ClinicalTeal
-import com.medatlas.qbank.ui.theme.DiagnosticCyan
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
-import com.medatlas.qbank.ui.theme.SlateOutline
-import com.medatlas.qbank.ui.theme.SlateSurface
-import com.medatlas.qbank.ui.theme.SlateSurfaceElevated
 import kotlin.math.roundToInt
 
 // -----------------------------------------------------------------------------
@@ -294,10 +286,10 @@ fun AnalyticsLabPane(
                             val subCor = progBySub[sub.id].orEmpty().sumOf { it.correctCount }
                             val acc = if (subAtt == 0) -1 else (subCor * 100f / subAtt).roundToInt()
                             val cellColor = when {
-                                acc < 0 -> SlateSurfaceElevated
-                                acc >= 75 -> ClinicalEmerald.copy(alpha = 0.25f)
-                                acc >= 50 -> AmberGold.copy(alpha = 0.22f)
-                                else -> ClinicalRose.copy(alpha = 0.25f)
+                                acc < 0 -> studio.cardAlt
+                                acc >= 75 -> studio.emerald.copy(alpha = 0.25f)
+                                acc >= 50 -> studio.gold.copy(alpha = 0.22f)
+                                else -> studio.rose.copy(alpha = 0.25f)
                             }
                             Surface(
                                 modifier = Modifier
@@ -305,14 +297,14 @@ fun AnalyticsLabPane(
                                     .clickable { onOpenSubject(sub.id) },
                                 shape = RoundedCornerShape(10.dp),
                                 color = cellColor,
-                                border = BorderStroke(1.dp, if (subTotal > 0) sub.color.copy(alpha = 0.55f) else SlateOutline)
+                                border = BorderStroke(1.dp, if (subTotal > 0) sub.color.copy(alpha = 0.55f) else studio.border)
                             ) {
                                 Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(sub.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
                                         text = if (acc >= 0) "$acc%" else "${subTotal}Q",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (acc >= 75) ClinicalEmerald else if (acc >= 50) AmberGold else if (acc >= 0) ClinicalRose else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (acc >= 75) studio.emerald else if (acc >= 50) studio.gold else if (acc >= 0) studio.rose else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -325,7 +317,7 @@ fun AnalyticsLabPane(
         }
 
         // Institute Accuracy Comparison + Speed-vs-Accuracy Quadrant
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Institute-vs-Institute Accuracy", style = MaterialTheme.typography.titleLarge)
                 val byInst = remember(subjectAggregates, subjectProgressAggregates) {
@@ -345,13 +337,13 @@ fun AnalyticsLabPane(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(inst, style = MaterialTheme.typography.titleSmall)
-                                Text("$acc% ($att solved)", style = MaterialTheme.typography.labelSmall, color = ClinicalTeal)
+                                Text("$acc% ($att solved)", style = MaterialTheme.typography.labelSmall, color = studio.primary)
                             }
                             LinearProgressIndicator(
                                 progress = { (acc / 100f).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(999.dp)),
-                                color = CurriculumCatalog.INSTITUTE_COLORS[inst] ?: DiagnosticCyan,
-                                trackColor = SlateSurfaceElevated
+                                color = CurriculumCatalog.INSTITUTE_COLORS[inst] ?: studio.primary,
+                                trackColor = studio.cardAlt
                             )
                         }
                     }
@@ -360,7 +352,7 @@ fun AnalyticsLabPane(
         }
 
         // Speed vs Accuracy Quadrant Scatter Matrix
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Speed vs. Accuracy Quadrant Matrix", style = MaterialTheme.typography.titleLarge)
                 Text("Top-left: Fast & Mastered · Top-right: Slow & Accurate · Bottom-left: Impulsive · Bottom-right: Concept Gap", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -381,11 +373,11 @@ fun AnalyticsLabPane(
                         .fillMaxWidth()
                         .height(175.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(SlateSurfaceElevated)
+                        .background(studio.cardAlt)
                 ) {
                     val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-                    drawLine(SlateOutline, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
-                    drawLine(SlateOutline, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
+                    drawLine(studio.border, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
+                    drawLine(studio.border, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
                     dots.forEach { (color, xNorm, yAcc) ->
                         val cx = xNorm * size.width
                         val cy = (1f - yAcc) * size.height
@@ -397,7 +389,7 @@ fun AnalyticsLabPane(
         }
 
         // Error-Reason Diagnostics & 7-Day FSRS Forecast
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Error-Reason Diagnostics", style = MaterialTheme.typography.titleLarge)
                 val errGroups = CurriculumCatalog.ERROR_REASONS.map { (k, lbl) ->
@@ -417,13 +409,13 @@ fun AnalyticsLabPane(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(lbl, style = MaterialTheme.typography.titleSmall)
-                            Text("${ids.size} Qs →", style = MaterialTheme.typography.labelMedium, color = ClinicalRose)
+                            Text("${ids.size} Qs →", style = MaterialTheme.typography.labelMedium, color = studio.rose)
                         }
                         LinearProgressIndicator(
                             progress = { if (totalErr == 0) 0f else ids.size.toFloat() / totalErr },
                             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
-                            color = ClinicalRose,
-                            trackColor = SlateSurfaceElevated
+                            color = studio.rose,
+                            trackColor = studio.cardAlt
                         )
                     }
                 }
@@ -431,7 +423,7 @@ fun AnalyticsLabPane(
         }
 
         // 7-Day FSRS Review Forecast Bar Chart
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("7-Day FSRS Review Forecast", style = MaterialTheme.typography.titleLarge)
                 val now = System.currentTimeMillis()
@@ -449,14 +441,14 @@ fun AnalyticsLabPane(
                         .fillMaxWidth()
                         .height(120.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(SlateSurfaceElevated)
+                        .background(studio.cardAlt)
                         .padding(12.dp)
                 ) {
                     val slotW = size.width / 7f
                     buckets.forEachIndexed { idx, count ->
                         val barH = (count.toFloat() / maxBucket) * (size.height - 10f)
                         drawRoundRect(
-                            color = if (idx == 0) ClinicalTeal else DiagnosticCyan,
+                            color = if (idx == 0) studio.primary else studio.primary,
                             topLeft = Offset(idx * slotW + slotW * 0.22f, size.height - barH),
                             size = Size(slotW * 0.56f, barH.coerceAtLeast(4.dp.toPx())),
                             cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
@@ -472,21 +464,21 @@ fun AnalyticsLabPane(
         }
 
         // Top Cross-Linked Clinical Buzzwords
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Cross-Linked Clinical Buzzwords", style = MaterialTheme.typography.titleLarge)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CurriculumCatalog.CLINICAL_CONCEPTS.take(14).forEach { c ->
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = SlateSurfaceElevated,
-                            border = BorderStroke(1.dp, ClinicalTeal.copy(alpha = 0.45f)),
+                            color = studio.cardAlt,
+                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.45f)),
                             modifier = Modifier.clickable { onOpenBuzzword(c.key) }
                         ) {
                             Text(
                                 text = c.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = ClinicalTeal,
+                                color = studio.primary,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
@@ -518,6 +510,7 @@ fun LibraryVaultPane(
     onResetProgress: () -> Unit,
     onWipeAll: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var vaultPin by remember { mutableStateOf("") }
     var editingModule by remember { mutableStateOf<StudyModuleEntity?>(null) }
     var confirmAction by remember { mutableStateOf<String?>(null) }
@@ -562,7 +555,7 @@ fun LibraryVaultPane(
                 Button(
                     onClick = onOpenImport,
                     modifier = Modifier.testTag("library_import_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
@@ -577,33 +570,33 @@ fun LibraryVaultPane(
                 label = "MODULES",
                 value = modules.size.toString(),
                 sub = "Room SQLite",
-                accent = DiagnosticCyan
+                accent = studio.primary
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "MCQS",
                 value = totalQuestionCount.toString(),
                 sub = "Offline indexed",
-                accent = ClinicalTeal
+                accent = studio.primary
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "FSRS CARDS",
                 value = flashcards.size.toString(),
                 sub = "Unified deck",
-                accent = AmberGold
+                accent = studio.gold
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "PDF CACHE",
                 value = "${storageStats.pdfCount}",
                 sub = String.format("%.1f MB", storageStats.pdfSizeMb),
-                accent = ClinicalEmerald
+                accent = studio.emerald
             )
         }
 
         // Installed Modules List
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Installed Study Modules", style = MaterialTheme.typography.titleLarge)
                 if (modules.isEmpty()) {
@@ -616,8 +609,8 @@ fun LibraryVaultPane(
                     modules.forEach { mod ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = SlateSurfaceElevated,
-                            border = BorderStroke(1.dp, SlateOutline),
+                            color = studio.cardAlt,
+                            border = BorderStroke(1.dp, studio.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -634,10 +627,10 @@ fun LibraryVaultPane(
                                     )
                                 }
                                 IconButton(onClick = { editingModule = mod }) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit module", tint = DiagnosticCyan)
+                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit module", tint = studio.primary)
                                 }
                                 IconButton(onClick = { onDeleteModule(mod.id) }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete module", tint = ClinicalRose)
+                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete module", tint = studio.rose)
                                 }
                             }
                         }
@@ -647,13 +640,13 @@ fun LibraryVaultPane(
         }
 
         // AES-256 Encrypted Vault & Memory Manager
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("AES-256 Encrypted Vault & Storage", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Local Vault: ${storageStats.dataPath} (${String.format("%.2f", storageStats.totalDataMb)} MB used)",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ClinicalTeal
+                    color = studio.primary
                 )
                 OutlinedTextField(
                     value = vaultPin,
@@ -670,7 +663,7 @@ fun LibraryVaultPane(
                 ) {
                     Button(
                         onClick = { exportLauncher.launch("MedAtlas_Vault_Backup.medatlas") },
-                        colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
                     ) {
                         Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
@@ -692,7 +685,7 @@ fun LibraryVaultPane(
 
         // Background Transfer Activity Log
         if (downloadHistory.isNotEmpty()) {
-            Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Recent Offline Transfers", style = MaterialTheme.typography.titleMedium)
                     downloadHistory.take(8).forEach { entry ->
@@ -703,18 +696,18 @@ fun LibraryVaultPane(
         }
 
         // Danger Zone
-        Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF1F1317), border = BorderStroke(1.dp, ClinicalRose.copy(alpha = 0.4f)), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF1F1317), border = BorderStroke(1.dp, studio.rose.copy(alpha = 0.4f)), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Danger Zone", style = MaterialTheme.typography.titleMedium, color = ClinicalRose)
+                Text("Danger Zone", style = MaterialTheme.typography.titleMedium, color = studio.rose)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = { confirmAction = "reset" },
-                        border = BorderStroke(1.dp, ClinicalRose)
-                    ) { Text("Reset Study Progress", color = ClinicalRose) }
+                        border = BorderStroke(1.dp, studio.rose)
+                    ) { Text("Reset Study Progress", color = studio.rose) }
                     OutlinedButton(
                         onClick = { confirmAction = "wipe" },
-                        border = BorderStroke(1.dp, ClinicalRose)
-                    ) { Text("Wipe Imported Data", color = ClinicalRose) }
+                        border = BorderStroke(1.dp, studio.rose)
+                    ) { Text("Wipe Imported Data", color = studio.rose) }
                 }
             }
         }
@@ -730,7 +723,7 @@ fun LibraryVaultPane(
 
         AlertDialog(
             onDismissRequest = { editingModule = null },
-            containerColor = SlateSurface,
+            containerColor = studio.card,
             title = { Text("Edit Module Metadata") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -750,8 +743,8 @@ fun LibraryVaultPane(
                         listOf("qbank", "pyq", "exam").forEach { v ->
                             OutlinedButton(
                                 onClick = { vault = v },
-                                border = BorderStroke(1.dp, if (vault == v) ClinicalTeal else SlateOutline)
-                            ) { Text(v.uppercase(), color = if (vault == v) ClinicalTeal else MaterialTheme.colorScheme.onSurface) }
+                                border = BorderStroke(1.dp, if (vault == v) studio.primary else studio.border)
+                            ) { Text(v.uppercase(), color = if (vault == v) studio.primary else MaterialTheme.colorScheme.onSurface) }
                         }
                     }
                 }
@@ -759,7 +752,7 @@ fun LibraryVaultPane(
             confirmButton = {
                 Button(
                     onClick = { onUpdateModule(mod.id, title, inst, subId, vault); editingModule = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
                 ) { Text("Save", fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = { editingModule = null }) { Text("Cancel") } }
@@ -769,7 +762,7 @@ fun LibraryVaultPane(
     confirmAction?.let { act ->
         AlertDialog(
             onDismissRequest = { confirmAction = null },
-            containerColor = SlateSurface,
+            containerColor = studio.card,
             title = { Text(if (act == "reset") "Reset Study Progress?" else "Wipe All Imported Modules?") },
             text = {
                 Text(
@@ -783,7 +776,7 @@ fun LibraryVaultPane(
                         if (act == "reset") onResetProgress() else onWipeAll()
                         confirmAction = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = ClinicalRose, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.rose, contentColor = Color.White)
                 ) { Text("Confirm") }
             },
             dismissButton = { TextButton(onClick = { confirmAction = null }) { Text("Cancel") } }

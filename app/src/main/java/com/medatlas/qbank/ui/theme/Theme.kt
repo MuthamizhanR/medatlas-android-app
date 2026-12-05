@@ -1,5 +1,6 @@
 package com.medatlas.qbank.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -8,14 +9,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.medatlas.qbank.R
 
 val NewsreaderFamily = FontFamily(
@@ -47,139 +51,132 @@ val JetBrainsMonoFamily = FontFamily(
 )
 
 // -----------------------------------------------------------------------------
-// MedAtlas OS v7.0 — Rebuilt Obsidian Aurora Studio (Dark) & Crisp Editorial Daylight (Light)
+// MedAtlas OS v8.0 — Warm Clinical Atelier (Scorched-Earth Theme Replacement)
+// Zero legacy public Stitch* constants: compiler enforces LocalStudioColors.current everywhere.
 // -----------------------------------------------------------------------------
-val StitchLowest = Color(0xFF06080D)           // Ultra-deep OLED Rail, Topbar, Canvas Wells
-val StitchSurface = Color(0xFF0B0F17)          // Primary Workspace Canvas
-val StitchLow = Color(0xFF121826)              // Level-1 Elevated Cards & Inspector
-val StitchContainer = Color(0xFF192234)        // Nested Telemetry Tiles & Floating Pills
-val StitchHigh = Color(0xFF222D44)             // Raised Buttons, Active Chapter Card, Chips
-val StitchHighest = Color(0xFF2E3B57)          // Progress Tracks & Raised Highlights
 
-val StitchOnSurface = Color(0xFFF4F7FB)
-val StitchOnSurfaceVariant = Color(0xFF8E9BB0)
-val StitchOutline = Color(0xFF3A4763)
-val StitchOutlineVariant = Color(0xFF222B3F)
+// Deep Espresso / Charcoal Dark Palette
+private val AtelierDarkRail = Color(0xFF0A0908)
+private val AtelierDarkCanvas = Color(0xFF0E0C0A)
+private val AtelierDarkCard = Color(0xFF171411)
+private val AtelierDarkCardAlt = Color(0xFF211C18)
+private val AtelierDarkElevated = Color(0xFF2C2520)
+private val AtelierDarkTrack = Color(0xFF3A322B)
+private val AtelierDarkBorder = Color(0xFF352D26)
+private val AtelierDarkInk = Color(0xFFF6F1EA)
+private val AtelierDarkInkMuted = Color(0xFFA69B8E)
+private val AtelierDarkPrimary = Color(0xFFE86A4A)        // Terracotta-Coral
+private val AtelierDarkOnPrimary = Color(0xFF1E0B05)
+private val AtelierDarkEmerald = Color(0xFF2E9E76)        // Sage Emerald
+private val AtelierDarkGold = Color(0xFFD9A441)           // Warm Brass
+private val AtelierDarkRose = Color(0xFFE85D75)           // Clinical Coral Rose
 
-val StitchPrimaryGlow = Color(0xFF00E5B0)      // Electric Jade Primary Accent
-val StitchMintCore = Color(0xFF00C89A)         // Active Accent Container
-val StitchPrimaryDim = Color(0xFF00B88A)
-val StitchOnPrimary = Color(0xFF001E17)
-val StitchOnPrimaryContainer = Color(0xFF003B2A)
+// Warm Ivory Paper Light Palette (NEW DEFAULT)
+private val AtelierLightRail = Color(0xFFEFE9DE)
+private val AtelierLightCanvas = Color(0xFFF8F5EF)
+private val AtelierLightCard = Color(0xFFFFFDF9)
+private val AtelierLightCardAlt = Color(0xFFF2ECE1)
+private val AtelierLightElevated = Color(0xFFE8E0D2)
+private val AtelierLightTrack = Color(0xFFDED5C5)
+private val AtelierLightBorder = Color(0xFFE0D7C6)
+private val AtelierLightInk = Color(0xFF1C1815)
+private val AtelierLightInkMuted = Color(0xFF6B6258)
+private val AtelierLightPrimary = Color(0xFFD45534)       // Rich Terracotta (WCAG AA on Ivory)
+private val AtelierLightOnPrimary = Color(0xFFFFFFFF)
+private val AtelierLightEmerald = Color(0xFF237D5D)       // Deep Sage Emerald
+private val AtelierLightGold = Color(0xFFB37D20)          // Antique Warm Brass
+private val AtelierLightRose = Color(0xFFC43A4B)          // Editorial Crimson
 
-val StitchEmerald = Color(0xFF34D399)          // Secondary / Focus Forest / Accuracy Good
-val StitchEmeraldContainer = Color(0xFF059669)
-val StitchOnEmerald = Color(0xFF022C22)
-
-val StitchGold = Color(0xFFF6C158)             // Warm Champagne Gold Pearl
-val StitchGoldContainer = Color(0xFFC28624)
-val StitchOnGold = Color(0xFF2E1900)
-
-val StitchRose = Color(0xFFFF5E7E)             // Luminous Clinical Coral Error
-val StitchRoseContainer = Color(0xFF9F1239)
-val StitchOnRose = Color(0xFF4C0519)
-val StitchOnRoseContainer = Color(0xFFFFE4E6)
-
-// Semantic Aliases (Propagates v7.0 Palette Across Every Screen Seamlessly)
-val ObsidianBg = StitchSurface
-val SlateSurface = StitchLow
-val SlateSurfaceElevated = StitchContainer
-val SlateSurfaceHigher = StitchHigh
-val SlateOutline = StitchOutlineVariant.copy(alpha = 0.60f)
-val ClinicalTeal = StitchPrimaryGlow
-val ClinicalTealDark = StitchMintCore
-val DiagnosticCyan = StitchPrimaryDim
-val AmberGold = StitchGold
-val ClinicalEmerald = StitchEmerald
-val ClinicalRose = StitchRose
-val InkLight = StitchOnSurface
-val InkMuted = StitchOnSurfaceVariant
-
-// Crisp Editorial Daylight Paper Tokens
+// Warm Editorial Paper Callout Tokens (Clinical Explanations & Article Reader)
 data class PaperColors(
-    val background: Color = Color(0xFFF7F4ED),
-    val sheet: Color = Color(0xFFFFFFFF),
-    val sheetAlt: Color = Color(0xFFEFECE3),
-    val border: Color = Color(0xFFE2DCD0),
-    val ink: Color = Color(0xFF141821),
-    val muted: Color = Color(0xFF606978),
-    val coreBg: Color = Color(0xFFEBF5FB),
-    val coreBorder: Color = Color(0xFF1D628F),
-    val pearlBg: Color = Color(0xFFE6F6F1),
-    val pearlBorder: Color = Color(0xFF0A7B66),
-    val pyqBg: Color = Color(0xFFFEF2F2),
-    val pyqBorder: Color = Color(0xFFC43E4B),
-    val whyBg: Color = Color(0xFFFDF8EB),
-    val whyBorder: Color = Color(0xFFA66E1E),
-    val mnemonicBg: Color = Color(0xFFF5EEF8),
-    val mnemonicBorder: Color = Color(0xFF6C3483),
-    val rxBg: Color = Color(0xFFFDF2E9),
-    val rxBorder: Color = Color(0xFFBA4A00),
-    val correctBg: Color = Color(0xFFECFDF5),
-    val correctBorder: Color = Color(0xFF1E7E5B),
-    val wrongBg: Color = Color(0xFFFEF2F2),
-    val wrongBorder: Color = Color(0xFFC43E4B)
+    val background: Color = AtelierLightCanvas,
+    val sheet: Color = AtelierLightCard,
+    val sheetAlt: Color = AtelierLightCardAlt,
+    val border: Color = AtelierLightBorder,
+    val ink: Color = AtelierLightInk,
+    val muted: Color = AtelierLightInkMuted,
+    val coreBg: Color = Color(0xFFF4EDE4),
+    val coreBorder: Color = AtelierLightPrimary,
+    val pearlBg: Color = Color(0xFFEAF4EE),
+    val pearlBorder: Color = AtelierLightEmerald,
+    val pyqBg: Color = Color(0xFFFDF0F1),
+    val pyqBorder: Color = AtelierLightRose,
+    val whyBg: Color = Color(0xFFFBF5E7),
+    val whyBorder: Color = AtelierLightGold,
+    val mnemonicBg: Color = Color(0xFFF4EEF7),
+    val mnemonicBorder: Color = Color(0xFF7A4988),
+    val rxBg: Color = Color(0xFFFDF2EA),
+    val rxBorder: Color = Color(0xFFC25B28),
+    val correctBg: Color = Color(0xFFEAF6F0),
+    val correctBorder: Color = AtelierLightEmerald,
+    val wrongBg: Color = Color(0xFFFDF0F1),
+    val wrongBorder: Color = AtelierLightRose
 )
 
 val LocalPaperColors = staticCompositionLocalOf { PaperColors() }
 
-private val DarkClinicalColorScheme = darkColorScheme(
-    primary = StitchPrimaryGlow,
-    onPrimary = StitchOnPrimary,
-    primaryContainer = StitchMintCore,
-    onPrimaryContainer = StitchOnPrimaryContainer,
-    secondary = StitchEmerald,
-    onSecondary = StitchOnEmerald,
-    secondaryContainer = StitchEmeraldContainer,
-    onSecondaryContainer = Color(0xFF004320),
-    tertiary = StitchGold,
-    onTertiary = StitchOnGold,
-    tertiaryContainer = StitchGoldContainer,
-    onTertiaryContainer = Color(0xFF5D4B00),
-    background = StitchSurface,
-    onBackground = StitchOnSurface,
-    surface = StitchSurface,
-    onSurface = StitchOnSurface,
-    surfaceVariant = StitchHigh,
-    onSurfaceVariant = StitchOnSurfaceVariant,
-    surfaceContainerLowest = StitchLowest,
-    surfaceContainerLow = StitchLow,
-    surfaceContainer = StitchContainer,
-    surfaceContainerHigh = StitchHigh,
-    surfaceContainerHighest = StitchHighest,
-    outline = StitchOutline,
-    outlineVariant = StitchOutlineVariant,
-    error = StitchRose,
-    onError = StitchOnRose,
-    errorContainer = StitchRoseContainer,
-    onErrorContainer = StitchOnRoseContainer
+private val DarkAtelierColorScheme = darkColorScheme(
+    primary = AtelierDarkPrimary,
+    onPrimary = AtelierDarkOnPrimary,
+    primaryContainer = Color(0xFF4A1F13),
+    onPrimaryContainer = Color(0xFFFFDBD1),
+    secondary = AtelierDarkEmerald,
+    onSecondary = Color(0xFF04261B),
+    secondaryContainer = Color(0xFF113C2D),
+    onSecondaryContainer = Color(0xFFC9F2E1),
+    tertiary = AtelierDarkGold,
+    onTertiary = Color(0xFF2B1C00),
+    tertiaryContainer = Color(0xFF45310A),
+    onTertiaryContainer = Color(0xFFFBE5B5),
+    background = AtelierDarkCanvas,
+    onBackground = AtelierDarkInk,
+    surface = AtelierDarkCanvas,
+    onSurface = AtelierDarkInk,
+    surfaceVariant = AtelierDarkElevated,
+    onSurfaceVariant = AtelierDarkInkMuted,
+    surfaceContainerLowest = AtelierDarkRail,
+    surfaceContainerLow = AtelierDarkCard,
+    surfaceContainer = AtelierDarkCardAlt,
+    surfaceContainerHigh = AtelierDarkElevated,
+    surfaceContainerHighest = AtelierDarkTrack,
+    outline = Color(0xFF52473D),
+    outlineVariant = AtelierDarkBorder,
+    error = AtelierDarkRose,
+    onError = Color(0xFF3E0815),
+    errorContainer = Color(0xFF6B1528),
+    onErrorContainer = Color(0xFFFFDCE2)
 )
 
-private val CrispPaperColorScheme = lightColorScheme(
-    primary = Color(0xFF0A7B66),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE6F6F1),
-    onPrimaryContainer = Color(0xFF064B3E),
-    secondary = Color(0xFF1D628F),
+private val LightAtelierColorScheme = lightColorScheme(
+    primary = AtelierLightPrimary,
+    onPrimary = AtelierLightOnPrimary,
+    primaryContainer = Color(0xFFFBE4DC),
+    onPrimaryContainer = Color(0xFF6B200D),
+    secondary = AtelierLightEmerald,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEBF5FB),
-    onSecondaryContainer = Color(0xFF0E2F44),
-    tertiary = Color(0xFFA66E1E),
+    secondaryContainer = Color(0xFFE2F3EB),
+    onSecondaryContainer = Color(0xFF0E402E),
+    tertiary = AtelierLightGold,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFDF8EB),
-    onTertiaryContainer = Color(0xFF6B440E),
-    background = Color(0xFFF7F4ED),
-    onBackground = Color(0xFF141821),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF141821),
-    surfaceVariant = Color(0xFFEFECE3),
-    onSurfaceVariant = Color(0xFF606978),
-    outline = Color(0xFFCFC8B8),
-    outlineVariant = Color(0xFFE2DCD0),
-    error = Color(0xFFC43E4B),
+    tertiaryContainer = Color(0xFFFAF0D7),
+    onTertiaryContainer = Color(0xFF5B3D08),
+    background = AtelierLightCanvas,
+    onBackground = AtelierLightInk,
+    surface = AtelierLightCard,
+    onSurface = AtelierLightInk,
+    surfaceVariant = AtelierLightCardAlt,
+    onSurfaceVariant = AtelierLightInkMuted,
+    surfaceContainerLowest = AtelierLightCard,
+    surfaceContainerLow = AtelierLightCanvas,
+    surfaceContainer = AtelierLightCardAlt,
+    surfaceContainerHigh = AtelierLightElevated,
+    surfaceContainerHighest = AtelierLightTrack,
+    outline = Color(0xFFC8BCA8),
+    outlineVariant = AtelierLightBorder,
+    error = AtelierLightRose,
     onError = Color.White,
-    errorContainer = Color(0xFFFEF2F2),
-    onErrorContainer = Color(0xFF991B1B)
+    errorContainer = Color(0xFFFDECEF),
+    onErrorContainer = Color(0xFF7F1624)
 )
 
 val MedAtlasTypography = Typography(
@@ -262,11 +259,11 @@ val MedAtlasTypography = Typography(
 )
 
 val MedAtlasShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(26.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 data class StudioColors(
@@ -289,55 +286,67 @@ data class StudioColors(
 
 val DarkStudioColors = StudioColors(
     isLight = false,
-    rail = StitchLowest,
-    canvas = StitchSurface,
-    card = StitchLow,
-    cardAlt = StitchContainer,
-    elevated = StitchHigh,
-    track = StitchHighest,
-    border = StitchOutlineVariant.copy(alpha = 0.72f),
-    ink = StitchOnSurface,
-    inkMuted = StitchOnSurfaceVariant,
-    primary = StitchPrimaryGlow,
-    onPrimary = StitchOnPrimary,
-    emerald = StitchEmerald,
-    gold = StitchGold,
-    rose = StitchRose
+    rail = AtelierDarkRail,
+    canvas = AtelierDarkCanvas,
+    card = AtelierDarkCard,
+    cardAlt = AtelierDarkCardAlt,
+    elevated = AtelierDarkElevated,
+    track = AtelierDarkTrack,
+    border = AtelierDarkBorder,
+    ink = AtelierDarkInk,
+    inkMuted = AtelierDarkInkMuted,
+    primary = AtelierDarkPrimary,
+    onPrimary = AtelierDarkOnPrimary,
+    emerald = AtelierDarkEmerald,
+    gold = AtelierDarkGold,
+    rose = AtelierDarkRose
 )
 
 val LightPaperStudioColors = StudioColors(
     isLight = true,
-    rail = Color(0xFFEDE9DF),
-    canvas = Color(0xFFF7F4ED),
-    card = Color(0xFFFFFFFF),
-    cardAlt = Color(0xFFEFECE3),
-    elevated = Color(0xFFE6E1D5),
-    track = Color(0xFFDAD4C6),
-    border = Color(0xFFE2DCD0),
-    ink = Color(0xFF141821),
-    inkMuted = Color(0xFF606978),
-    primary = Color(0xFF0A7B66),
-    onPrimary = Color(0xFFFFFFFF),
-    emerald = Color(0xFF1E7E5B),
-    gold = Color(0xFFA66E1E),
-    rose = Color(0xFFC43E4B)
+    rail = AtelierLightRail,
+    canvas = AtelierLightCanvas,
+    card = AtelierLightCard,
+    cardAlt = AtelierLightCardAlt,
+    elevated = AtelierLightElevated,
+    track = AtelierLightTrack,
+    border = AtelierLightBorder,
+    ink = AtelierLightInk,
+    inkMuted = AtelierLightInkMuted,
+    primary = AtelierLightPrimary,
+    onPrimary = AtelierLightOnPrimary,
+    emerald = AtelierLightEmerald,
+    gold = AtelierLightGold,
+    rose = AtelierLightRose
 )
 
-val LocalStudioColors = staticCompositionLocalOf { DarkStudioColors }
-val LocalIsPaperTheme = staticCompositionLocalOf { false }
+val LocalStudioColors = staticCompositionLocalOf { LightPaperStudioColors }
+val LocalIsPaperTheme = staticCompositionLocalOf { true }
 
 @Composable
 fun MedAtlasTheme(
-    isPaperTheme: Boolean = false,
+    isPaperTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = isPaperTheme
+                controller.isAppearanceLightNavigationBars = isPaperTheme
+            }
+        }
+    }
+
     CompositionLocalProvider(
         LocalPaperColors provides PaperColors(),
         LocalStudioColors provides if (isPaperTheme) LightPaperStudioColors else DarkStudioColors,
         LocalIsPaperTheme provides isPaperTheme
     ) {
         MaterialTheme(
-            colorScheme = if (isPaperTheme) CrispPaperColorScheme else DarkClinicalColorScheme,
+            colorScheme = if (isPaperTheme) LightAtelierColorScheme else DarkAtelierColorScheme,
             typography = MedAtlasTypography,
             shapes = MedAtlasShapes,
             content = content
@@ -348,7 +357,7 @@ fun MedAtlasTheme(
 @Composable
 fun WarmPaperScope(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = CrispPaperColorScheme,
+        colorScheme = LightAtelierColorScheme,
         typography = MedAtlasTypography,
         shapes = MedAtlasShapes,
         content = content

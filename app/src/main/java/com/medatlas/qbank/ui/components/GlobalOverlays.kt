@@ -86,23 +86,9 @@ import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.FocusSessionEntity
 import com.medatlas.qbank.data.QuestionEntity
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
-import com.medatlas.qbank.ui.theme.StitchContainer
-import com.medatlas.qbank.ui.theme.StitchEmerald
-import com.medatlas.qbank.ui.theme.StitchGold
-import com.medatlas.qbank.ui.theme.StitchHigh
-import com.medatlas.qbank.ui.theme.StitchHighest
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchLowest
-import com.medatlas.qbank.ui.theme.StitchMintCore
-import com.medatlas.qbank.ui.theme.StitchOnEmerald
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
-import com.medatlas.qbank.ui.theme.StitchRose
 import com.medatlas.qbank.viewmodel.BuzzwordSheetState
 import com.medatlas.qbank.viewmodel.FocusForestState
 import java.text.SimpleDateFormat
@@ -123,6 +109,7 @@ fun FocusForestDialog(
     onSetSound: (AmbientSoundMode) -> Unit,
     onToggleTimer: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     val sp = CurriculumCatalog.FOCUS_SPECIES[focus.speciesIdx]
     val totalSec = (focus.durationMins * 60).coerceAtLeast(1)
     val progress = ((totalSec - focus.remainingSec).toFloat() / totalSec.toFloat()).coerceIn(0f, 1f)
@@ -164,8 +151,8 @@ fun FocusForestDialog(
                 .widthIn(max = 540.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            color = StitchLowest,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.5f))
+            color = studio.rail,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.5f))
         ) {
             Column(
                 modifier = Modifier
@@ -176,8 +163,8 @@ fun FocusForestDialog(
                 // Stitch Top Header Card
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f)),
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -192,12 +179,12 @@ fun FocusForestDialog(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = StitchEmerald.copy(alpha = 0.14f),
-                                border = BorderStroke(1.dp, StitchEmerald.copy(alpha = 0.35f)),
+                                color = studio.emerald.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, studio.emerald.copy(alpha = 0.35f)),
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Outlined.Forest, contentDescription = null, tint = StitchEmerald, modifier = Modifier.size(22.dp))
+                                    Icon(Icons.Outlined.Forest, contentDescription = null, tint = studio.emerald, modifier = Modifier.size(22.dp))
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
@@ -210,20 +197,20 @@ fun FocusForestDialog(
                                         fontFamily = NewsreaderFamily,
                                         fontSize = 19.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = StitchOnSurface,
+                                        color = studio.ink,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = if (focus.isRunning) StitchEmerald.copy(alpha = 0.18f) else StitchHigh
+                                        color = if (focus.isRunning) studio.emerald.copy(alpha = 0.18f) else studio.elevated
                                     ) {
                                         Text(
                                             text = if (focus.isRunning) "LIVE MODE" else "OFFLINE",
                                             fontFamily = JetBrainsMonoFamily,
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (focus.isRunning) StitchEmerald else StitchPrimaryGlow,
+                                            color = if (focus.isRunning) studio.emerald else studio.primary,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
@@ -232,12 +219,12 @@ fun FocusForestDialog(
                                     text = "Deep Offline Clinical Concentration",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
-                                    color = StitchOnSurfaceVariant
+                                    color = studio.inkMuted
                                 )
                             }
                         }
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Close Focus Forest", tint = StitchOnSurfaceVariant)
+                            Icon(Icons.Outlined.Close, contentDescription = "Close Focus Forest", tint = studio.inkMuted)
                         }
                     }
                 }
@@ -245,8 +232,8 @@ fun FocusForestDialog(
                 // Glowing Botanical Centerpiece Stage
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -274,7 +261,7 @@ fun FocusForestDialog(
                                 )
                                 // Ring track
                                 drawArc(
-                                    color = StitchHighest,
+                                    color = studio.track,
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
@@ -285,7 +272,7 @@ fun FocusForestDialog(
                                 // Progress sweep
                                 val sweep = if (focus.isRunning) (360f * progress).coerceAtLeast(18f) else 255f
                                 drawArc(
-                                    brush = Brush.sweepGradient(listOf(sp.leafSecondary, sp.leafPrimary, StitchPrimaryGlow)),
+                                    brush = Brush.sweepGradient(listOf(sp.leafSecondary, sp.leafPrimary, studio.primary)),
                                     startAngle = -90f,
                                     sweepAngle = sweep,
                                     useCenter = false,
@@ -301,14 +288,14 @@ fun FocusForestDialog(
 
                                 // Subtle root tendrils
                                 drawLine(
-                                    color = StitchOutlineVariant.copy(alpha = 0.65f),
+                                    color = studio.border.copy(alpha = 0.65f),
                                     start = Offset(cx, baseY),
                                     end = Offset(cx - 22.dp.toPx(), baseY + 14.dp.toPx()),
                                     strokeWidth = 1.6.dp.toPx(),
                                     cap = StrokeCap.Round
                                 )
                                 drawLine(
-                                    color = StitchOutlineVariant.copy(alpha = 0.65f),
+                                    color = studio.border.copy(alpha = 0.65f),
                                     start = Offset(cx, baseY),
                                     end = Offset(cx + 22.dp.toPx(), baseY + 14.dp.toPx()),
                                     strokeWidth = 1.6.dp.toPx(),
@@ -326,7 +313,7 @@ fun FocusForestDialog(
                                 val tiers = listOf(
                                     Triple(baseY - trunkH + 4.dp.toPx(), 42.dp.toPx() * g, sp.leafSecondary),
                                     Triple(baseY - trunkH - 22.dp.toPx() * g, 34.dp.toPx() * g, sp.leafPrimary),
-                                    Triple(baseY - trunkH - 46.dp.toPx() * g, 24.dp.toPx() * g, StitchPrimaryGlow.copy(alpha = 0.9f))
+                                    Triple(baseY - trunkH - 46.dp.toPx() * g, 24.dp.toPx() * g, studio.primary.copy(alpha = 0.9f))
                                 )
                                 tiers.forEach { (yBottom, halfW, col) ->
                                     val tierH = halfW * 1.15f
@@ -341,7 +328,7 @@ fun FocusForestDialog(
 
                                 // Floating botanical spores
                                 drawCircle(sp.blossomColor, radius = 2.6.dp.toPx(), center = Offset(cx - 40.dp.toPx(), cy - 16.dp.toPx()))
-                                drawCircle(StitchPrimaryGlow, radius = 2.2.dp.toPx(), center = Offset(cx + 42.dp.toPx(), cy - 4.dp.toPx()))
+                                drawCircle(studio.primary, radius = 2.2.dp.toPx(), center = Offset(cx + 42.dp.toPx(), cy - 4.dp.toPx()))
                                 drawCircle(sp.leafPrimary, radius = 2.dp.toPx(), center = Offset(cx + 26.dp.toPx(), cy - 44.dp.toPx()))
                             }
 
@@ -351,7 +338,7 @@ fun FocusForestDialog(
                                 fontSize = 9.5.sp,
                                 letterSpacing = 1.2.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = StitchPrimaryGlow,
+                                color = studio.primary,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = 26.dp)
@@ -365,13 +352,13 @@ fun FocusForestDialog(
                             fontFamily = NewsreaderFamily,
                             fontSize = 44.sp,
                             fontWeight = FontWeight.Bold,
-                            color = StitchOnSurface
+                            color = studio.ink
                         )
 
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = StitchContainer,
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+                            color = studio.cardAlt,
+                            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -382,7 +369,7 @@ fun FocusForestDialog(
                                     Modifier
                                         .size(7.dp)
                                         .clip(CircleShape)
-                                        .background(if (focus.isRunning) StitchEmerald else StitchPrimaryGlow)
+                                        .background(if (focus.isRunning) studio.emerald else studio.primary)
                                 )
                                 Text(
                                     text = focus.completionBanner.ifBlank {
@@ -395,7 +382,7 @@ fun FocusForestDialog(
                                     },
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.5.sp,
-                                    color = StitchOnSurfaceVariant,
+                                    color = studio.inkMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -407,8 +394,8 @@ fun FocusForestDialog(
                 // 2x2 Session Length Bento
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("SESSION LENGTH", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = StitchOnSurfaceVariant)
-                        Text("Offline Block", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchEmerald)
+                        Text("SESSION LENGTH", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = studio.inkMuted)
+                        Text("Offline Block", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.emerald)
                     }
                     durationCards.chunked(2).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -419,10 +406,10 @@ fun FocusForestDialog(
                                         .weight(1f)
                                         .clickable(enabled = !focus.isRunning) { onSetDuration(mins) },
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (selected) StitchEmerald else StitchLow,
+                                    color = if (selected) studio.emerald else studio.card,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (selected) StitchEmerald else StitchOutlineVariant.copy(alpha = 0.4f)
+                                        if (selected) studio.emerald else studio.border.copy(alpha = 0.4f)
                                     )
                                 ) {
                                     Column(
@@ -435,13 +422,13 @@ fun FocusForestDialog(
                                             fontFamily = JetBrainsMonoFamily,
                                             fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (selected) StitchOnEmerald else StitchOnSurface
+                                            color = if (selected) studio.onPrimary else studio.ink
                                         )
                                         Text(
                                             text = subtitle,
                                             fontFamily = JetBrainsMonoFamily,
                                             fontSize = 9.5.sp,
-                                            color = if (selected) StitchOnEmerald.copy(alpha = 0.85f) else StitchOnSurfaceVariant,
+                                            color = if (selected) studio.onPrimary.copy(alpha = 0.85f) else studio.inkMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -454,7 +441,7 @@ fun FocusForestDialog(
 
                 // 2x2 Curricular Botanical Species
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("CURRICULAR BOTANICAL SPECIES", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = StitchOnSurfaceVariant)
+                    Text("CURRICULAR BOTANICAL SPECIES", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = studio.inkMuted)
                     CurriculumCatalog.FOCUS_SPECIES.chunked(2).forEachIndexed { rowIdx, pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             pair.forEachIndexed { colIdx, item ->
@@ -465,10 +452,10 @@ fun FocusForestDialog(
                                         .weight(1f)
                                         .clickable { onSetSpecies(idx) },
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (selected) StitchHigh else StitchLow,
+                                    color = if (selected) studio.elevated else studio.card,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (selected) item.leafPrimary else StitchOutlineVariant.copy(alpha = 0.35f)
+                                        if (selected) item.leafPrimary else studio.border.copy(alpha = 0.35f)
                                     )
                                 ) {
                                     Row(
@@ -489,7 +476,7 @@ fun FocusForestDialog(
                                             Text(
                                                 text = item.name,
                                                 style = MaterialTheme.typography.titleSmall,
-                                                color = StitchOnSurface,
+                                                color = studio.ink,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -497,7 +484,7 @@ fun FocusForestDialog(
                                                 text = speciesSubtitles.getOrElse(idx) { "Cultivar" },
                                                 fontFamily = JetBrainsMonoFamily,
                                                 fontSize = 9.5.sp,
-                                                color = if (selected) item.leafPrimary else StitchOnSurfaceVariant,
+                                                color = if (selected) item.leafPrimary else studio.inkMuted,
                                                 maxLines = 1
                                             )
                                         }
@@ -510,7 +497,7 @@ fun FocusForestDialog(
 
                 // Acoustic Shield (Wired directly to procedural FocusAudioEngine)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("ACOUSTIC SHIELD", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = StitchOnSurfaceVariant)
+                    Text("ACOUSTIC SHIELD", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = studio.inkMuted)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AmbientSoundMode.entries.forEach { mode ->
                             val selected = focus.soundMode == mode
@@ -524,10 +511,10 @@ fun FocusForestDialog(
                                     .weight(1f)
                                     .clickable { onSetSound(mode) },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (selected) StitchPrimaryGlow.copy(alpha = 0.15f) else StitchLow,
+                                color = if (selected) studio.primary.copy(alpha = 0.15f) else studio.card,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (selected) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.35f)
+                                    if (selected) studio.primary else studio.border.copy(alpha = 0.35f)
                                 )
                             ) {
                                 Row(
@@ -535,14 +522,14 @@ fun FocusForestDialog(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Icon(icon, contentDescription = null, tint = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant, modifier = Modifier.size(15.dp))
+                                    Icon(icon, contentDescription = null, tint = if (selected) studio.primary else studio.inkMuted, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(5.dp))
                                     Text(
                                         text = mode.label,
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 10.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (selected) StitchPrimaryGlow else StitchOnSurface,
+                                        color = if (selected) studio.primary else studio.ink,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -560,10 +547,10 @@ fun FocusForestDialog(
                         .height(52.dp)
                         .testTag("focus_toggle_button"),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (focus.isRunning) StitchRose.copy(alpha = 0.18f) else StitchMintCore,
-                        contentColor = if (focus.isRunning) StitchRose else StitchOnPrimary
+                        containerColor = if (focus.isRunning) studio.rose.copy(alpha = 0.18f) else studio.primary,
+                        contentColor = if (focus.isRunning) studio.rose else studio.onPrimary
                     ),
-                    border = if (focus.isRunning) BorderStroke(1.dp, StitchRose.copy(alpha = 0.55f)) else null,
+                    border = if (focus.isRunning) BorderStroke(1.dp, studio.rose.copy(alpha = 0.55f)) else null,
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(
@@ -583,8 +570,8 @@ fun FocusForestDialog(
                 // Today's Real Room Harvest Grid
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -594,32 +581,32 @@ fun FocusForestDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("TODAY'S HARVEST", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = StitchEmerald, fontWeight = FontWeight.Bold)
+                                Text("TODAY'S HARVEST", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, letterSpacing = 1.sp, color = studio.emerald, fontWeight = FontWeight.Bold)
                                 Text(
                                     "${todaySessions.size} Trees Grown · $todayMins Mins Focused",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 12.sp,
-                                    color = StitchOnSurface
+                                    color = studio.ink
                                 )
                             }
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = StitchEmerald.copy(alpha = 0.14f)
+                                color = studio.emerald.copy(alpha = 0.14f)
                             ) {
-                                Icon(Icons.Outlined.Forest, contentDescription = null, tint = StitchEmerald, modifier = Modifier.padding(7.dp).size(16.dp))
+                                Icon(Icons.Outlined.Forest, contentDescription = null, tint = studio.emerald, modifier = Modifier.padding(7.dp).size(16.dp))
                             }
                         }
 
                         if (todaySessions.isEmpty()) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = StitchContainer,
+                                color = studio.cardAlt,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     text = "Complete your first focus block today to harvest a botanical specimen into your offline clinical garden.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = StitchOnSurfaceVariant,
+                                    color = studio.inkMuted,
                                     modifier = Modifier.padding(12.dp)
                                 )
                             }
@@ -634,7 +621,7 @@ fun FocusForestDialog(
                                         ?: CurriculumCatalog.FOCUS_SPECIES.first()
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = StitchContainer,
+                                        color = studio.cardAlt,
                                         border = BorderStroke(1.dp, species.leafPrimary.copy(alpha = 0.35f)),
                                         modifier = Modifier.width(96.dp)
                                     ) {
@@ -649,7 +636,7 @@ fun FocusForestDialog(
                                                 fontFamily = JetBrainsMonoFamily,
                                                 fontSize = 10.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = StitchOnSurface
+                                                color = studio.ink
                                             )
                                             Text(
                                                 text = "${species.shortName} · ${sess.durationMins}m",
@@ -669,8 +656,8 @@ fun FocusForestDialog(
                 // Real Streak & Lifetime Hours Banner (Zero Placeholders)
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -686,10 +673,10 @@ fun FocusForestDialog(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(StitchGold.copy(alpha = 0.16f)),
+                                    .background(studio.gold.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = StitchGold, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = studio.gold, modifier = Modifier.size(20.dp))
                             }
                             Column {
                                 Text(
@@ -697,13 +684,13 @@ fun FocusForestDialog(
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = StitchOnSurface
+                                    color = studio.ink
                                 )
                                 Text(
                                     text = "${sessions.size} completed focus blocks logged locally",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
-                                    color = StitchOnSurfaceVariant
+                                    color = studio.inkMuted
                                 )
                             }
                         }
@@ -713,13 +700,13 @@ fun FocusForestDialog(
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = StitchEmerald
+                                color = studio.emerald
                             )
                             Text(
                                 text = "Total Harvest",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 9.5.sp,
-                                color = StitchOnSurfaceVariant
+                                color = studio.inkMuted
                             )
                         }
                     }
@@ -746,6 +733,7 @@ fun GlobalCommandSearchDialog(
     onOpenImport: () -> Unit,
     onEnterPip: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var query by remember { mutableStateOf("") }
     val qTrim = query.trim()
     var qHits by remember { mutableStateOf<List<QuestionEntity>>(emptyList()) }
@@ -775,8 +763,8 @@ fun GlobalCommandSearchDialog(
                 .heightIn(max = 620.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.5f))
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.5f))
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -784,7 +772,7 @@ fun GlobalCommandSearchDialog(
                         value = query,
                         onValueChange = { query = it },
                         placeholder = { Text("Search MCQs, FSRS cards, buzzwords, or commands…") },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = StitchPrimaryGlow) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = studio.primary) },
                         singleLine = true,
                         modifier = Modifier
                             .weight(1f)
@@ -801,7 +789,7 @@ fun GlobalCommandSearchDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (qTrim.length < 2) {
-                        Text("QUICK COMMANDS", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                        Text("QUICK COMMANDS", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                         CommandRow("Open Focus Forest Garden") { onDismiss(); onOpenFocus() }
                         CommandRow("Open Offline S-Pen PDF Studio") { onDismiss(); onJumpPdf() }
                         CommandRow("Open Unified FSRS Flashcards") { onDismiss(); onJumpCards() }
@@ -810,49 +798,49 @@ fun GlobalCommandSearchDialog(
                         CommandRow("Enter Picture-in-Picture (PiP)") { onDismiss(); onEnterPip() }
                     } else {
                         if (buzzHits.isNotEmpty()) {
-                            Text("CLINICAL CONCEPTS", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                            Text("CLINICAL CONCEPTS", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                             buzzHits.forEach { c ->
                                 CommandRow("Concept: ${c.label}") { onDismiss(); onOpenBuzzword(c.key) }
                             }
                         }
                         if (qHits.isNotEmpty()) {
-                            Text("QUESTIONS (${qHits.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchEmerald)
+                            Text("QUESTIONS (${qHits.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.emerald)
                             qHits.forEach { q ->
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onDismiss(); onOpenQuestion(q) },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = StitchContainer,
-                                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+                                    color = studio.cardAlt,
+                                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("${q.institute} · ${q.chapterTitle}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                                        Text("${q.institute} · ${q.chapterTitle}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                                         Text(q.stem, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
                         }
                         if (fcHits.isNotEmpty()) {
-                            Text("FLASHCARDS (${fcHits.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchGold)
+                            Text("FLASHCARDS (${fcHits.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.gold)
                             fcHits.forEach { fc ->
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onDismiss(); onJumpCards() },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = StitchContainer,
-                                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+                                    color = studio.cardAlt,
+                                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(fc.deckName, fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchGold)
+                                        Text(fc.deckName, fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.gold)
                                         Text(fc.front, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
                         }
                         if (qHits.isEmpty() && fcHits.isEmpty() && buzzHits.isEmpty()) {
-                            Text("No matches found for \"$qTrim\".", style = MaterialTheme.typography.bodyMedium, color = StitchOnSurfaceVariant)
+                            Text("No matches found for \"$qTrim\".", style = MaterialTheme.typography.bodyMedium, color = studio.inkMuted)
                         }
                     }
                 }
@@ -863,21 +851,22 @@ fun GlobalCommandSearchDialog(
 
 @Composable
 private fun CommandRow(label: String, onClick: () -> Unit) {
+    val studio = LocalStudioColors.current
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(11.dp),
-        color = StitchContainer,
-        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+        color = studio.cardAlt,
+        border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = StitchOnSurface)
-            Text("↵", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, color = StitchPrimaryGlow)
+            Text(label, style = MaterialTheme.typography.titleSmall, color = studio.ink)
+            Text("↵", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, color = studio.primary)
         }
     }
 }
@@ -891,6 +880,7 @@ fun ImportFilesDialog(
     onImportUris: (uris: List<Uri>, institute: String, subject: String, vault: String) -> Unit,
     onImportPaste: (title: String, rawText: String, institute: String, subject: String, vault: String) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var inst by remember { mutableStateOf("auto") }
     var customInst by remember { mutableStateOf("") }
     var sub by remember { mutableStateOf("auto") }
@@ -920,8 +910,8 @@ fun ImportFilesDialog(
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.5f))
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.5f))
         ) {
             Column(
                 modifier = Modifier
@@ -930,14 +920,14 @@ fun ImportFilesDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Import QBank & Anki Decks", fontFamily = NewsreaderFamily, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = StitchOnSurface)
+                    Text("Import QBank & Anki Decks", fontFamily = NewsreaderFamily, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = studio.ink)
                     IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Close import") }
                 }
 
                 Text(
                     "Supports Marrow, PrepLadder, DAMS, Cerebellum, DBMCI & BTR HTML QBanks (with images & chapters), .zip packs, Anki .apkg decks, .json, .csv, .tsv & .txt. Parses in the background with anti-bot cleaning.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StitchPrimaryGlow
+                    color = studio.primary
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -991,7 +981,7 @@ fun ImportFilesDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("import_select_files_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(vertical = 14.dp)
                 ) {
@@ -1028,7 +1018,7 @@ fun ImportFilesDialog(
                             onDismiss()
                         },
                         enabled = pasteBody.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = StitchMintCore, contentColor = StitchOnPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary)
                     ) { Text("Import Pasted Content", fontWeight = FontWeight.Bold) }
                 }
             }
@@ -1048,6 +1038,7 @@ fun BuzzwordCrossLinkDialog(
     onPracticeMcqs: (String, List<String>) -> Unit,
     onOpenQuestion: (QuestionEntity) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var linkedQs by remember(state) { mutableStateOf<List<QuestionEntity>>(emptyList()) }
     var linkedCards by remember(state) { mutableStateOf<List<FlashcardEntity>>(emptyList()) }
     LaunchedEffect(state) {
@@ -1064,8 +1055,8 @@ fun BuzzwordCrossLinkDialog(
                 .heightIn(max = 580.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.5f))
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.5f))
         ) {
             Column(
                 modifier = Modifier
@@ -1075,8 +1066,8 @@ fun BuzzwordCrossLinkDialog(
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("CLINICAL BUZZWORD", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
-                        Text(state.label, fontFamily = NewsreaderFamily, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = StitchOnSurface)
+                        Text("CLINICAL BUZZWORD", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
+                        Text(state.label, fontFamily = NewsreaderFamily, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = studio.ink)
                     }
                     IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Close buzzword") }
                 }
@@ -1084,30 +1075,30 @@ fun BuzzwordCrossLinkDialog(
                     "${linkedQs.size} linked MCQs · ${linkedCards.size} linked FSRS cards",
                     fontFamily = JetBrainsMonoFamily,
                     fontSize = 11.sp,
-                    color = StitchOnSurfaceVariant
+                    color = studio.inkMuted
                 )
                 if (linkedQs.isNotEmpty()) {
                     Button(
                         onClick = { onDismiss(); onPracticeMcqs("Buzzword Drill: ${state.label}", state.questionIds) },
-                        colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary)
+                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary)
                     ) {
                         Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(5.dp))
                         Text("Practice Linked MCQs", fontWeight = FontWeight.Bold)
                     }
                 }
-                HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.4f))
+                HorizontalDivider(color = studio.border.copy(alpha = 0.4f))
                 linkedQs.take(15).forEach { q ->
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onDismiss(); onOpenQuestion(q) },
                         shape = RoundedCornerShape(10.dp),
-                        color = StitchContainer,
-                        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+                        color = studio.cardAlt,
+                        border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("${q.institute} · ${q.chapterTitle}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                            Text("${q.institute} · ${q.chapterTitle}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                             Text(q.stem, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -1115,12 +1106,12 @@ fun BuzzwordCrossLinkDialog(
                 linkedCards.take(10).forEach { fc ->
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = StitchContainer,
-                        border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.4f)),
+                        color = studio.cardAlt,
+                        border = BorderStroke(1.dp, studio.gold.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("CARD · ${fc.deckName}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchGold)
+                            Text("CARD · ${fc.deckName}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.gold)
                             Text(fc.front, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -1135,6 +1126,7 @@ fun ImageLightboxOverlay(
     url: String,
     onDismiss: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     BackHandler { onDismiss() }
     var zoomed by remember { mutableStateOf(false) }
 
@@ -1164,8 +1156,8 @@ fun ImageLightboxOverlay(
         ) {
             Surface(
                 shape = CircleShape,
-                color = StitchLow,
-                border = BorderStroke(1.dp, StitchOutlineVariant),
+                color = studio.card,
+                border = BorderStroke(1.dp, studio.border),
                 modifier = Modifier.clickable { zoomed = !zoomed }
             ) {
                 Icon(
@@ -1177,13 +1169,13 @@ fun ImageLightboxOverlay(
             }
             Surface(
                 shape = CircleShape,
-                color = StitchPrimaryGlow,
+                color = studio.primary,
                 modifier = Modifier.clickable(onClick = onDismiss)
             ) {
                 Icon(
                     Icons.Outlined.Close,
                     contentDescription = "Close lightbox",
-                    tint = StitchOnPrimary,
+                    tint = studio.onPrimary,
                     modifier = Modifier.padding(12.dp)
                 )
             }

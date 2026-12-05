@@ -1,5 +1,7 @@
 package com.medatlas.qbank.ui.screens
 
+import com.medatlas.qbank.ui.theme.LocalStudioColors
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -106,15 +108,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.medatlas.qbank.data.InkPoint
 import com.medatlas.qbank.data.PdfPageNote
 import com.medatlas.qbank.data.PdfStroke
-import com.medatlas.qbank.ui.theme.AmberGold
-import com.medatlas.qbank.ui.theme.ClinicalEmerald
-import com.medatlas.qbank.ui.theme.ClinicalRose
-import com.medatlas.qbank.ui.theme.ClinicalTeal
-import com.medatlas.qbank.ui.theme.DiagnosticCyan
-import com.medatlas.qbank.ui.theme.ObsidianBg
-import com.medatlas.qbank.ui.theme.SlateOutline
-import com.medatlas.qbank.ui.theme.SlateSurface
-import com.medatlas.qbank.ui.theme.SlateSurfaceElevated
 import com.medatlas.qbank.viewmodel.InkTool
 import com.medatlas.qbank.viewmodel.PdfStudioViewModel
 import java.util.UUID
@@ -130,6 +123,7 @@ fun PdfStudioPane(
     onToast: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val studio = LocalStudioColors.current
     val ui by pdfViewModel.ui.collectAsStateWithLifecycle()
     var docMenuOpen by remember { mutableStateOf(false) }
     var pendingNotePlacement by remember { mutableStateOf<Triple<String, Float, Float>?>(null) }
@@ -150,12 +144,12 @@ fun PdfStudioPane(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ObsidianBg)
+            .background(studio.canvas)
     ) {
         // 1. Unified Samsung Notes Top Action Header (Single Clean Bar — Zero Duplicate Controls)
         Surface(
-            color = SlateSurface,
-            border = BorderStroke(1.dp, SlateOutline),
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -181,7 +175,7 @@ fun PdfStudioPane(
                             Icon(
                                 Icons.Outlined.ViewSidebar,
                                 contentDescription = "Toggle page rail",
-                                tint = if (ui.showThumbRail) ClinicalTeal else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (ui.showThumbRail) studio.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
@@ -192,8 +186,8 @@ fun PdfStudioPane(
                                     .testTag("pdf_selector_button")
                                     .clickable { docMenuOpen = true },
                                 shape = RoundedCornerShape(10.dp),
-                                color = SlateSurfaceElevated,
-                                border = BorderStroke(1.dp, SlateOutline)
+                                color = studio.cardAlt,
+                                border = BorderStroke(1.dp, studio.border)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -207,7 +201,7 @@ fun PdfStudioPane(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Text(" ▾", color = ClinicalTeal)
+                                    Text(" ▾", color = studio.primary)
                                 }
                             }
                             DropdownMenu(
@@ -235,21 +229,21 @@ fun PdfStudioPane(
                             OutlinedButton(
                                 onClick = { pdfViewModel.toggleAnnotatedBlankVariant() },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                border = BorderStroke(1.dp, DiagnosticCyan.copy(alpha = 0.5f))
+                                border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.5f))
                             ) {
-                                Icon(Icons.Outlined.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp), tint = DiagnosticCyan)
+                                Icon(Icons.Outlined.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp), tint = studio.primary)
                                 Spacer(Modifier.width(4.dp))
                                 Text(
                                     if (ui.activePdf?.variant == "annot") "Blank" else "Annot",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = DiagnosticCyan
+                                    color = studio.primary
                                 )
                             }
                         }
                         Button(
                             onClick = { localPdfLauncher.launch(arrayOf("application/pdf")) },
                             modifier = Modifier.testTag("pdf_open_local_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E)),
+                            colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E)),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -270,13 +264,13 @@ fun PdfStudioPane(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = ClinicalEmerald.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, ClinicalEmerald.copy(alpha = 0.4f))
+                            color = studio.emerald.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, studio.emerald.copy(alpha = 0.4f))
                         ) {
                             Text(
                                 text = "Offline · ${ui.pageCount}p",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = ClinicalEmerald,
+                                color = studio.emerald,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                             )
                         }
@@ -294,8 +288,8 @@ fun PdfStudioPane(
 
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = if (ui.editMode) DiagnosticCyan.copy(alpha = 0.22f) else SlateSurfaceElevated,
-                            border = BorderStroke(1.dp, if (ui.editMode) DiagnosticCyan else SlateOutline),
+                            color = if (ui.editMode) studio.primary.copy(alpha = 0.22f) else studio.cardAlt,
+                            border = BorderStroke(1.dp, if (ui.editMode) studio.primary else studio.border),
                             modifier = Modifier
                                 .testTag("pdf_edit_mode_toggle")
                                 .clickable { pdfViewModel.toggleEditMode() }
@@ -303,7 +297,7 @@ fun PdfStudioPane(
                             Text(
                                 text = if (ui.editMode) "S-Pen + Touch Edit" else "Read Only (S-Pen Still Draws)",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (ui.editMode) DiagnosticCyan else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (ui.editMode) studio.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                             )
                         }
@@ -324,7 +318,7 @@ fun PdfStudioPane(
         if (ui.isCachedOffline && ui.pageCount > 0) {
             Surface(
                 color = Color(0xFF10141F),
-                border = BorderStroke(1.dp, SlateOutline),
+                border = BorderStroke(1.dp, studio.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -348,8 +342,8 @@ fun PdfStudioPane(
                         val active = ui.activeTool == tool
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = if (active) DiagnosticCyan.copy(alpha = 0.2f) else Color.Transparent,
-                            border = BorderStroke(1.dp, if (active) DiagnosticCyan else Color.Transparent),
+                            color = if (active) studio.primary.copy(alpha = 0.2f) else Color.Transparent,
+                            border = BorderStroke(1.dp, if (active) studio.primary else Color.Transparent),
                             modifier = Modifier.clickable { pdfViewModel.setTool(tool) }
                         ) {
                             Column(
@@ -362,14 +356,14 @@ fun PdfStudioPane(
                         }
                     }
 
-                    Box(Modifier.width(1.dp).height(28.dp).background(SlateOutline))
+                    Box(Modifier.width(1.dp).height(28.dp).background(studio.border))
 
                     // Favorite Pen Presets
                     pdfViewModel.favoritePresets.forEach { preset ->
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = SlateSurfaceElevated,
-                            border = BorderStroke(1.dp, SlateOutline),
+                            color = studio.cardAlt,
+                            border = BorderStroke(1.dp, studio.border),
                             modifier = Modifier.clickable { pdfViewModel.applyPreset(preset) }
                         ) {
                             Row(
@@ -383,7 +377,7 @@ fun PdfStudioPane(
                         }
                     }
 
-                    Box(Modifier.width(1.dp).height(28.dp).background(SlateOutline))
+                    Box(Modifier.width(1.dp).height(28.dp).background(studio.border))
 
                     // Color Swatches
                     pdfViewModel.colorSwatches.forEach { argb ->
@@ -407,7 +401,7 @@ fun PdfStudioPane(
                         onValueChange = { pdfViewModel.setStrokeWidth(it) },
                         valueRange = 1.5f..16f,
                         modifier = Modifier.width(96.dp),
-                        colors = SliderDefaults.colors(thumbColor = DiagnosticCyan, activeTrackColor = DiagnosticCyan)
+                        colors = SliderDefaults.colors(thumbColor = studio.primary, activeTrackColor = studio.primary)
                     )
                 }
             }
@@ -420,7 +414,7 @@ fun PdfStudioPane(
                     modifier = Modifier
                         .width(96.dp)
                         .fillMaxHeight()
-                        .background(SlateSurface)
+                        .background(studio.card)
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -431,8 +425,8 @@ fun PdfStudioPane(
                                 .fillMaxWidth()
                                 .clickable { pdfViewModel.goToPage(idx) },
                             shape = RoundedCornerShape(8.dp),
-                            color = if (active) DiagnosticCyan.copy(alpha = 0.22f) else SlateSurfaceElevated,
-                            border = BorderStroke(1.dp, if (active) DiagnosticCyan else SlateOutline)
+                            color = if (active) studio.primary.copy(alpha = 0.22f) else studio.cardAlt,
+                            border = BorderStroke(1.dp, if (active) studio.primary else studio.border)
                         ) {
                             Text(
                                 text = "Page ${idx + 1}",
@@ -443,7 +437,7 @@ fun PdfStudioPane(
                         }
                     }
                 }
-                Box(Modifier.width(1.dp).fillMaxHeight().background(SlateOutline))
+                Box(Modifier.width(1.dp).fillMaxHeight().background(studio.border))
             }
 
             Box(
@@ -459,8 +453,8 @@ fun PdfStudioPane(
                             .padding(20.dp)
                             .widthIn(max = 430.dp),
                         shape = RoundedCornerShape(20.dp),
-                        color = SlateSurface,
-                        border = BorderStroke(1.dp, SlateOutline)
+                        color = studio.card,
+                        border = BorderStroke(1.dp, studio.border)
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),
@@ -470,7 +464,7 @@ fun PdfStudioPane(
                             Icon(
                                 Icons.Outlined.PictureAsPdf,
                                 contentDescription = null,
-                                tint = ClinicalTeal,
+                                tint = studio.primary,
                                 modifier = Modifier.size(44.dp)
                             )
                             Text(
@@ -490,8 +484,8 @@ fun PdfStudioPane(
                                         .fillMaxWidth()
                                         .height(6.dp)
                                         .clip(RoundedCornerShape(999.dp)),
-                                    color = ClinicalTeal,
-                                    trackColor = SlateSurfaceElevated
+                                    color = studio.primary,
+                                    trackColor = studio.cardAlt
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -501,10 +495,10 @@ fun PdfStudioPane(
                                     Text(
                                         "Downloading ${(ui.downloadProgress * 100).roundToInt()}%…",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = ClinicalTeal
+                                        color = studio.primary
                                     )
                                     TextButton(onClick = { pdfViewModel.cancelOfflineDownload() }) {
-                                        Text("Cancel", color = ClinicalRose)
+                                        Text("Cancel", color = studio.rose)
                                     }
                                 }
                             } else {
@@ -513,7 +507,7 @@ fun PdfStudioPane(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("pdf_download_offline_button"),
-                                    colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
                                 ) {
                                     Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -524,13 +518,13 @@ fun PdfStudioPane(
                                 Text(
                                     text = ui.downloadError,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = ClinicalRose
+                                    color = studio.rose
                                 )
                             }
                         }
                     }
                 } else if (ui.isRenderingPage && ui.currentBitmap == null) {
-                    CircularProgressIndicator(color = ClinicalTeal)
+                    CircularProgressIndicator(color = studio.primary)
                 } else {
                     val bmp = ui.currentBitmap
                     if (bmp != null) {
@@ -552,7 +546,7 @@ fun PdfStudioPane(
                                     .aspectRatio(aspect)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(Color.White)
-                                    .border(1.dp, SlateOutline, RoundedCornerShape(8.dp))
+                                    .border(1.dp, studio.border, RoundedCornerShape(8.dp))
                             ) {
                                 val boxWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
                                 val boxHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
@@ -649,7 +643,7 @@ fun PdfStudioPane(
                                             .widthIn(min = 110.dp, max = 210.dp),
                                         shape = RoundedCornerShape(10.dp),
                                         color = if (isSticky) Color(0xFFFEF9E7) else Color(0xD90B0E14),
-                                        border = BorderStroke(1.dp, if (isSticky) AmberGold else ClinicalTeal),
+                                        border = BorderStroke(1.dp, if (isSticky) studio.gold else studio.primary),
                                         shadowElevation = 4.dp
                                     ) {
                                         Row(
@@ -686,7 +680,7 @@ fun PdfStudioPane(
         var text by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { pendingNotePlacement = null },
-            containerColor = SlateSurface,
+            containerColor = studio.card,
             title = { Text(if (type == "sticky") "Add Sticky Pearl" else "Add Text Label") },
             text = {
                 OutlinedTextField(
@@ -704,7 +698,7 @@ fun PdfStudioPane(
                         pendingNotePlacement = null
                     },
                     enabled = text.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
                 ) { Text("Place Note", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
@@ -796,10 +790,11 @@ private fun SmallToolbarBtn(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = SlateSurfaceElevated,
-        border = BorderStroke(1.dp, SlateOutline),
+        color = studio.cardAlt,
+        border = BorderStroke(1.dp, studio.border),
         modifier = Modifier
             .size(36.dp)
             .clickable(enabled = enabled, onClick = onClick)

@@ -83,19 +83,6 @@ import com.medatlas.qbank.ui.components.FluidSegmentDock
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
-import com.medatlas.qbank.ui.theme.StitchContainer
-import com.medatlas.qbank.ui.theme.StitchEmerald
-import com.medatlas.qbank.ui.theme.StitchGold
-import com.medatlas.qbank.ui.theme.StitchHigh
-import com.medatlas.qbank.ui.theme.StitchHighest
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchMintCore
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
-import com.medatlas.qbank.ui.theme.StitchRose
 import com.medatlas.qbank.viewmodel.StudySessionState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -1152,13 +1139,13 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                         stats.institutes.take(2).forEach { inst ->
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = StitchHigh
+                                color = studio.elevated
                             ) {
                                 Text(
                                     text = inst,
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
-                                    color = StitchOnSurface,
+                                    color = studio.ink,
                                     maxLines = 1,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                 )
@@ -1166,9 +1153,9 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                         }
                         stats.primaryVault?.let { v ->
                             val badgeColor = when (v) {
-                                "pyq" -> StitchRose
-                                "exam" -> StitchGold
-                                else -> StitchPrimaryGlow
+                                "pyq" -> studio.rose
+                                "exam" -> studio.gold
+                                else -> studio.primary
                             }
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
@@ -1188,8 +1175,8 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
 
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = StitchContainer,
-                        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+                        color = studio.cardAlt,
+                        border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -1199,14 +1186,14 @@ private fun StitchSubjectCard(stats: SubjectStats, onClick: () -> Unit) {
                             Icon(
                                 Icons.Outlined.FolderOpen,
                                 contentDescription = null,
-                                tint = StitchGold,
+                                tint = studio.gold,
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
                                 text = "${stats.cardCount} Cards",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
-                                color = StitchOnSurface
+                                color = studio.ink
                             )
                         }
                     }

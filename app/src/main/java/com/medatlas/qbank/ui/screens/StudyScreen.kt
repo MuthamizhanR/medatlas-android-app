@@ -85,6 +85,7 @@ import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.ImportersAndCrypto
 import com.medatlas.qbank.data.QuestionEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalPaperColors
 import androidx.compose.animation.AnimatedVisibility
@@ -100,21 +101,6 @@ import com.medatlas.qbank.ui.components.SmartClozeCardDialog
 import com.medatlas.qbank.ui.components.VideoExplanationCard
 import com.medatlas.qbank.ui.components.mergeAndExtractExplanationMedia
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
-import com.medatlas.qbank.ui.theme.StitchContainer
-import com.medatlas.qbank.ui.theme.StitchEmerald
-import com.medatlas.qbank.ui.theme.StitchGold
-import com.medatlas.qbank.ui.theme.StitchHigh
-import com.medatlas.qbank.ui.theme.StitchHighest
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchLowest
-import com.medatlas.qbank.ui.theme.StitchMintCore
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
-import com.medatlas.qbank.ui.theme.StitchRose
-import com.medatlas.qbank.ui.theme.StitchSurface
 import com.medatlas.qbank.ui.theme.WarmPaperScope
 import com.medatlas.qbank.viewmodel.StudySessionState
 import kotlinx.coroutines.launch
@@ -163,6 +149,7 @@ fun StudyScreen(
     onOpenImport: () -> Unit,
     onOpenVideoUrl: (title: String, url: String) -> Unit = { _, _ -> }
 ) {
+    val studio = LocalStudioColors.current
     val progressMap = remember(progressList) { progressList.associateBy { it.questionId } }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -232,7 +219,7 @@ fun StudyScreen(
                 modifier = Modifier
                     .width(308.dp)
                     .fillMaxHeight()
-                    .background(StitchLowest)
+                    .background(studio.rail)
             ) {
                 sidebarContent()
             }
@@ -240,7 +227,7 @@ fun StudyScreen(
                 modifier = Modifier
                     .width(1.dp)
                     .fillMaxHeight()
-                    .background(StitchOutlineVariant.copy(alpha = 0.35f))
+                    .background(studio.border.copy(alpha = 0.35f))
             )
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 stageContent()
@@ -251,7 +238,7 @@ fun StudyScreen(
             drawerState = drawerState,
             drawerContent = {
                 ModalDrawerSheet(
-                    drawerContainerColor = StitchLowest,
+                    drawerContainerColor = studio.rail,
                     modifier = Modifier.width(310.dp)
                 ) {
                     sidebarContent()
@@ -273,6 +260,7 @@ private fun StitchChapterIndexSidebar(
     onSelectChapter: (ChapterGroup) -> Unit,
     onOpenImport: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var search by remember { mutableStateOf("") }
     var vaultFilter by remember { mutableStateOf("all") }
     var instituteFilter by remember { mutableStateOf("all") }
@@ -332,19 +320,19 @@ private fun StitchChapterIndexSidebar(
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = 10.sp,
                 letterSpacing = 0.8.sp,
-                color = StitchOnSurfaceVariant
+                color = studio.inkMuted
             )
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = StitchGold.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.35f))
+                color = studio.gold.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, studio.gold.copy(alpha = 0.35f))
             ) {
                 Text(
                     text = "$subjectTotalQs Qs",
                     fontFamily = JetBrainsMonoFamily,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = StitchGold,
+                    color = studio.gold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                 )
             }
@@ -357,7 +345,7 @@ private fun StitchChapterIndexSidebar(
                     .fillMaxWidth()
                     .clickable { subjectMenuOpen = true },
                 shape = RoundedCornerShape(12.dp),
-                color = StitchLow,
+                color = studio.card,
                 border = BorderStroke(1.dp, subject.color.copy(alpha = 0.5f))
             ) {
                 Row(
@@ -381,12 +369,12 @@ private fun StitchChapterIndexSidebar(
                             fontFamily = NewsreaderFamily,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = StitchOnSurface,
+                            color = studio.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text("▾", color = StitchPrimaryGlow, fontSize = 14.sp)
+                    Text("▾", color = studio.primary, fontSize = 14.sp)
                 }
             }
             DropdownMenu(
@@ -416,8 +404,8 @@ private fun StitchChapterIndexSidebar(
                     val on = instituteFilter == k
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (on) StitchPrimaryGlow.copy(alpha = 0.18f) else StitchLow,
-                        border = BorderStroke(1.dp, if (on) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.4f)),
+                        color = if (on) studio.primary.copy(alpha = 0.18f) else studio.card,
+                        border = BorderStroke(1.dp, if (on) studio.primary else studio.border.copy(alpha = 0.4f)),
                         modifier = Modifier.clickable { instituteFilter = k }
                     ) {
                         Text(
@@ -425,7 +413,7 @@ private fun StitchChapterIndexSidebar(
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 10.sp,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            color = if (on) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                            color = if (on) studio.primary else studio.inkMuted,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                         )
                     }
@@ -436,8 +424,8 @@ private fun StitchChapterIndexSidebar(
         // Segmented QBank / PYQ / GT Tabs
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -456,14 +444,14 @@ private fun StitchChapterIndexSidebar(
                             .weight(1f)
                             .clickable { vaultFilter = k },
                         shape = RoundedCornerShape(7.dp),
-                        color = if (active) StitchHigh else Color.Transparent
+                        color = if (active) studio.elevated else Color.Transparent
                     ) {
                         Text(
                             text = lbl,
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 9.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            color = if (active) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                            color = if (active) studio.primary else studio.inkMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
@@ -492,14 +480,14 @@ private fun StitchChapterIndexSidebar(
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = 9.5.sp,
                 letterSpacing = 0.8.sp,
-                color = StitchOnSurfaceVariant.copy(alpha = 0.78f)
+                color = studio.inkMuted.copy(alpha = 0.78f)
             )
             Text(
                 text = "${chapters.size} MODULES",
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = StitchPrimaryGlow
+                color = studio.primary
             )
         }
 
@@ -518,15 +506,15 @@ private fun StitchChapterIndexSidebar(
                     Text(
                         "No chapters imported for ${subject.name} yet.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = StitchOnSurfaceVariant
+                        color = studio.inkMuted
                     )
                     OutlinedButton(
                         onClick = onOpenImport,
-                        border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.6f))
+                        border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.6f))
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = StitchPrimaryGlow)
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = studio.primary)
                         Spacer(Modifier.width(6.dp))
-                        Text("Import QBank", color = StitchPrimaryGlow)
+                        Text("Import QBank", color = studio.primary)
                     }
                 }
             }
@@ -542,10 +530,10 @@ private fun StitchChapterIndexSidebar(
                             .fillMaxWidth()
                             .clickable { onSelectChapter(ch) },
                         shape = RoundedCornerShape(12.dp),
-                        color = if (active) StitchHigh else StitchLow,
+                        color = if (active) studio.elevated else studio.card,
                         border = BorderStroke(
                             1.dp,
-                            if (active) StitchPrimaryGlow.copy(alpha = 0.65f) else StitchOutlineVariant.copy(alpha = 0.35f)
+                            if (active) studio.primary.copy(alpha = 0.65f) else studio.border.copy(alpha = 0.35f)
                         )
                     ) {
                         Row(modifier = Modifier.fillMaxWidth()) {
@@ -554,7 +542,7 @@ private fun StitchChapterIndexSidebar(
                                     modifier = Modifier
                                         .width(4.dp)
                                         .height(82.dp)
-                                        .background(StitchPrimaryGlow)
+                                        .background(studio.primary)
                                 )
                             }
                             Column(
@@ -572,14 +560,14 @@ private fun StitchChapterIndexSidebar(
                                         text = "${ch.institute.uppercase()} · ${ch.vault.uppercase()}",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 9.sp,
-                                        color = if (active) StitchPrimaryGlow else StitchOnSurfaceVariant.copy(alpha = 0.72f),
+                                        color = if (active) studio.primary else studio.inkMuted.copy(alpha = 0.72f),
                                         maxLines = 1
                                     )
                                     if (ch.attempted == ch.questionCount && ch.questionCount > 0) {
                                         Icon(
                                             Icons.Outlined.CheckCircle,
                                             contentDescription = "Completed",
-                                            tint = StitchEmerald,
+                                            tint = studio.emerald,
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
@@ -587,7 +575,7 @@ private fun StitchChapterIndexSidebar(
                                 Text(
                                     text = ch.title,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = StitchOnSurface,
+                                    color = studio.ink,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -600,7 +588,7 @@ private fun StitchChapterIndexSidebar(
                                         text = "${ch.attempted} / ${ch.questionCount} Questions",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 10.sp,
-                                        color = StitchOnSurfaceVariant
+                                        color = studio.inkMuted
                                     )
                                     Text(
                                         text = if (ch.attempted > 0) "${ch.accuracy}% Acc" else "Queued",
@@ -608,9 +596,9 @@ private fun StitchChapterIndexSidebar(
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = when {
-                                            ch.attempted == 0 -> StitchOnSurfaceVariant.copy(alpha = 0.6f)
-                                            ch.accuracy >= 70 -> StitchEmerald
-                                            else -> StitchGold
+                                            ch.attempted == 0 -> studio.inkMuted.copy(alpha = 0.6f)
+                                            ch.accuracy >= 70 -> studio.emerald
+                                            else -> studio.gold
                                         }
                                     )
                                 }
@@ -620,8 +608,8 @@ private fun StitchChapterIndexSidebar(
                                         .fillMaxWidth()
                                         .height(3.5.dp)
                                         .clip(RoundedCornerShape(999.dp)),
-                                    color = if (active) StitchPrimaryGlow else StitchEmerald,
-                                    trackColor = StitchHighest
+                                    color = if (active) studio.primary else studio.emerald,
+                                    trackColor = studio.track
                                 )
                             }
                         }
@@ -633,8 +621,8 @@ private fun StitchChapterIndexSidebar(
         // Bottom Real Subject FSRS & Retention Card
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -647,20 +635,20 @@ private fun StitchChapterIndexSidebar(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Outlined.Bolt, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.Bolt, contentDescription = null, tint = studio.primary, modifier = Modifier.size(16.dp))
                     Column {
                         Text(
                             text = "SUBJECT MASTERY",
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 9.sp,
-                            color = StitchOnSurfaceVariant.copy(alpha = 0.72f)
+                            color = studio.inkMuted.copy(alpha = 0.72f)
                         )
                         Text(
                             text = retentionLabel,
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = StitchOnSurface,
+                            color = studio.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -668,14 +656,14 @@ private fun StitchChapterIndexSidebar(
                 }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = StitchPrimaryGlow.copy(alpha = 0.14f)
+                    color = studio.primary.copy(alpha = 0.14f)
                 ) {
                     Text(
                         text = "FSRS v4",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StitchPrimaryGlow,
+                        color = studio.primary,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
@@ -709,17 +697,18 @@ private fun StitchStudyStage(
     onOpenImport: () -> Unit,
     onOpenVideoUrl: (title: String, url: String) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     val paper = LocalPaperColors.current
     val haptics = LocalHapticFeedback.current
     var showScratchpad by remember { mutableStateOf(false) }
     var showClozeDialog by remember { mutableStateOf(false) }
 
-    val stageBg = if (usePaperMode) paper.background else StitchSurface
-    val cardBg = if (usePaperMode) paper.sheet else StitchLow
-    val subCardBg = if (usePaperMode) paper.sheetAlt else StitchContainer
-    val borderCol = if (usePaperMode) paper.border else StitchOutlineVariant.copy(alpha = 0.42f)
-    val inkMain = if (usePaperMode) paper.ink else StitchOnSurface
-    val inkMuted = if (usePaperMode) paper.muted else StitchOnSurfaceVariant
+    val stageBg = if (usePaperMode) paper.background else studio.canvas
+    val cardBg = if (usePaperMode) paper.sheet else studio.card
+    val subCardBg = if (usePaperMode) paper.sheetAlt else studio.cardAlt
+    val borderCol = if (usePaperMode) paper.border else studio.border.copy(alpha = 0.42f)
+    val inkMain = if (usePaperMode) paper.ink else studio.ink
+    val inkMuted = if (usePaperMode) paper.muted else studio.inkMuted
 
     val innerContent: @Composable () -> Unit = {
         Column(
@@ -729,8 +718,8 @@ private fun StitchStudyStage(
         ) {
             // Top Mode & Matrix Ribbon (Obsidian Stitch Bar)
             Surface(
-                color = StitchLowest,
-                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                color = studio.rail,
+                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -749,8 +738,8 @@ private fun StitchStudyStage(
                         if (!isTablet) {
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = StitchHigh,
-                                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.5f)),
+                                color = studio.elevated,
+                                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.5f)),
                                 modifier = Modifier
                                     .testTag("study_chapters_button")
                                     .clickable(onClick = onOpenChapterDrawer)
@@ -760,8 +749,8 @@ private fun StitchStudyStage(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Icon(Icons.Outlined.MenuBook, contentDescription = "Chapters", modifier = Modifier.size(15.dp), tint = StitchPrimaryGlow)
-                                    Text("Chapters", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = StitchOnSurface, fontWeight = FontWeight.Bold)
+                                    Icon(Icons.Outlined.MenuBook, contentDescription = "Chapters", modifier = Modifier.size(15.dp), tint = studio.primary)
+                                    Text("Chapters", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = studio.ink, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -770,7 +759,7 @@ private fun StitchStudyStage(
                         StudyModePill(
                             label = "Tutor Mode",
                             selected = !study.isTimedMode,
-                            dotColor = StitchPrimaryGlow,
+                            dotColor = studio.primary,
                             onClick = { onSetTimedMode(false) }
                         )
                         StudyModePill(
@@ -786,7 +775,7 @@ private fun StitchStudyStage(
                         if (study.isTimedMode && !study.examSubmitted && study.questionIds.isNotEmpty()) {
                             Button(
                                 onClick = onSubmitExam,
-                                colors = ButtonDefaults.buttonColors(containerColor = StitchRose, contentColor = Color(0xFF690005)),
+                                colors = ButtonDefaults.buttonColors(containerColor = studio.rose, contentColor = Color(0xFF690005)),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
@@ -815,8 +804,8 @@ private fun StitchStudyStage(
                         // Paper / Dark Mode Reading Toggle
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = if (usePaperMode) Color(0xFFF8F9FA) else StitchHigh,
-                            border = BorderStroke(1.dp, if (usePaperMode) Color(0xFFCBD5E1) else StitchPrimaryGlow.copy(alpha = 0.45f)),
+                            color = if (usePaperMode) Color(0xFFF8F9FA) else studio.elevated,
+                            border = BorderStroke(1.dp, if (usePaperMode) Color(0xFFCBD5E1) else studio.primary.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .testTag("study_surface_toggle")
                                 .clickable(onClick = onTogglePaperMode)
@@ -829,7 +818,7 @@ private fun StitchStudyStage(
                                 Icon(
                                     imageVector = if (usePaperMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                                     contentDescription = "Toggle Paper or Dark reading mode",
-                                    tint = if (usePaperMode) Color(0xFF1A1A2E) else StitchPrimaryGlow,
+                                    tint = if (usePaperMode) Color(0xFF1A1A2E) else studio.primary,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
@@ -837,7 +826,7 @@ private fun StitchStudyStage(
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (usePaperMode) Color(0xFF1A1A2E) else StitchPrimaryGlow
+                                    color = if (usePaperMode) Color(0xFF1A1A2E) else studio.primary
                                 )
                             }
                         }
@@ -854,7 +843,7 @@ private fun StitchStudyStage(
                             fontFamily = NewsreaderFamily,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = StitchOnSurface,
+                            color = studio.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -868,7 +857,7 @@ private fun StitchStudyStage(
                                     text = "Q-Matrix:",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
-                                    color = StitchOnSurfaceVariant
+                                    color = studio.inkMuted
                                 )
                                 val start = (study.currentIndex - 3).coerceAtLeast(0)
                                 val end = (start + 7).coerceAtMost(study.questionIds.lastIndex)
@@ -877,11 +866,11 @@ private fun StitchStudyStage(
                                     val p = progressMap[qid]
                                     val active = idx == study.currentIndex
                                     val dotColor = when {
-                                        active -> StitchRose
+                                        active -> studio.rose
                                         p != null && p.selectedIndex >= 0 && (!study.isTimedMode || study.examSubmitted) ->
-                                            if (p.isCorrect) StitchEmerald else StitchRose
-                                        p?.bookmarked == true -> StitchGold
-                                        else -> StitchHighest
+                                            if (p.isCorrect) studio.emerald else studio.rose
+                                        p?.bookmarked == true -> studio.gold
+                                        else -> studio.track
                                     }
                                     Box(
                                         modifier = Modifier
@@ -906,7 +895,7 @@ private fun StitchStudyStage(
                                     text = "…${study.questionIds.size}",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 10.sp,
-                                    color = StitchOnSurfaceVariant
+                                    color = studio.inkMuted
                                 )
                             }
                         }
@@ -937,7 +926,7 @@ private fun StitchStudyStage(
                             Icon(
                                 Icons.Outlined.MenuBook,
                                 contentDescription = null,
-                                tint = if (usePaperMode) paper.pearlBorder else StitchPrimaryGlow,
+                                tint = if (usePaperMode) paper.pearlBorder else studio.primary,
                                 modifier = Modifier.size(42.dp)
                             )
                             Text(
@@ -955,8 +944,8 @@ private fun StitchStudyStage(
                             Button(
                                 onClick = onOpenImport,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = StitchPrimaryGlow,
-                                    contentColor = StitchOnPrimary
+                                    containerColor = studio.primary,
+                                    contentColor = studio.onPrimary
                                 ),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
@@ -1075,23 +1064,23 @@ private fun StitchStudyStage(
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(8.dp),
-                                            color = if (usePaperMode) paper.sheetAlt else StitchHigh
+                                            color = if (usePaperMode) paper.sheetAlt else studio.elevated
                                         ) {
                                             Text(
                                                 text = "QUESTION ${study.currentIndex + 1} / ${study.questionIds.size}",
                                                 fontFamily = JetBrainsMonoFamily,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (usePaperMode) paper.ink else StitchPrimaryGlow,
+                                                color = if (usePaperMode) paper.ink else studio.primary,
                                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                                             )
                                         }
                                         Surface(
                                             shape = RoundedCornerShape(8.dp),
                                             color = if (currentQ.vault == "pyq") {
-                                                if (usePaperMode) paper.pyqBg else StitchRose.copy(alpha = 0.16f)
+                                                if (usePaperMode) paper.pyqBg else studio.rose.copy(alpha = 0.16f)
                                             } else {
-                                                if (usePaperMode) paper.coreBg else StitchGold.copy(alpha = 0.14f)
+                                                if (usePaperMode) paper.coreBg else studio.gold.copy(alpha = 0.14f)
                                             }
                                         ) {
                                             Text(
@@ -1100,9 +1089,9 @@ private fun StitchStudyStage(
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (currentQ.vault == "pyq") {
-                                                    if (usePaperMode) paper.pyqBorder else StitchRose
+                                                    if (usePaperMode) paper.pyqBorder else studio.rose
                                                 } else {
-                                                    if (usePaperMode) paper.coreBorder else StitchGold
+                                                    if (usePaperMode) paper.coreBorder else studio.gold
                                                 },
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                             )
@@ -1110,14 +1099,14 @@ private fun StitchStudyStage(
                                         if (study.isTimedMode && study.examSubmitted) {
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
-                                                color = StitchEmerald.copy(alpha = 0.16f)
+                                                color = studio.emerald.copy(alpha = 0.16f)
                                             ) {
                                                 Text(
                                                     text = "Score: $blockScore",
                                                     fontFamily = JetBrainsMonoFamily,
                                                     fontSize = 10.5.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = if (usePaperMode) paper.correctBorder else StitchEmerald,
+                                                    color = if (usePaperMode) paper.correctBorder else studio.emerald,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                                 )
                                             }
@@ -1132,7 +1121,7 @@ private fun StitchStudyStage(
                                             Icon(
                                                 imageVector = Icons.Outlined.Style,
                                                 contentDescription = "Create Smart Cloze Flashcard",
-                                                tint = if (usePaperMode) paper.pearlBorder else StitchPrimaryGlow
+                                                tint = if (usePaperMode) paper.pearlBorder else studio.primary
                                             )
                                         }
                                         IconButton(
@@ -1145,7 +1134,7 @@ private fun StitchStudyStage(
                                             Icon(
                                                 imageVector = if (prog?.bookmarked == true) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                                                 contentDescription = "Bookmark question",
-                                                tint = if (prog?.bookmarked == true) StitchGold else inkMuted
+                                                tint = if (prog?.bookmarked == true) studio.gold else inkMuted
                                             )
                                         }
                                     }
@@ -1159,7 +1148,7 @@ private fun StitchStudyStage(
                                             fontFamily = NewsreaderFamily,
                                             fontSize = 21.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (usePaperMode) paper.coreBorder else StitchPrimaryGlow
+                                            color = if (usePaperMode) paper.coreBorder else studio.primary
                                         )
                                     }
                                     Text(
@@ -1289,35 +1278,35 @@ private fun StitchStudyStage(
                                                         Icon(
                                                             imageVector = Icons.Outlined.StrikethroughS,
                                                             contentDescription = "Strike out option",
-                                                            tint = if (isStruck) StitchRose else inkMuted.copy(alpha = 0.5f),
+                                                            tint = if (isStruck) studio.rose else inkMuted.copy(alpha = 0.5f),
                                                             modifier = Modifier.size(17.dp)
                                                         )
                                                     }
                                                 } else if (isCorrect) {
                                                     Surface(
                                                         shape = RoundedCornerShape(6.dp),
-                                                        color = if (usePaperMode) paper.correctBorder else StitchEmerald.copy(alpha = 0.22f)
+                                                        color = if (usePaperMode) paper.correctBorder else studio.emerald.copy(alpha = 0.22f)
                                                     ) {
                                                         Text(
                                                             text = "CORRECT",
                                                             fontFamily = JetBrainsMonoFamily,
                                                             fontSize = 9.5.sp,
                                                             fontWeight = FontWeight.Bold,
-                                                            color = if (usePaperMode) Color.White else StitchEmerald,
+                                                            color = if (usePaperMode) Color.White else studio.emerald,
                                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                                         )
                                                     }
                                                 } else if (isSelected) {
                                                     Surface(
                                                         shape = RoundedCornerShape(6.dp),
-                                                        color = if (usePaperMode) paper.wrongBorder.copy(alpha = 0.16f) else StitchRose.copy(alpha = 0.2f)
+                                                        color = if (usePaperMode) paper.wrongBorder.copy(alpha = 0.16f) else studio.rose.copy(alpha = 0.2f)
                                                     ) {
                                                         Text(
                                                             text = "YOUR ANSWER",
                                                             fontFamily = JetBrainsMonoFamily,
                                                             fontSize = 9.5.sp,
                                                             fontWeight = FontWeight.Bold,
-                                                            color = if (usePaperMode) paper.wrongBorder else StitchRose,
+                                                            color = if (usePaperMode) paper.wrongBorder else studio.rose,
                                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                                         )
                                                     }
@@ -1333,9 +1322,9 @@ private fun StitchStudyStage(
                         if (revealAnswer) {
                             // Why Missed? Cognitive Diagnostic Bar
                             if (hasAnswered && prog?.isCorrect == false) {
-                                val whyBg = if (usePaperMode) paper.whyBg else StitchLow
-                                val whyBorder = if (usePaperMode) paper.whyBorder.copy(alpha = 0.45f) else StitchGold.copy(alpha = 0.4f)
-                                val whyTitle = if (usePaperMode) paper.whyBorder else StitchGold
+                                val whyBg = if (usePaperMode) paper.whyBg else studio.card
+                                val whyBorder = if (usePaperMode) paper.whyBorder.copy(alpha = 0.45f) else studio.gold.copy(alpha = 0.4f)
+                                val whyTitle = if (usePaperMode) paper.whyBorder else studio.gold
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = whyBg,
@@ -1364,9 +1353,9 @@ private fun StitchStudyStage(
                                                     shape = RoundedCornerShape(10.dp),
                                                     color = when {
                                                         chosen && usePaperMode -> paper.whyBorder
-                                                        chosen -> StitchRose
+                                                        chosen -> studio.rose
                                                         usePaperMode -> Color.White
-                                                        else -> StitchHigh
+                                                        else -> studio.elevated
                                                     },
                                                     border = BorderStroke(
                                                         1.dp,
@@ -1383,7 +1372,7 @@ private fun StitchStudyStage(
                                                             chosen && usePaperMode -> Color.White
                                                             chosen -> Color(0xFF690005)
                                                             usePaperMode -> paper.whyBorder
-                                                            else -> StitchOnSurface
+                                                            else -> studio.ink
                                                         },
                                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
                                                     )
@@ -1407,7 +1396,7 @@ private fun StitchStudyStage(
                                     Icon(
                                         Icons.Outlined.CheckCircle,
                                         contentDescription = null,
-                                        tint = if (usePaperMode) paper.correctBorder else StitchEmerald,
+                                        tint = if (usePaperMode) paper.correctBorder else studio.emerald,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
@@ -1422,8 +1411,8 @@ private fun StitchStudyStage(
                                     onClick = { onSendToFlashcard(currentQ) },
                                     modifier = Modifier.testTag("study_send_flashcard_button"),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (usePaperMode) paper.coreBorder else StitchMintCore,
-                                        contentColor = if (usePaperMode) Color.White else StitchOnPrimary
+                                        containerColor = if (usePaperMode) paper.coreBorder else studio.primary,
+                                        contentColor = if (usePaperMode) Color.White else studio.onPrimary
                                     ),
                                     shape = RoundedCornerShape(10.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
@@ -1438,10 +1427,10 @@ private fun StitchStudyStage(
                             if (parsedMedia.cleanedText.isNotBlank() || explanationImages.isNotEmpty() || parsedMedia.audioUrls.isNotEmpty() || parsedMedia.videoUrls.isNotEmpty()) {
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    color = if (usePaperMode) paper.coreBg else StitchLow,
+                                    color = if (usePaperMode) paper.coreBg else studio.card,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (usePaperMode) paper.coreBorder.copy(alpha = 0.35f) else StitchPrimaryGlow.copy(alpha = 0.32f)
+                                        if (usePaperMode) paper.coreBorder.copy(alpha = 0.35f) else studio.primary.copy(alpha = 0.32f)
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -1454,7 +1443,7 @@ private fun StitchStudyStage(
                                             fontFamily = JetBrainsMonoFamily,
                                             fontSize = 10.sp,
                                             letterSpacing = 0.8.sp,
-                                            color = if (usePaperMode) paper.coreBorder else StitchPrimaryGlow,
+                                            color = if (usePaperMode) paper.coreBorder else studio.primary,
                                             fontWeight = FontWeight.Bold
                                         )
                                         if (parsedMedia.cleanedText.isNotBlank()) {
@@ -1539,10 +1528,10 @@ private fun StitchStudyStage(
                             if (currentQ.clinicalPearl.isNotBlank()) {
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    color = if (usePaperMode) paper.pearlBg else StitchLow,
+                                    color = if (usePaperMode) paper.pearlBg else studio.card,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (usePaperMode) paper.pearlBorder.copy(alpha = 0.4f) else StitchEmerald.copy(alpha = 0.36f)
+                                        if (usePaperMode) paper.pearlBorder.copy(alpha = 0.4f) else studio.emerald.copy(alpha = 0.36f)
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -1555,7 +1544,7 @@ private fun StitchStudyStage(
                                             fontFamily = JetBrainsMonoFamily,
                                             fontSize = 10.sp,
                                             letterSpacing = 0.8.sp,
-                                            color = if (usePaperMode) paper.pearlBorder else StitchEmerald,
+                                            color = if (usePaperMode) paper.pearlBorder else studio.emerald,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
@@ -1573,7 +1562,7 @@ private fun StitchStudyStage(
                             if (study.buzzLinksEnabled && buzzwords.isNotEmpty()) {
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (usePaperMode) paper.sheet else StitchLow,
+                                    color = if (usePaperMode) paper.sheet else studio.card,
                                     border = BorderStroke(1.dp, borderCol),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -1586,7 +1575,7 @@ private fun StitchStudyStage(
                                             fontFamily = JetBrainsMonoFamily,
                                             fontSize = 10.sp,
                                             letterSpacing = 0.8.sp,
-                                            color = if (usePaperMode) paper.muted else StitchPrimaryGlow,
+                                            color = if (usePaperMode) paper.muted else studio.primary,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Row(
@@ -1597,10 +1586,10 @@ private fun StitchStudyStage(
                                                 val label = CurriculumCatalog.CLINICAL_CONCEPTS.firstOrNull { it.key == key }?.label ?: key
                                                 Surface(
                                                     shape = RoundedCornerShape(999.dp),
-                                                    color = if (usePaperMode) paper.coreBg else StitchHigh,
+                                                    color = if (usePaperMode) paper.coreBg else studio.elevated,
                                                     border = BorderStroke(
                                                         1.dp,
-                                                        if (usePaperMode) paper.coreBorder.copy(alpha = 0.4f) else StitchPrimaryGlow.copy(alpha = 0.4f)
+                                                        if (usePaperMode) paper.coreBorder.copy(alpha = 0.4f) else studio.primary.copy(alpha = 0.4f)
                                                     ),
                                                     modifier = Modifier.clickable { onOpenBuzzword(key) }
                                                 ) {
@@ -1609,7 +1598,7 @@ private fun StitchStudyStage(
                                                         fontFamily = JetBrainsMonoFamily,
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.SemiBold,
-                                                        color = if (usePaperMode) paper.coreBorder else StitchPrimaryGlow,
+                                                        color = if (usePaperMode) paper.coreBorder else studio.primary,
                                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                                     )
                                                 }
@@ -1624,8 +1613,8 @@ private fun StitchStudyStage(
                         if (study.questionIds.size > 1) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = StitchLow,
-                                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                                color = studio.card,
+                                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -1636,7 +1625,7 @@ private fun StitchStudyStage(
                                         text = "EXAM MATRIX (${study.questionIds.size} QS)",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 9.5.sp,
-                                        color = StitchOnSurfaceVariant
+                                        color = studio.inkMuted
                                     )
                                     Row(
                                         modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -1646,18 +1635,18 @@ private fun StitchStudyStage(
                                             val p = progressMap[qid]
                                             val active = idx == study.currentIndex
                                             val dotBg = when {
-                                                active -> StitchRose
+                                                active -> studio.rose
                                                 p != null && p.selectedIndex >= 0 && (!study.isTimedMode || study.examSubmitted) ->
-                                                    if (p.isCorrect) StitchEmerald.copy(alpha = 0.25f) else StitchRose.copy(alpha = 0.22f)
-                                                p?.bookmarked == true -> StitchGold.copy(alpha = 0.25f)
-                                                else -> StitchHigh
+                                                    if (p.isCorrect) studio.emerald.copy(alpha = 0.25f) else studio.rose.copy(alpha = 0.22f)
+                                                p?.bookmarked == true -> studio.gold.copy(alpha = 0.25f)
+                                                else -> studio.elevated
                                             }
                                             val dotInk = when {
                                                 active -> Color(0xFF690005)
                                                 p != null && p.selectedIndex >= 0 && (!study.isTimedMode || study.examSubmitted) ->
-                                                    if (p.isCorrect) StitchEmerald else StitchRose
-                                                p?.bookmarked == true -> StitchGold
-                                                else -> StitchOnSurfaceVariant
+                                                    if (p.isCorrect) studio.emerald else studio.rose
+                                                p?.bookmarked == true -> studio.gold
+                                                else -> studio.inkMuted
                                             }
                                             Box(
                                                 modifier = Modifier
@@ -1687,8 +1676,8 @@ private fun StitchStudyStage(
 
                 // Sticky Stitch Bottom Action Bar (Previous · Retry Q · Next Question)
                 Surface(
-                    color = StitchLowest,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                    color = studio.rail,
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -1702,17 +1691,17 @@ private fun StitchStudyStage(
                             onClick = { onSelectIndex(study.currentIndex - 1) },
                             enabled = study.currentIndex > 0,
                             modifier = Modifier.weight(1f),
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.55f)),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Previous", modifier = Modifier.size(16.dp), tint = StitchOnSurface)
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Previous", modifier = Modifier.size(16.dp), tint = studio.ink)
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 if (isTablet) "Previous" else "Prev",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.5.sp,
-                                color = StitchOnSurface,
+                                color = studio.ink,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1724,17 +1713,17 @@ private fun StitchStudyStage(
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("study_retry_button"),
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.55f)),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                         ) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Retry Question", modifier = Modifier.size(15.dp), tint = StitchOnSurfaceVariant)
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Retry Question", modifier = Modifier.size(15.dp), tint = studio.inkMuted)
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 "Retry",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.5.sp,
-                                color = StitchOnSurfaceVariant,
+                                color = studio.inkMuted,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1745,8 +1734,8 @@ private fun StitchStudyStage(
                             enabled = study.currentIndex < study.questionIds.lastIndex,
                             modifier = Modifier.weight(1.25f),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = StitchPrimaryGlow,
-                                contentColor = StitchOnPrimary
+                                containerColor = studio.primary,
+                                contentColor = studio.onPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
@@ -1799,10 +1788,10 @@ private fun resolveOptionStyle(
         }
     } else {
         when {
-            reveal && isCorrect -> OptionStyle(StitchEmerald.copy(alpha = 0.14f), StitchEmerald.copy(alpha = 0.65f), StitchEmerald, Color(0xFF003919), StitchOnSurface)
-            reveal && isSelected && !isCorrect -> OptionStyle(StitchRose.copy(alpha = 0.14f), StitchRose.copy(alpha = 0.65f), StitchRose, Color(0xFF690005), StitchOnSurface)
-            isSelected -> OptionStyle(StitchPrimaryGlow.copy(alpha = 0.15f), StitchPrimaryGlow, StitchPrimaryGlow, StitchOnPrimary, StitchOnSurface)
-            else -> OptionStyle(StitchContainer, StitchOutlineVariant.copy(alpha = 0.42f), StitchHigh, StitchOnSurfaceVariant, StitchOnSurface)
+            reveal && isCorrect -> OptionStyle(studio.emerald.copy(alpha = 0.14f), studio.emerald.copy(alpha = 0.65f), studio.emerald, Color(0xFF003919), studio.ink)
+            reveal && isSelected && !isCorrect -> OptionStyle(studio.rose.copy(alpha = 0.14f), studio.rose.copy(alpha = 0.65f), studio.rose, Color(0xFF690005), studio.ink)
+            isSelected -> OptionStyle(studio.primary.copy(alpha = 0.15f), studio.primary, studio.primary, studio.onPrimary, studio.ink)
+            else -> OptionStyle(studio.cardAlt, studio.border.copy(alpha = 0.42f), studio.elevated, studio.inkMuted, studio.ink)
         }
     }
 }
@@ -1815,12 +1804,13 @@ private fun StudyModePill(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     onClick: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = if (selected) StitchPrimaryGlow.copy(alpha = 0.18f) else StitchLow,
+        color = if (selected) studio.primary.copy(alpha = 0.18f) else studio.card,
         border = BorderStroke(
             1.dp,
-            if (selected) StitchPrimaryGlow.copy(alpha = 0.65f) else StitchOutlineVariant.copy(alpha = 0.4f)
+            if (selected) studio.primary.copy(alpha = 0.65f) else studio.border.copy(alpha = 0.4f)
         ),
         modifier = Modifier.clickable(onClick = onClick)
     ) {
@@ -1833,14 +1823,14 @@ private fun StudyModePill(
                 Box(Modifier.size(6.dp).clip(CircleShape).background(dotColor))
             }
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp), tint = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant)
+                Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp), tint = if (selected) studio.primary else studio.inkMuted)
             }
             Text(
                 text = label,
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = 10.5.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant
+                color = if (selected) studio.primary else studio.inkMuted
             )
         }
     }

@@ -57,16 +57,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
-import com.medatlas.qbank.ui.theme.StitchEmerald
-import com.medatlas.qbank.ui.theme.StitchGold
-import com.medatlas.qbank.ui.theme.StitchHigh
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
 import kotlinx.coroutines.delay
 
 private val legacyAudioLineRegex = Regex("(?im)^\\s*Audio\\s*Ref\\s*:\\s*(.+)$")
@@ -130,9 +122,10 @@ private fun formatMillis(ms: Long): String {
 fun InlineAudioExplanationPlayer(
     url: String,
     label: String = "Audio Explanation",
-    accentColor: Color = StitchEmerald,
+    accentColor: Color = LocalStudioColors.current.emerald,
     modifier: Modifier = Modifier
 ) {
+    val studio = LocalStudioColors.current
     val context = LocalContext.current
     var isPlaying by remember(url) { mutableStateOf(false) }
     var positionMs by remember(url) { mutableLongStateOf(0L) }
@@ -174,7 +167,7 @@ fun InlineAudioExplanationPlayer(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = StitchLow,
+        color = studio.card,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.42f))
     ) {
         Column(
@@ -203,7 +196,7 @@ fun InlineAudioExplanationPlayer(
                     Icon(
                         imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                         contentDescription = if (isPlaying) "Pause audio" else "Play audio",
-                        tint = StitchOnPrimary,
+                        tint = studio.onPrimary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -219,7 +212,7 @@ fun InlineAudioExplanationPlayer(
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = StitchOnSurface,
+                            color = studio.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -228,14 +221,14 @@ fun InlineAudioExplanationPlayer(
                         text = "${formatMillis(positionMs)} / ${if (durationMs > 0) formatMillis(durationMs) else "--:--"}",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
-                        color = StitchOnSurfaceVariant
+                        color = studio.inkMuted
                     )
                 }
 
                 // Speed cycle pill
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = StitchHigh,
+                    color = studio.elevated,
                     modifier = Modifier.clickable {
                         speed = when (speed) {
                             1.0f -> 1.25f
@@ -263,7 +256,7 @@ fun InlineAudioExplanationPlayer(
                     Icon(
                         Icons.AutoMirrored.Outlined.OpenInNew,
                         contentDescription = "Open audio externally",
-                        tint = StitchOnSurfaceVariant,
+                        tint = studio.inkMuted,
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -283,7 +276,7 @@ fun InlineAudioExplanationPlayer(
                     colors = SliderDefaults.colors(
                         thumbColor = accentColor,
                         activeTrackColor = accentColor,
-                        inactiveTrackColor = StitchHigh
+                        inactiveTrackColor = studio.elevated
                     )
                 )
             }
@@ -301,12 +294,13 @@ fun VideoExplanationCard(
     onPlayInApp: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val studio = LocalStudioColors.current
     val context = LocalContext.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = StitchLow,
-        border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.42f))
+        color = studio.card,
+        border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.42f))
     ) {
         Row(
             modifier = Modifier
@@ -318,7 +312,7 @@ fun VideoExplanationCard(
             Icon(
                 Icons.Outlined.PlayCircleOutline,
                 contentDescription = null,
-                tint = StitchPrimaryGlow,
+                tint = studio.primary,
                 modifier = Modifier.size(28.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -327,14 +321,14 @@ fun VideoExplanationCard(
                     fontFamily = JetBrainsMonoFamily,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = StitchOnSurface,
+                    color = studio.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = url.removePrefix("https://").removePrefix("http://").take(48),
                     style = MaterialTheme.typography.labelSmall,
-                    color = StitchOnSurfaceVariant,
+                    color = studio.inkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -343,8 +337,8 @@ fun VideoExplanationCard(
                 Button(
                     onClick = { onPlayInApp(url) },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = StitchPrimaryGlow,
-                        contentColor = StitchOnPrimary
+                        containerColor = studio.primary,
+                        contentColor = studio.onPrimary
                     ),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
@@ -356,13 +350,13 @@ fun VideoExplanationCard(
             }
             OutlinedButton(
                 onClick = { openExternalUrl(context, url) },
-                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.6f)),
+                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.6f)),
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Open external", modifier = Modifier.size(14.dp), tint = StitchGold)
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = "Open external", modifier = Modifier.size(14.dp), tint = studio.gold)
                 Spacer(Modifier.width(4.dp))
-                Text("External", fontFamily = JetBrainsMonoFamily, fontSize = 10.5.sp, color = StitchGold)
+                Text("External", fontFamily = JetBrainsMonoFamily, fontSize = 10.5.sp, color = studio.gold)
             }
         }
     }

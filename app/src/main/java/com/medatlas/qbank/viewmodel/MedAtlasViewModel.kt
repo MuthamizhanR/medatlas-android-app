@@ -109,13 +109,13 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     val mediaManager = OfflineMediaManager(application)
     private val focusAudio = FocusAudioEngine(viewModelScope)
 
-    private val _isPaperTheme = MutableStateFlow(uiPrefs.getBoolean("is_paper_theme", false))
+    private val _isPaperTheme = MutableStateFlow(uiPrefs.getBoolean("atelier_paper_theme_v8", true))
     val isPaperTheme: StateFlow<Boolean> = _isPaperTheme.asStateFlow()
 
     fun toggleGlobalTheme() {
         val next = !_isPaperTheme.value
         _isPaperTheme.value = next
-        uiPrefs.edit().putBoolean("is_paper_theme", next).apply()
+        uiPrefs.edit().putBoolean("atelier_paper_theme_v8", next).apply()
     }
 
     val modules: StateFlow<List<StudyModuleEntity>> = dao.observeModules()

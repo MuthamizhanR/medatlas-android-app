@@ -99,18 +99,6 @@ import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.MedAtlasTheme
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
-import com.medatlas.qbank.ui.theme.StitchContainer
-import com.medatlas.qbank.ui.theme.StitchEmerald
-import com.medatlas.qbank.ui.theme.StitchHigh
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchLowest
-import com.medatlas.qbank.ui.theme.StitchMintCore
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
-import com.medatlas.qbank.ui.theme.StitchSurface
 import com.medatlas.qbank.viewmodel.BackgroundTransferState
 import com.medatlas.qbank.viewmodel.MedAtlasViewModel
 import com.medatlas.qbank.viewmodel.PdfStudioViewModel
@@ -213,46 +201,61 @@ fun MedAtlasApp(
             },
             bottomBar = {
                 if (!isTablet) {
-                    Column(modifier = Modifier.background(studio.rail)) {
-                        HorizontalDivider(color = studio.border)
-                        NavigationBar(
-                            containerColor = studio.rail,
-                            tonalElevation = 0.dp,
-                            windowInsets = WindowInsets.navigationBars
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(studio.canvas)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(26.dp),
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.border),
+                            shadowElevation = if (studio.isLight) 6.dp else 0.dp,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            PrimaryTab.entries.forEach { tab ->
-                                val selected = activeTab == tab
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = {
-                                        if (tab == PrimaryTab.TOOLS && activeTab == PrimaryTab.TOOLS) {
-                                            activeTool = ToolSection.HUB
-                                        }
-                                        activeTab = tab
-                                    },
-                                    modifier = Modifier.testTag("nav_bar_${tab.route}"),
-                                    icon = {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PrimaryTab.entries.forEach { tab ->
+                                    val selected = activeTab == tab
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .background(if (selected) studio.primary.copy(alpha = 0.14f) else Color.Transparent)
+                                            .clickable {
+                                                if (tab == PrimaryTab.TOOLS && activeTab == PrimaryTab.TOOLS) {
+                                                    activeTool = ToolSection.HUB
+                                                }
+                                                activeTab = tab
+                                            }
+                                            .padding(vertical = 8.dp)
+                                            .testTag("nav_bar_${tab.route}"),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
                                         Icon(
                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                             contentDescription = tab.label,
-                                            modifier = Modifier.size(22.dp)
+                                            tint = if (selected) studio.primary else studio.inkMuted,
+                                            modifier = Modifier.size(21.dp)
                                         )
-                                    },
-                                    label = {
                                         Text(
-                                            tab.label,
+                                            text = tab.label,
                                             style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) studio.primary else studio.inkMuted,
+                                            maxLines = 1
                                         )
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = studio.primary,
-                                        selectedTextColor = studio.primary,
-                                        indicatorColor = studio.primary.copy(alpha = 0.14f),
-                                        unselectedIconColor = studio.inkMuted.copy(alpha = 0.78f),
-                                        unselectedTextColor = studio.inkMuted.copy(alpha = 0.78f)
-                                    )
-                                )
+                                    }
+                                }
                             }
                         }
                     }
@@ -500,8 +503,8 @@ fun MedAtlasApp(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = StitchLow,
-                            border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.55f)),
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.55f)),
                             shadowElevation = 10.dp,
                             modifier = Modifier.widthIn(min = 240.dp, max = 300.dp)
                         ) {
@@ -517,7 +520,7 @@ fun MedAtlasApp(
                                     Text(
                                         transfer.title,
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = StitchOnSurface,
+                                        color = studio.ink,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -525,7 +528,7 @@ fun MedAtlasApp(
                                     Text(
                                         "${(transfer.progress * 100).toInt()}%",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = StitchPrimaryGlow,
+                                        color = studio.primary,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
@@ -543,7 +546,7 @@ fun MedAtlasApp(
                                 Text(
                                     transfer.subtitle,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = StitchOnSurfaceVariant,
+                                    color = studio.inkMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -553,8 +556,8 @@ fun MedAtlasApp(
                                         .fillMaxWidth()
                                         .height(5.dp)
                                         .clip(RoundedCornerShape(999.dp)),
-                                    color = StitchPrimaryGlow,
-                                    trackColor = StitchHigh
+                                    color = studio.primary,
+                                    trackColor = studio.elevated
                                 )
                             }
                         }
@@ -1030,14 +1033,15 @@ private fun TabletTelemetryFooter(
     cardCount: Int,
     storageMb: Double
 ) {
+    val studio = LocalStudioColors.current
     Surface(
-        color = StitchLowest,
+        color = studio.rail,
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
         Column {
-            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.3f))
+            HorizontalDivider(color = studio.border.copy(alpha = 0.3f))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1058,26 +1062,26 @@ private fun TabletTelemetryFooter(
                             Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(StitchEmerald)
+                                .background(studio.emerald)
                         )
                         Text(
                             text = "ROOM SQLITE [LOCAL]",
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 9.5.sp,
-                            color = StitchOnSurfaceVariant
+                            color = studio.inkMuted
                         )
                     }
                     Text(
                         text = "$questionCount MCQS · $cardCount FSRS CARDS",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 9.5.sp,
-                        color = StitchPrimaryGlow
+                        color = studio.primary
                     )
                     Text(
                         text = "CACHE: ${"%.1f".format(storageMb)} MB · 0ms LATENCY",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 9.5.sp,
-                        color = StitchOnSurfaceVariant.copy(alpha = 0.78f)
+                        color = studio.inkMuted.copy(alpha = 0.78f)
                     )
                 }
                 Row(
@@ -1087,7 +1091,7 @@ private fun TabletTelemetryFooter(
                     Icon(
                         Icons.Outlined.CheckCircle,
                         contentDescription = null,
-                        tint = StitchEmerald,
+                        tint = studio.emerald,
                         modifier = Modifier.size(11.dp)
                     )
                     Text(
@@ -1095,7 +1099,7 @@ private fun TabletTelemetryFooter(
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StitchEmerald
+                        color = studio.emerald
                     )
                 }
             }

@@ -56,16 +56,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
-import com.medatlas.qbank.ui.theme.StitchContainer
-import com.medatlas.qbank.ui.theme.StitchGold
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchLowest
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
 
 /**
  * Calm, tonal Editorial surface card — replaces noisy neon borders with clean elevation & 1dp hairlines.
@@ -73,8 +65,8 @@ import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
 @Composable
 fun EditorialCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = StitchLow,
-    borderColor: Color = StitchOutlineVariant.copy(alpha = 0.45f),
+    containerColor: Color = LocalStudioColors.current.card,
+    borderColor: Color = LocalStudioColors.current.border.copy(alpha = 0.65f),
     contentPaddingDp: Int = 18,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -102,6 +94,7 @@ fun EditorialSectionHeader(
     modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null
 ) {
+    val studio = LocalStudioColors.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -113,13 +106,13 @@ fun EditorialSectionHeader(
                 fontFamily = NewsreaderFamily,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = StitchOnSurface
+                color = studio.ink
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = StitchOnSurfaceVariant
+                    color = studio.inkMuted
                 )
             }
         }
@@ -144,6 +137,7 @@ fun QuickMarginScratchpad(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val studio = LocalStudioColors.current
     val strokes = remember(questionKey) { mutableStateListOf<ScratchStroke>() }
     var activeStrokeVersion by remember(questionKey) { mutableIntStateOf(0) }
     var selectedColorIdx by remember { mutableIntStateOf(0) }
@@ -153,13 +147,13 @@ fun QuickMarginScratchpad(
         if (usePaperMode) {
             listOf(Color(0xFF1A1A2E), Color(0xFF0F766E), Color(0xFFB84A4A), Color(0xFF9A6B2F))
         } else {
-            listOf(Color(0xFFF1F5F9), StitchPrimaryGlow, StitchGold, Color(0xFFFB7185))
+            listOf(Color(0xFFF1F5F9), studio.primary, studio.gold, Color(0xFFFB7185))
         }
     }
-    val padBg = if (usePaperMode) Color(0xFFFAF7F0) else StitchLowest
-    val padBorder = if (usePaperMode) Color(0xFFE2DDD0) else StitchOutlineVariant.copy(alpha = 0.45f)
-    val inkMain = if (usePaperMode) Color(0xFF1A1A2E) else StitchOnSurface
-    val inkMuted = if (usePaperMode) Color(0xFF64748B) else StitchOnSurfaceVariant
+    val padBg = if (usePaperMode) Color(0xFFFAF7F0) else studio.rail
+    val padBorder = if (usePaperMode) Color(0xFFE2DDD0) else studio.border.copy(alpha = 0.45f)
+    val inkMain = if (usePaperMode) Color(0xFF1A1A2E) else studio.ink
+    val inkMuted = if (usePaperMode) Color(0xFF64748B) else studio.inkMuted
     val reusablePath = remember { Path() }
 
     Surface(
@@ -180,7 +174,7 @@ fun QuickMarginScratchpad(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Outlined.EditNote, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.EditNote, contentDescription = null, tint = studio.primary, modifier = Modifier.size(18.dp))
                     Text(
                         text = "S-Pen Margin Scratchpad",
                         style = MaterialTheme.typography.titleSmall,
@@ -204,13 +198,13 @@ fun QuickMarginScratchpad(
                     Spacer(Modifier.width(4.dp))
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isHighlighter) StitchGold.copy(alpha = 0.22f) else Color.Transparent,
+                        color = if (isHighlighter) studio.gold.copy(alpha = 0.22f) else Color.Transparent,
                         modifier = Modifier.clickable { isHighlighter = !isHighlighter }
                     ) {
                         Icon(
                             Icons.Outlined.Brush,
                             contentDescription = "Highlighter",
-                            tint = if (isHighlighter) StitchGold else inkMuted,
+                            tint = if (isHighlighter) studio.gold else inkMuted,
                             modifier = Modifier.padding(6.dp).size(16.dp)
                         )
                     }
@@ -318,22 +312,23 @@ fun SmartClozeCardDialog(
     onDismiss: () -> Unit,
     onSave: (deckName: String, front: String, back: String) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var deck by remember(defaultDeck) { mutableStateOf(defaultDeck) }
     var front by remember(defaultFront) { mutableStateOf(defaultFront) }
     var back by remember(defaultBack) { mutableStateOf(defaultBack) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = StitchLow,
+        containerColor = studio.card,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Style, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.Style, contentDescription = null, tint = studio.primary, modifier = Modifier.size(20.dp))
                 Text(
                     text = "Smart Cloze Flashcard",
                     fontFamily = NewsreaderFamily,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = StitchOnSurface
+                    color = studio.ink
                 )
             }
         },
@@ -342,7 +337,7 @@ fun SmartClozeCardDialog(
                 Text(
                     text = "Pre-filled with {{c1::answer}} cloze syntax. Edit freely before saving to FSRS.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StitchOnSurfaceVariant
+                    color = studio.inkMuted
                 )
                 OutlinedTextField(
                     value = deck,
@@ -380,7 +375,7 @@ fun SmartClozeCardDialog(
                         onDismiss()
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Text("Save to FSRS", fontWeight = FontWeight.SemiBold)
@@ -388,7 +383,7 @@ fun SmartClozeCardDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = StitchOnSurfaceVariant)
+                Text("Cancel", color = studio.inkMuted)
             }
         }
     )

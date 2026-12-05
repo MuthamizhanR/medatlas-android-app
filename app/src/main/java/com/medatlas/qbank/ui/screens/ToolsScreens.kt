@@ -115,20 +115,6 @@ import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalPaperColors
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
-import com.medatlas.qbank.ui.theme.StitchContainer
-import com.medatlas.qbank.ui.theme.StitchEmerald
-import com.medatlas.qbank.ui.theme.StitchGold
-import com.medatlas.qbank.ui.theme.StitchHigh
-import com.medatlas.qbank.ui.theme.StitchHighest
-import com.medatlas.qbank.ui.theme.StitchLow
-import com.medatlas.qbank.ui.theme.StitchLowest
-import com.medatlas.qbank.ui.theme.StitchMintCore
-import com.medatlas.qbank.ui.theme.StitchOnPrimary
-import com.medatlas.qbank.ui.theme.StitchOnSurface
-import com.medatlas.qbank.ui.theme.StitchOnSurfaceVariant
-import com.medatlas.qbank.ui.theme.StitchOutlineVariant
-import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
-import com.medatlas.qbank.ui.theme.StitchRose
 import com.medatlas.qbank.ui.theme.WarmPaperScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.LocalDensity
@@ -189,13 +175,14 @@ fun ToolsHubScreen(
     onResetProgress: () -> Unit,
     onWipeAll: () -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var expandRing2Initial by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Stitch Tool Sub-Navigation Strip
         Surface(
-            color = StitchLowest,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+            color = studio.rail,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -209,10 +196,10 @@ fun ToolsHubScreen(
                     val selected = activeTool == sec
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = if (selected) StitchPrimaryGlow.copy(alpha = 0.18f) else StitchLow,
+                        color = if (selected) studio.primary.copy(alpha = 0.18f) else studio.card,
                         border = BorderStroke(
                             1.dp,
-                            if (selected) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.4f)
+                            if (selected) studio.primary else studio.border.copy(alpha = 0.4f)
                         ),
                         modifier = Modifier
                             .testTag("tool_tab_${sec.key}")
@@ -226,7 +213,7 @@ fun ToolsHubScreen(
                             Icon(
                                 sec.icon,
                                 contentDescription = null,
-                                tint = if (selected) StitchPrimaryGlow else StitchOnSurfaceVariant,
+                                tint = if (selected) studio.primary else studio.inkMuted,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
@@ -234,7 +221,7 @@ fun ToolsHubScreen(
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) StitchPrimaryGlow else StitchOnSurface
+                                color = if (selected) studio.primary else studio.ink
                             )
                         }
                     }
@@ -346,6 +333,7 @@ private fun ClinicalToolsHubLanding(
     onOpenGraphRing2: () -> Unit,
     onDrillWeakest: (subjectId: String?) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var topConceptLabel by remember { mutableStateOf("Syndrome Concept Graph") }
     var topConceptQs by remember { mutableIntStateOf(0) }
     var topConceptCards by remember { mutableIntStateOf(0) }
@@ -406,14 +394,14 @@ private fun ClinicalToolsHubLanding(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(StitchPrimaryGlow))
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(studio.primary))
                     Text(
                         text = "DIAGNOSTIC MISSION CONTROL",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
                         letterSpacing = 1.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StitchPrimaryGlow
+                        color = studio.primary
                     )
                 }
                 Text(
@@ -421,31 +409,31 @@ private fun ClinicalToolsHubLanding(
                     fontFamily = NewsreaderFamily,
                     fontSize = if (isTablet) 34.sp else 28.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = StitchOnSurface
+                    color = studio.ink
                 )
                 Text(
                     text = "Syndrome graph, custom test builder, analytics & encrypted offline vault",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = StitchOnSurfaceVariant
+                    color = studio.inkMuted
                 )
             }
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = StitchLow,
-                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f))
+                color = studio.card,
+                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.45f))
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Icon(Icons.Outlined.Storage, contentDescription = null, tint = StitchEmerald, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Outlined.Storage, contentDescription = null, tint = studio.emerald, modifier = Modifier.size(13.dp))
                     Text(
                         text = "SQLite Active",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StitchOnSurface
+                        color = studio.ink
                     )
                 }
             }
@@ -454,8 +442,8 @@ private fun ClinicalToolsHubLanding(
         // Live Interactive Syndrome Spider Matrix Preview Card
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.42f)),
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.42f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -470,33 +458,33 @@ private fun ClinicalToolsHubLanding(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = StitchPrimaryGlow.copy(alpha = 0.14f),
+                            color = studio.primary.copy(alpha = 0.14f),
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Hub, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Outlined.Hub, contentDescription = null, tint = studio.primary, modifier = Modifier.size(20.dp))
                             }
                         }
                         Column {
-                            Text("Syndrome Spider Matrix", style = MaterialTheme.typography.titleMedium, color = StitchOnSurface)
+                            Text("Syndrome Spider Matrix", style = MaterialTheme.typography.titleMedium, color = studio.ink)
                             Text(
                                 "Kinetic Differential Map · ${CurriculumCatalog.CLINICAL_CONCEPTS.size} Concept Nodes",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
-                                color = StitchOnSurfaceVariant
+                                color = studio.inkMuted
                             )
                         }
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = StitchPrimaryGlow.copy(alpha = 0.14f)
+                        color = studio.primary.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = "LIVE SIM",
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = StitchPrimaryGlow,
+                            color = studio.primary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -508,7 +496,7 @@ private fun ClinicalToolsHubLanding(
                         .fillMaxWidth()
                         .height(if (isTablet) 210.dp else 185.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(StitchLowest)
+                        .background(studio.rail)
                         .clickable { onSelectTool(ToolSection.GRAPH) }
                 ) {
                     AnimatedSyndromePreviewCanvas(modifier = Modifier.fillMaxSize())
@@ -516,8 +504,8 @@ private fun ClinicalToolsHubLanding(
                     // Bottom floating hub pill with live dynamic concept counts
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = StitchLow.copy(alpha = 0.92f),
-                        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
+                        color = studio.card.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, studio.border.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
@@ -533,14 +521,14 @@ private fun ClinicalToolsHubLanding(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Box(Modifier.size(8.dp).clip(CircleShape).background(StitchGold))
+                                Box(Modifier.size(8.dp).clip(CircleShape).background(studio.gold))
                                 Column {
                                     Text(
                                         text = topConceptLabel,
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = StitchGold,
+                                        color = studio.gold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -548,20 +536,20 @@ private fun ClinicalToolsHubLanding(
                                         text = "$topConceptQs Linked MCQs · $topConceptCards Flashcards",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 9.5.sp,
-                                        color = StitchOnSurfaceVariant
+                                        color = studio.inkMuted
                                     )
                                 }
                             }
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = StitchPrimaryGlow.copy(alpha = 0.14f)
+                                color = studio.primary.copy(alpha = 0.14f)
                             ) {
                                 Text(
                                     text = "CENTRAL HUB",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = StitchPrimaryGlow,
+                                    color = studio.primary,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                 )
                             }
@@ -576,7 +564,7 @@ private fun ClinicalToolsHubLanding(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("hub_open_graph_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Outlined.Hub, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -588,10 +576,10 @@ private fun ClinicalToolsHubLanding(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
-                        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, studio.border.copy(alpha = 0.6f)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Expand 2° Rings", fontFamily = JetBrainsMonoFamily, fontSize = 11.5.sp, color = StitchOnSurface)
+                        Text("Expand 2° Rings", fontFamily = JetBrainsMonoFamily, fontSize = 11.5.sp, color = studio.ink)
                     }
                 }
             }
@@ -609,13 +597,13 @@ private fun ClinicalToolsHubLanding(
                 fontSize = 10.5.sp,
                 letterSpacing = 1.1.sp,
                 fontWeight = FontWeight.Bold,
-                color = StitchOnSurfaceVariant
+                color = studio.inkMuted
             )
             Text(
                 text = "4 Units Offline-Ready",
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = 10.5.sp,
-                color = StitchPrimaryGlow
+                color = studio.primary
             )
         }
 
@@ -624,13 +612,13 @@ private fun ClinicalToolsHubLanding(
                 HubModuleCard(
                     modifier = mod,
                     icon = Icons.Outlined.Tune,
-                    iconTint = StitchPrimaryGlow,
+                    iconTint = studio.primary,
                     badge = "Build Custom Block",
-                    badgeColor = StitchPrimaryGlow,
+                    badgeColor = studio.primary,
                     title = "Custom Exam & Revision Builder",
                     desc = "Filter $totalQuestionCount MCQs by institute, error tags (Why-Missed), & PYQ vaults.",
                     footer = "Tutor & Timed (+4/-1) Simulation",
-                    footerColor = StitchEmerald,
+                    footerColor = studio.emerald,
                     onClick = { onSelectTool(ToolSection.BUILDER) }
                 )
             },
@@ -638,13 +626,13 @@ private fun ClinicalToolsHubLanding(
                 HubModuleCard(
                     modifier = mod,
                     icon = Icons.Outlined.Analytics,
-                    iconTint = StitchEmerald,
+                    iconTint = studio.emerald,
                     badge = "19 Disciplines",
-                    badgeColor = StitchOnSurfaceVariant,
+                    badgeColor = studio.inkMuted,
                     title = "Analytics Lab & Mastery Matrix",
                     desc = "19-Subject accuracy heatmap, error diagnostics, and high-yield buzzword drilldown.",
                     footer = if (totalAttempted > 0) "$overallAcc% Accuracy · $totalAttempted Attempted" else "Solve Qs to populate heatmap",
-                    footerColor = StitchEmerald,
+                    footerColor = studio.emerald,
                     onClick = { onSelectTool(ToolSection.ANALYTICS) }
                 )
             },
@@ -652,13 +640,13 @@ private fun ClinicalToolsHubLanding(
                 HubModuleCard(
                     modifier = mod,
                     icon = Icons.Outlined.MenuBook,
-                    iconTint = StitchPrimaryGlow,
+                    iconTint = studio.primary,
                     badge = "Paper Engine",
-                    badgeColor = StitchPrimaryGlow,
+                    badgeColor = studio.primary,
                     title = "Medical Article Reader & Clipper",
                     desc = "LITFL ECG, Radiopaedia & StatPearls offline clipper with 1-tap FSRS card export.",
                     footer = "${articles.size} clipped guides saved locally",
-                    footerColor = StitchOnSurfaceVariant,
+                    footerColor = studio.inkMuted,
                     onClick = { onSelectTool(ToolSection.ARTICLES) }
                 )
             },
@@ -666,13 +654,13 @@ private fun ClinicalToolsHubLanding(
                 HubModuleCard(
                     modifier = mod,
                     icon = Icons.Outlined.Shield,
-                    iconTint = StitchEmerald,
+                    iconTint = studio.emerald,
                     badge = "AES-256-GCM",
-                    badgeColor = StitchEmerald,
+                    badgeColor = studio.emerald,
                     title = "Library & Encrypted Vault Manager",
                     desc = "Local Room SQLite, 100% offline SAF import, deduplicator & PIN-encrypted backup.",
                     footer = "${modules.size} imported modules · ${flashcards.size} cards",
-                    footerColor = StitchPrimaryGlow,
+                    footerColor = studio.primary,
                     onClick = { onSelectTool(ToolSection.LIBRARY) }
                 )
             }
@@ -700,27 +688,27 @@ private fun ClinicalToolsHubLanding(
             Surface(
                 modifier = mod,
                 shape = RoundedCornerShape(18.dp),
-                color = StitchLow,
-                border = BorderStroke(1.dp, StitchRose.copy(alpha = 0.35f))
+                color = studio.card,
+                border = BorderStroke(1.dp, studio.rose.copy(alpha = 0.35f))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = StitchRose, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = studio.rose, modifier = Modifier.size(16.dp))
                             Text(
                                 text = "ATTENTION VECTORS",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.5.sp,
                                 letterSpacing = 1.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = StitchRose
+                                color = studio.rose
                             )
                         }
                         Text(
                             text = "$totalAttempted Attempted",
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 10.sp,
-                            color = StitchOnSurfaceVariant
+                            color = studio.inkMuted
                         )
                     }
 
@@ -728,7 +716,7 @@ private fun ClinicalToolsHubLanding(
                         Text(
                             text = "Answer questions across your imported subjects to automatically identify your lowest-accuracy disciplines here.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = StitchOnSurfaceVariant
+                            color = studio.inkMuted
                         )
                     } else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -736,18 +724,18 @@ private fun ClinicalToolsHubLanding(
                                 Surface(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = StitchContainer
+                                    color = studio.cardAlt
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Text(sub.name, style = MaterialTheme.typography.labelLarge, color = StitchOnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                            Text("$acc%", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (acc < 55) StitchRose else StitchGold)
+                                            Text(sub.name, style = MaterialTheme.typography.labelLarge, color = studio.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                            Text("$acc%", fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (acc < 55) studio.rose else studio.gold)
                                         }
                                         LinearProgressIndicator(
                                             progress = { (acc / 100f).coerceIn(0.05f, 1f) },
                                             modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp)),
-                                            color = if (acc < 55) StitchRose else StitchGold,
-                                            trackColor = StitchHighest
+                                            color = if (acc < 55) studio.rose else studio.gold,
+                                            trackColor = studio.track
                                         )
                                     }
                                 }
@@ -760,10 +748,10 @@ private fun ClinicalToolsHubLanding(
                                 onClick = { onDrillWeakest(weakestSubjects.firstOrNull()?.first?.id) },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = StitchRose.copy(alpha = 0.18f),
-                                    contentColor = StitchRose
+                                    containerColor = studio.rose.copy(alpha = 0.18f),
+                                    contentColor = studio.rose
                                 ),
-                                border = BorderStroke(1.dp, StitchRose.copy(alpha = 0.45f)),
+                                border = BorderStroke(1.dp, studio.rose.copy(alpha = 0.45f)),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -780,28 +768,28 @@ private fun ClinicalToolsHubLanding(
             Surface(
                 modifier = mod,
                 shape = RoundedCornerShape(18.dp),
-                color = StitchLow,
-                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+                color = studio.card,
+                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = StitchEmerald, modifier = Modifier.size(16.dp))
-                            Text("Local Repository Health", style = MaterialTheme.typography.titleSmall, color = StitchOnSurface)
+                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = studio.emerald, modifier = Modifier.size(16.dp))
+                            Text("Local Repository Health", style = MaterialTheme.typography.titleSmall, color = studio.ink)
                         }
                         Text(
                             text = "ZERO LATENCY",
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = StitchEmerald
+                            color = studio.emerald
                         )
                     }
                     Text(
                         text = "MedAtlasData: ${"%.1f".format(storageStats.totalDataMb)} MB cached (${storageStats.pdfCount} PDFs) · $totalQuestionCount MCQs · 100% Offline Durability",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.5.sp,
-                        color = StitchOnSurfaceVariant
+                        color = studio.inkMuted
                     )
                     // Real proportional segmented storage bar
                     val totalUnits = (storageStats.pdfCount.coerceAtLeast(1) + modules.size + articles.size + 2).toFloat()
@@ -813,17 +801,17 @@ private fun ClinicalToolsHubLanding(
                             .fillMaxWidth()
                             .height(7.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .background(StitchHighest)
+                            .background(studio.track)
                     ) {
-                        Box(Modifier.weight(pdfFrac).fillMaxHeight().background(StitchPrimaryGlow))
-                        Box(Modifier.weight(deckFrac).fillMaxHeight().background(StitchEmerald))
-                        Box(Modifier.weight(artFrac).fillMaxHeight().background(StitchGold))
+                        Box(Modifier.weight(pdfFrac).fillMaxHeight().background(studio.primary))
+                        Box(Modifier.weight(deckFrac).fillMaxHeight().background(studio.emerald))
+                        Box(Modifier.weight(artFrac).fillMaxHeight().background(studio.gold))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        LegendDot("PDFs (${storageStats.pdfCount})", StitchPrimaryGlow)
-                        LegendDot("Decks (${flashcards.size})", StitchEmerald)
-                        LegendDot("Articles (${articles.size})", StitchGold)
-                        LegendDot("SQLite", StitchOnSurfaceVariant)
+                        LegendDot("PDFs (${storageStats.pdfCount})", studio.primary)
+                        LegendDot("Decks (${flashcards.size})", studio.emerald)
+                        LegendDot("Articles (${articles.size})", studio.gold)
+                        LegendDot("SQLite", studio.inkMuted)
                     }
                 }
             }
@@ -856,11 +844,12 @@ private fun HubModuleCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val studio = LocalStudioColors.current
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        color = StitchLow,
-        border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+        color = studio.card,
+        border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -870,8 +859,8 @@ private fun HubModuleCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(11.dp),
-                    color = StitchContainer,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f)),
+                    color = studio.cardAlt,
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f)),
                     modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -898,14 +887,14 @@ private fun HubModuleCard(
                 fontFamily = NewsreaderFamily,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = StitchOnSurface,
+                color = studio.ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = desc,
                 style = MaterialTheme.typography.bodySmall,
-                color = StitchOnSurfaceVariant,
+                color = studio.inkMuted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -923,7 +912,7 @@ private fun HubModuleCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = StitchOnSurfaceVariant, modifier = Modifier.size(16.dp))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = studio.inkMuted, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -931,9 +920,10 @@ private fun HubModuleCard(
 
 @Composable
 private fun LegendDot(label: String, color: Color) {
+    val studio = LocalStudioColors.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(color))
-        Text(label, fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
+        Text(label, fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = studio.inkMuted)
     }
 }
 
@@ -950,6 +940,7 @@ private fun ArticlesReaderPane(
     onDelete: (String) -> Unit,
     onMakeFlashcard: (front: String, back: String) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     val ctx = LocalContext.current
     val paper = LocalPaperColors.current
     var urlInput by remember { mutableStateOf("") }
@@ -962,12 +953,12 @@ private fun ArticlesReaderPane(
     val managerPane: @Composable (Modifier) -> Unit = { mod ->
         Column(
             modifier = mod
-                .background(StitchLowest)
+                .background(studio.rail)
                 .verticalScroll(rememberScrollState())
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("IMPORT CLINICAL ARTICLE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+            Text("IMPORT CLINICAL ARTICLE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = urlInput,
@@ -980,7 +971,7 @@ private fun ArticlesReaderPane(
                 Button(
                     onClick = { onFetchUrl(urlInput); urlInput = "" },
                     enabled = urlInput.startsWith("http", ignoreCase = true),
-                    colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                 ) { Text("Fetch", fontWeight = FontWeight.Bold) }
             }
@@ -990,14 +981,14 @@ private fun ArticlesReaderPane(
                 Text("Paste Webpage / Text")
             }
 
-            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.4f))
-            Text("SAVED ARTICLES (${articles.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchEmerald)
+            HorizontalDivider(color = studio.border.copy(alpha = 0.4f))
+            Text("SAVED ARTICLES (${articles.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.emerald)
 
             if (articles.isEmpty()) {
                 Text(
                     "No articles saved yet. Fetch a LITFL/StatPearls link or paste clinical notes.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StitchOnSurfaceVariant
+                    color = studio.inkMuted
                 )
             } else {
                 articles.forEach { art ->
@@ -1007,8 +998,8 @@ private fun ArticlesReaderPane(
                             .fillMaxWidth()
                             .clickable { activeId = art.id },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (selected) StitchPrimaryGlow.copy(alpha = 0.14f) else StitchLow,
-                        border = BorderStroke(1.dp, if (selected) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.35f))
+                        color = if (selected) studio.primary.copy(alpha = 0.14f) else studio.card,
+                        border = BorderStroke(1.dp, if (selected) studio.primary else studio.border.copy(alpha = 0.35f))
                     ) {
                         Row(
                             modifier = Modifier.padding(10.dp),
@@ -1018,22 +1009,22 @@ private fun ArticlesReaderPane(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(art.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 if (art.sourceUrl.isNotBlank()) {
-                                    Text(art.sourceUrl, style = MaterialTheme.typography.labelSmall, color = StitchOnSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(art.sourceUrl, style = MaterialTheme.typography.labelSmall, color = studio.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             IconButton(onClick = { onTogglePin(art) }) {
-                                Icon(Icons.Outlined.PushPin, contentDescription = "Pin", tint = if (art.pinned) StitchGold else StitchOnSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.PushPin, contentDescription = "Pin", tint = if (art.pinned) studio.gold else studio.inkMuted, modifier = Modifier.size(18.dp))
                             }
                             IconButton(onClick = { onDelete(art.id) }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete", tint = StitchRose, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete", tint = studio.rose, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
                 }
             }
 
-            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.4f))
-            Text("TRUSTED FREE REFERENCES", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchGold)
+            HorizontalDivider(color = studio.border.copy(alpha = 0.4f))
+            Text("TRUSTED FREE REFERENCES", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.gold)
             CurriculumCatalog.FREE_MEDICAL_REFS.forEach { ref ->
                 Surface(
                     modifier = Modifier
@@ -1042,8 +1033,8 @@ private fun ArticlesReaderPane(
                             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ref.url))) }
                         },
                     shape = RoundedCornerShape(10.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f))
                 ) {
                     Row(
                         modifier = Modifier.padding(10.dp),
@@ -1051,10 +1042,10 @@ private fun ArticlesReaderPane(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(ref.name, style = MaterialTheme.typography.titleSmall, color = StitchOnSurface)
-                            Text(ref.desc, style = MaterialTheme.typography.bodySmall, color = StitchOnSurfaceVariant)
+                            Text(ref.name, style = MaterialTheme.typography.titleSmall, color = studio.ink)
+                            Text(ref.desc, style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
                         }
-                        Icon(Icons.Outlined.OpenInNew, contentDescription = "Open link", tint = StitchPrimaryGlow, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.OpenInNew, contentDescription = "Open link", tint = studio.primary, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -1144,13 +1135,13 @@ private fun ArticlesReaderPane(
     if (isTablet) {
         Row(modifier = Modifier.fillMaxSize()) {
             managerPane(Modifier.width(310.dp).fillMaxHeight())
-            Box(Modifier.width(1.dp).fillMaxHeight().background(StitchOutlineVariant.copy(alpha = 0.35f)))
+            Box(Modifier.width(1.dp).fillMaxHeight().background(studio.border.copy(alpha = 0.35f)))
             readerPane(Modifier.weight(1f).fillMaxHeight())
         }
     } else {
         Column(modifier = Modifier.fillMaxSize()) {
             managerPane(Modifier.weight(0.45f).fillMaxWidth())
-            HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.35f))
+            HorizontalDivider(color = studio.border.copy(alpha = 0.35f))
             readerPane(Modifier.weight(0.55f).fillMaxWidth())
         }
     }
@@ -1161,7 +1152,7 @@ private fun ArticlesReaderPane(
         var b by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showPasteDialog = false },
-            containerColor = StitchLow,
+            containerColor = studio.card,
             title = { Text("Paste Medical Article") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1174,7 +1165,7 @@ private fun ArticlesReaderPane(
                 Button(
                     onClick = { onPasteArticle(t, u, b); showPasteDialog = false },
                     enabled = b.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary)
                 ) { Text("Save", fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = { showPasteDialog = false }) { Text("Cancel") } }
@@ -1186,7 +1177,7 @@ private fun ArticlesReaderPane(
         var back by remember { mutableStateOf(activeArticle.bodyText.take(220)) }
         AlertDialog(
             onDismissRequest = { showCardDialog = false },
-            containerColor = StitchLow,
+            containerColor = studio.card,
             title = { Text("Create FSRS Card from Article") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1197,7 +1188,7 @@ private fun ArticlesReaderPane(
             confirmButton = {
                 Button(
                     onClick = { onMakeFlashcard(front, back); showCardDialog = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary)
                 ) { Text("Save Card", fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = { showCardDialog = false }) { Text("Cancel") } }
@@ -1276,6 +1267,7 @@ private fun clinicalBriefFor(key: String, label: String, isDisease: Boolean): Co
 
 @Composable
 private fun AnimatedSyndromePreviewCanvas(modifier: Modifier = Modifier) {
+    val studio = LocalStudioColors.current
     var previewPhase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1292,10 +1284,10 @@ private fun AnimatedSyndromePreviewCanvas(modifier: Modifier = Modifier) {
         drawCircle(Color(0xFF192234), radius = minOf(rx, ry) * 1.45f, center = Offset(cx, cy), style = Stroke(width = 1.dp.toPx()))
 
         val ringNodes = listOf(
-            Triple("Ring 1", StitchGold, 0f),
-            Triple("Ring 2", StitchEmerald, 1.3f),
-            Triple("Ring 3", StitchPrimaryGlow, 2.5f),
-            Triple("Ring 4", StitchRose, 3.8f),
+            Triple("Ring 1", studio.gold, 0f),
+            Triple("Ring 2", studio.emerald, 1.3f),
+            Triple("Ring 3", studio.primary, 2.5f),
+            Triple("Ring 4", studio.rose, 3.8f),
             Triple("Ring 5", Color(0xFFA78BFA), 5.0f)
         )
 
@@ -1315,14 +1307,14 @@ private fun AnimatedSyndromePreviewCanvas(modifier: Modifier = Modifier) {
 
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(StitchGold.copy(alpha = 0.36f), Color.Transparent),
+                colors = listOf(studio.gold.copy(alpha = 0.36f), Color.Transparent),
                 center = Offset(cx, cy),
                 radius = 36.dp.toPx()
             ),
             radius = 36.dp.toPx(),
             center = Offset(cx, cy)
         )
-        drawCircle(StitchGold, radius = 14.dp.toPx(), center = Offset(cx, cy))
+        drawCircle(studio.gold, radius = 14.dp.toPx(), center = Offset(cx, cy))
     }
 }
 
@@ -1335,6 +1327,7 @@ private fun SyndromeSpiderGraphPane(
     onLaunchConceptMcqs: (String, List<String>) -> Unit,
     onPushConceptToFlashcard: (label: String, pearl: String) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     var repulsion by remember { mutableFloatStateOf(1850f) }
     var linkDist by remember { mutableFloatStateOf(115f) }
     var nodeRadius by remember { mutableFloatStateOf(15f) }
@@ -1565,8 +1558,8 @@ private fun SyndromeSpiderGraphPane(
     Column(modifier = Modifier.fillMaxSize()) {
         // Stitch Top Command Header for Spider Graph
         Surface(
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -1581,11 +1574,11 @@ private fun SyndromeSpiderGraphPane(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = StitchPrimaryGlow.copy(alpha = 0.14f),
+                            color = studio.primary.copy(alpha = 0.14f),
                             modifier = Modifier.size(34.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Hub, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Outlined.Hub, contentDescription = null, tint = studio.primary, modifier = Modifier.size(19.dp))
                             }
                         }
                         Column {
@@ -1594,13 +1587,13 @@ private fun SyndromeSpiderGraphPane(
                                 fontFamily = NewsreaderFamily,
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = StitchOnSurface
+                                color = studio.ink
                             )
                             Text(
                                 text = "KINETIC DIFFERENTIAL ENGINE · ${visibleNodes.size} ACTIVE NODES · ${edges.size} EDGES",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 9.5.sp,
-                                color = StitchEmerald
+                                color = studio.emerald
                             )
                         }
                     }
@@ -1608,7 +1601,7 @@ private fun SyndromeSpiderGraphPane(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(
                             onClick = { expandRing2 = !expandRing2 },
-                            border = BorderStroke(1.dp, if (expandRing2) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, if (expandRing2) studio.primary else studio.border.copy(alpha = 0.6f)),
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp)
                         ) {
@@ -1616,14 +1609,14 @@ private fun SyndromeSpiderGraphPane(
                                 text = if (expandRing2) "Ring 2: ON" else "Expand Ring 2",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.5.sp,
-                                color = if (expandRing2) StitchPrimaryGlow else StitchOnSurface
+                                color = if (expandRing2) studio.primary else studio.ink
                             )
                         }
                         IconButton(
                             onClick = { resetCounter++; zoomScale = 1f },
                             modifier = Modifier.size(36.dp)
                         ) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Reset Physics", tint = StitchOnSurfaceVariant, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Reset Physics", tint = studio.inkMuted, modifier = Modifier.size(18.dp))
                         }
                         if (isTablet) {
                             Button(
@@ -1633,7 +1626,7 @@ private fun SyndromeSpiderGraphPane(
                                     }
                                 },
                                 enabled = selectedNode.linkedQuestionIds.isNotEmpty(),
-                                colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                                colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)
                             ) {
@@ -1661,8 +1654,8 @@ private fun SyndromeSpiderGraphPane(
                     Box {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = StitchContainer,
-                            border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.45f)),
+                            color = studio.cardAlt,
+                            border = BorderStroke(1.dp, studio.gold.copy(alpha = 0.45f)),
                             modifier = Modifier.clickable { hubMenuOpen = true }
                         ) {
                             Row(
@@ -1670,9 +1663,9 @@ private fun SyndromeSpiderGraphPane(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Box(Modifier.size(7.dp).clip(CircleShape).background(StitchGold))
-                                Text(selectedNode.label, fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = StitchGold, fontWeight = FontWeight.Bold)
-                                Text("▾", color = StitchGold, fontSize = 11.sp)
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(studio.gold))
+                                Text(selectedNode.label, fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = studio.gold, fontWeight = FontWeight.Bold)
+                                Text("▾", color = studio.gold, fontSize = 11.sp)
                             }
                         }
                         DropdownMenu(expanded = hubMenuOpen, onDismissRequest = { hubMenuOpen = false }) {
@@ -1694,9 +1687,9 @@ private fun SyndromeSpiderGraphPane(
                         shape = RoundedCornerShape(10.dp)
                     )
 
-                    Text("REPULSION", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
+                    Text("REPULSION", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = studio.inkMuted)
                     Slider(value = repulsion, onValueChange = { repulsion = it }, valueRange = 600f..3600f, modifier = Modifier.width(88.dp))
-                    Text("LINK DIST", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
+                    Text("LINK DIST", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = studio.inkMuted)
                     Slider(value = linkDist, onValueChange = { linkDist = it }, valueRange = 70f..180f, modifier = Modifier.width(88.dp))
                     FilterChip(
                         selected = showLabels,
@@ -1774,8 +1767,7 @@ private fun SyndromeSpiderGraphPane(
             }
             val reusablePath = remember { Path() }
             val reusableRect = remember { android.graphics.RectF() }
-            val accentCycle = remember {
-                listOf(StitchPrimaryGlow, StitchEmerald, Color(0xFFA78BFA), StitchRose, Color(0xFF38BDF8))
+            val accentCycle = remember(studio) { listOf(studio.primary, studio.emerald, Color(0xFFA78BFA), studio.rose, Color(0xFF38BDF8))
             }
             val primaryEdgeStroke = remember(density) {
                 Stroke(width = with(density) { 2.0.dp.toPx() }, cap = StrokeCap.Round)
@@ -1795,7 +1787,7 @@ private fun SyndromeSpiderGraphPane(
             Box(
                 modifier = mod
                     .clip(RoundedCornerShape(16.dp))
-                    .background(StitchLowest)
+                    .background(studio.rail)
             ) {
                 Canvas(
                     modifier = Modifier
@@ -1840,7 +1832,7 @@ private fun SyndromeSpiderGraphPane(
                     val r2OrbitPx = (linkDist * 2.22f).coerceIn(205f, 285f) * minOf(sx, sy)
 
                     // Crisp 4-call GPU Concentric Radar Constellation Backdrop
-                    val axisColor = Color(0xFF1A2234)
+                    val axisColor = studio.border.copy(alpha = 0.72f)
                     drawLine(axisColor, Offset(0f, cyCanvas), Offset(size.width, cyCanvas), strokeWidth = 1f)
                     drawLine(axisColor, Offset(cxCanvas, 0f), Offset(cxCanvas, size.height), strokeWidth = 1f)
                     drawCircle(axisColor, radius = r1OrbitPx, center = Offset(cxCanvas, cyCanvas), style = secondaryEdgeStroke)
@@ -1878,7 +1870,7 @@ private fun SyndromeSpiderGraphPane(
                         reusablePath.quadraticBezierTo(cpx, cpy, bx, by)
                         drawPath(
                             path = reusablePath,
-                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.65f) else StitchOutlineVariant.copy(alpha = 0.24f),
+                            color = if (isPrimary) studio.primary.copy(alpha = 0.65f) else studio.border.copy(alpha = 0.24f),
                             style = if (isPrimary) primaryEdgeStroke else secondaryEdgeStroke
                         )
 
@@ -1892,7 +1884,7 @@ private fun SyndromeSpiderGraphPane(
                             val pxPulse = omt * omt * fromX + 2f * omt * t * cpx + t * t * toX
                             val pyPulse = omt * omt * fromY + 2f * omt * t * cpy + t * t * toY
                             drawCircle(
-                                color = StitchGold.copy(alpha = (1f - t) * 0.42f),
+                                color = studio.gold.copy(alpha = (1f - t) * 0.42f),
                                 radius = pulseOuterR,
                                 center = Offset(pxPulse, pyPulse)
                             )
@@ -1910,28 +1902,28 @@ private fun SyndromeSpiderGraphPane(
                         val isHub = n.key == selectedKey
                         val isRing1 = n.key in ring1Keys
                         val fill = when {
-                            isHub -> StitchGold
+                            isHub -> studio.gold
                             isRing1 -> accentCycle[idx % accentCycle.size]
-                            else -> StitchOnSurfaceVariant.copy(alpha = 0.55f)
+                            else -> studio.inkMuted.copy(alpha = 0.55f)
                         }
                         val freqBoost = (n.linkedQuestionIds.size.coerceAtMost(40) / 10f)
                         val r = ((if (isHub) nodeRadius + 10f else if (isRing1) nodeRadius + 2f + freqBoost else nodeRadius - 3f)).dp.toPx() * 0.72f
 
                         if (isHub) {
                             drawCircle(
-                                color = StitchGold.copy(alpha = 0.16f + breath * 0.08f),
+                                color = studio.gold.copy(alpha = 0.16f + breath * 0.08f),
                                 radius = r * (2.2f + breath * 0.5f),
                                 center = Offset(px, py)
                             )
                             drawCircle(
-                                color = StitchGold.copy(alpha = 0.30f + breath * 0.22f),
+                                color = studio.gold.copy(alpha = 0.30f + breath * 0.22f),
                                 radius = r * (1.6f + breath * 0.3f),
                                 center = Offset(px, py),
                                 style = hubRingStroke
                             )
                             if (tapRipple < 0.99f) {
                                 drawCircle(
-                                    color = StitchPrimaryGlow.copy(alpha = (1f - tapRipple) * 0.72f),
+                                    color = studio.primary.copy(alpha = (1f - tapRipple) * 0.72f),
                                     radius = r * (1.2f + tapRipple * 3.5f),
                                     center = Offset(px, py),
                                     style = rippleStroke
@@ -1942,7 +1934,7 @@ private fun SyndromeSpiderGraphPane(
                         }
 
                         drawCircle(fill, radius = r, center = Offset(px, py))
-                        drawCircle(StitchLowest, radius = r * 0.42f, center = Offset(px, py))
+                        drawCircle(studio.rail, radius = r * 0.42f, center = Offset(px, py))
 
                         if (showLabels && (isHub || isRing1 || zoomScale >= 1.15f)) {
                             val countSuffix = if (n.linkedQuestionIds.isNotEmpty()) " · ${n.linkedQuestionIds.size}" else ""
@@ -1970,19 +1962,19 @@ private fun SyndromeSpiderGraphPane(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(StitchLowest.copy(alpha = 0.75f)),
+                            .background(studio.rail.copy(alpha = 0.75f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            CircularProgressIndicator(color = StitchPrimaryGlow, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
+                            CircularProgressIndicator(color = studio.primary, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
                             Text(
                                 text = "SYNTHESIZING CLINICAL GRAPH…",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
-                                color = StitchPrimaryGlow
+                                color = studio.primary
                             )
                         }
                     }
@@ -1991,8 +1983,8 @@ private fun SyndromeSpiderGraphPane(
                 // Floating Bottom-Left Zoom HUD (Matches Stitch Screen)
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = StitchLow.copy(alpha = 0.92f),
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.45f)),
+                    color = studio.card.copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.45f)),
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(12.dp)
@@ -2003,20 +1995,20 @@ private fun SyndromeSpiderGraphPane(
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         IconButton(onClick = { zoomScale = (zoomScale + 0.15f).coerceAtMost(1.8f) }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Outlined.Add, contentDescription = "Zoom In", tint = StitchOnSurface, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.Add, contentDescription = "Zoom In", tint = studio.ink, modifier = Modifier.size(16.dp))
                         }
                         IconButton(onClick = { zoomScale = (zoomScale - 0.15f).coerceAtLeast(0.65f) }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Outlined.Remove, contentDescription = "Zoom Out", tint = StitchOnSurface, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.Remove, contentDescription = "Zoom Out", tint = studio.ink, modifier = Modifier.size(16.dp))
                         }
                         Text(
                             text = "${(zoomScale * 100).toInt()}%",
                             fontFamily = JetBrainsMonoFamily,
                             fontSize = 10.5.sp,
-                            color = StitchOnSurfaceVariant,
+                            color = studio.inkMuted,
                             modifier = Modifier.padding(horizontal = 6.dp)
                         )
                         IconButton(onClick = { zoomScale = 1f; resetCounter++ }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "Recenter", tint = StitchPrimaryGlow, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = "Recenter", tint = studio.primary, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -2028,8 +2020,8 @@ private fun SyndromeSpiderGraphPane(
             Surface(
                 modifier = mod,
                 shape = RoundedCornerShape(16.dp),
-                color = StitchLow,
-                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+                color = studio.card,
+                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     Column(
@@ -2041,11 +2033,11 @@ private fun SyndromeSpiderGraphPane(
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.size(7.dp).clip(CircleShape).background(StitchPrimaryGlow))
-                                Text("INSPECTED CONCEPT NODE", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchPrimaryGlow, fontWeight = FontWeight.Bold)
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(studio.primary))
+                                Text("INSPECTED CONCEPT NODE", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = studio.primary, fontWeight = FontWeight.Bold)
                             }
-                            Surface(shape = RoundedCornerShape(6.dp), color = StitchGold.copy(alpha = 0.16f)) {
-                                Text("HIGH YIELD", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = StitchGold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                            Surface(shape = RoundedCornerShape(6.dp), color = studio.gold.copy(alpha = 0.16f)) {
+                                Text("HIGH YIELD", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = studio.gold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
                             }
                         }
 
@@ -2055,19 +2047,19 @@ private fun SyndromeSpiderGraphPane(
                             fontSize = 25.sp,
                             lineHeight = 31.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = StitchOnSurface
+                            color = studio.ink
                         )
 
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = StitchPrimaryGlow.copy(alpha = 0.12f)
+                            color = studio.primary.copy(alpha = 0.12f)
                         ) {
                             Text(
                                 text = brief.category,
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = StitchPrimaryGlow,
+                                color = studio.primary,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                             )
                         }
@@ -2075,39 +2067,39 @@ private fun SyndromeSpiderGraphPane(
                         // Pathophysiologic Axis Card
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = StitchContainer,
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f)),
+                            color = studio.cardAlt,
+                            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Icon(Icons.Outlined.Bolt, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(14.dp))
-                                    Text("PATHOPHYSIOLOGIC AXIS", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = StitchPrimaryGlow)
+                                    Icon(Icons.Outlined.Bolt, contentDescription = null, tint = studio.primary, modifier = Modifier.size(14.dp))
+                                    Text("PATHOPHYSIOLOGIC AXIS", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = studio.primary)
                                 }
-                                Text(brief.axis, style = MaterialTheme.typography.bodySmall, lineHeight = 20.sp, color = StitchOnSurface)
+                                Text(brief.axis, style = MaterialTheme.typography.bodySmall, lineHeight = 20.sp, color = studio.ink)
                             }
                         }
 
                         // High-Yield Board Pearl Card
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = StitchGold.copy(alpha = 0.08f),
-                            border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.35f)),
+                            color = studio.gold.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, studio.gold.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Icon(Icons.Outlined.StarOutline, contentDescription = null, tint = StitchGold, modifier = Modifier.size(14.dp))
-                                    Text("HIGH-YIELD BOARD PEARL", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = StitchGold)
+                                    Icon(Icons.Outlined.StarOutline, contentDescription = null, tint = studio.gold, modifier = Modifier.size(14.dp))
+                                    Text("HIGH-YIELD BOARD PEARL", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = studio.gold)
                                 }
-                                Text(brief.pearl, style = MaterialTheme.typography.bodySmall, lineHeight = 20.sp, color = StitchOnSurface)
+                                Text(brief.pearl, style = MaterialTheme.typography.bodySmall, lineHeight = 20.sp, color = studio.ink)
                             }
                         }
 
                         // Connected Kinetic Differentials
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("CONNECTED DIFFERENTIALS", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchOnSurfaceVariant)
-                            Text("${selectedNeighbors.size} Linked", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = StitchEmerald)
+                            Text("CONNECTED DIFFERENTIALS", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = studio.inkMuted)
+                            Text("${selectedNeighbors.size} Linked", fontFamily = JetBrainsMonoFamily, fontSize = 9.5.sp, color = studio.emerald)
                         }
                         selectedNeighbors.forEach { nb ->
                             Surface(
@@ -2115,8 +2107,8 @@ private fun SyndromeSpiderGraphPane(
                                     .fillMaxWidth()
                                     .clickable { selectedKey = nb.key },
                                 shape = RoundedCornerShape(11.dp),
-                                color = StitchContainer,
-                                border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.35f))
+                                color = studio.cardAlt,
+                                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f))
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
@@ -2124,10 +2116,10 @@ private fun SyndromeSpiderGraphPane(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (nb.isDisease) StitchPrimaryGlow else StitchEmerald))
-                                        Text(nb.label, style = MaterialTheme.typography.titleSmall, color = StitchOnSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (nb.isDisease) studio.primary else studio.emerald))
+                                        Text(nb.label, style = MaterialTheme.typography.titleSmall, color = studio.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
-                                    Text("${nb.linkedQuestionIds.size} MCQs", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchOnSurfaceVariant)
+                                    Text("${nb.linkedQuestionIds.size} MCQs", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.inkMuted)
                                 }
                             }
                         }
@@ -2136,12 +2128,12 @@ private fun SyndromeSpiderGraphPane(
                         if (brief.showEcg) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = StitchLowest,
-                                border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.3f)),
+                                color = studio.rail,
+                                border = BorderStroke(1.dp, studio.gold.copy(alpha = 0.3f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("LEAD V2 ECG WAVEFORM REFERENCE", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = StitchGold)
+                                    Text("LEAD V2 ECG WAVEFORM REFERENCE", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = studio.gold)
                                     Canvas(modifier = Modifier.fillMaxWidth().height(40.dp)) {
                                         val mid = size.height * 0.68f
                                         val w = size.width
@@ -2159,7 +2151,7 @@ private fun SyndromeSpiderGraphPane(
                                             lineTo(w * 0.70f, mid)
                                             lineTo(w, mid)
                                         }
-                                        drawPath(path, color = StitchGold, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                        drawPath(path, color = studio.gold, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
                                     }
                                 }
                             }
@@ -2167,7 +2159,7 @@ private fun SyndromeSpiderGraphPane(
                     }
 
                     // Bottom Inspector Action Buttons
-                    HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.35f))
+                    HorizontalDivider(color = studio.border.copy(alpha = 0.35f))
                     val clusterQuestionIds = remember(selectedNode.key, selectedNeighbors) {
                         buildList {
                             addAll(selectedNode.linkedQuestionIds)
@@ -2179,7 +2171,7 @@ private fun SyndromeSpiderGraphPane(
                             onClick = { onLaunchConceptMcqs(selectedNode.label, selectedNode.linkedQuestionIds) },
                             enabled = selectedNode.linkedQuestionIds.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                            colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -2198,31 +2190,31 @@ private fun SyndromeSpiderGraphPane(
                             OutlinedButton(
                                 onClick = { onLaunchConceptMcqs("${selectedNode.label} Cluster", clusterQuestionIds) },
                                 modifier = Modifier.fillMaxWidth(),
-                                border = BorderStroke(1.dp, StitchGold.copy(alpha = 0.55f)),
+                                border = BorderStroke(1.dp, studio.gold.copy(alpha = 0.55f)),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Icon(Icons.Outlined.Hub, contentDescription = null, modifier = Modifier.size(15.dp), tint = StitchGold)
+                                Icon(Icons.Outlined.Hub, contentDescription = null, modifier = Modifier.size(15.dp), tint = studio.gold)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = "Drill Entire Cluster (${clusterQuestionIds.size} MCQs)",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = StitchGold
+                                    color = studio.gold
                                 )
                             }
                         }
                         OutlinedButton(
                             onClick = { onPushConceptToFlashcard(selectedNode.label, brief.pearl) },
                             modifier = Modifier.fillMaxWidth(),
-                            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.55f)),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Outlined.Style, contentDescription = null, modifier = Modifier.size(15.dp), tint = StitchPrimaryGlow)
+                            Icon(Icons.Outlined.Style, contentDescription = null, modifier = Modifier.size(15.dp), tint = studio.primary)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "Push Pearl to FSRS (${selectedNode.linkedCardCount} linked)",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.sp,
-                                color = StitchOnSurface
+                                color = studio.ink
                             )
                         }
                     }
@@ -2265,6 +2257,7 @@ private fun CustomBlockBuilderPane(
     onCountCustomBlock: suspend (subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String) -> Int,
     onLaunchFiltered: (title: String, subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String, limit: Int, timed: Boolean) -> Unit
 ) {
+    val studio = LocalStudioColors.current
     val institutes = remember(subjectAggregates) {
         listOf("all") + subjectAggregates.map { it.institute }.distinct().sorted()
     }
@@ -2299,32 +2292,32 @@ private fun CustomBlockBuilderPane(
                 .widthIn(max = 840.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = StitchLow,
-            border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Custom Exam & Revision Block Builder", fontFamily = NewsreaderFamily, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = StitchOnSurface)
+                Text("Custom Exam & Revision Block Builder", fontFamily = NewsreaderFamily, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = studio.ink)
                 Text(
                     "Mix questions across institutes, subjects, vaults, or error tags — launch in Tutor or Timed (+4/-1) INI-CET simulation mode.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = StitchOnSurfaceVariant
+                    color = studio.inkMuted
                 )
 
-                Text("INSTITUTE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Text("INSTITUTE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     institutes.forEach { i ->
                         FilterChip(selected = inst == i, onClick = { inst = i }, label = { Text(if (i == "all") "All Institutes" else i) })
                     }
                 }
 
-                Text("VAULT", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Text("VAULT", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("all" to "All Vaults", "qbank" to "QBank", "pyq" to "PYQ Vault", "exam" to "GT / SWT").forEach { (k, l) ->
                         FilterChip(selected = vault == k, onClick = { vault = k }, label = { Text(l) })
                     }
                 }
 
-                Text("QUESTION POOL", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Text("QUESTION POOL", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         "all" to "All Matching",
@@ -2337,7 +2330,7 @@ private fun CustomBlockBuilderPane(
                     }
                 }
 
-                Text("BLOCK SIZE & MODE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                Text("BLOCK SIZE & MODE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(10, 25, 50, 100, 200).forEach { n ->
                         FilterChip(selected = count == n, onClick = { count = n }, label = { Text("$n Qs") })
@@ -2352,7 +2345,7 @@ private fun CustomBlockBuilderPane(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val subLabel = if (selectedSubject == "all") "ALL 19 SUBJECTS" else (CurriculumCatalog.SUBJECT_BY_ID[selectedSubject]?.name?.uppercase() ?: selectedSubject.uppercase())
-                    Text("SUBJECT FILTER · $subLabel", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = StitchPrimaryGlow)
+                    Text("SUBJECT FILTER · $subLabel", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
                     TextButton(onClick = { selectedSubject = "all" }) { Text("All Subjects") }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2375,7 +2368,7 @@ private fun CustomBlockBuilderPane(
                     }
                 }
 
-                HorizontalDivider(color = StitchOutlineVariant.copy(alpha = 0.4f))
+                HorizontalDivider(color = studio.border.copy(alpha = 0.4f))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -2386,7 +2379,7 @@ private fun CustomBlockBuilderPane(
                         text = "$matchingCount matching Qs",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 12.sp,
-                        color = StitchPrimaryGlow,
+                        color = studio.primary,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -2406,7 +2399,7 @@ private fun CustomBlockBuilderPane(
                         },
                         enabled = matchingCount > 0,
                         modifier = Modifier.testTag("builder_launch_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = StitchPrimaryGlow, contentColor = StitchOnPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
