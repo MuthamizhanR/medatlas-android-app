@@ -99,6 +99,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medatlas.qbank.data.CurriculumCatalog
+import com.medatlas.qbank.data.ErrorTagAutopsyRow
 import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.QuestionBuzzwordProjection
 import com.medatlas.qbank.data.QuestionProgressEntity
@@ -154,6 +155,7 @@ fun ToolsHubScreen(
     subjectProgressAggregates: List<SubjectProgressRow>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
+    errorTagAutopsy: List<ErrorTagAutopsyRow> = emptyList(),
     articles: List<SavedArticleEntity>,
     modules: List<StudyModuleEntity>,
     storageStats: StorageStats,
@@ -162,6 +164,7 @@ fun ToolsHubScreen(
     onCountCustomBlock: suspend (subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String) -> Int,
     onLaunchCustomBlockFiltered: (title: String, subjectFilter: String, instFilter: String, vaultFilter: String, statusFilter: String, limit: Int, timed: Boolean) -> Unit,
     onDrillWeakest: (subjectId: String?) -> Unit,
+    onLaunchAutopsyDrill: (errorTag: String, label: String) -> Unit = { _, _ -> },
     onFetchArticle: (String) -> Unit,
     onPasteArticle: (title: String, source: String, body: String) -> Unit,
     onTogglePinArticle: (SavedArticleEntity) -> Unit,
@@ -290,10 +293,12 @@ fun ToolsHubScreen(
                     subjectProgressAggregates = subjectProgressAggregates,
                     progressList = progressList,
                     flashcards = flashcards,
+                    errorTagAutopsy = errorTagAutopsy,
                     onOpenSubject = onOpenSubjectInStudy,
                     onOpenBuzzword = onOpenBuzzword,
                     onDrillWeakest = { onDrillWeakest(null) },
-                    onDrillQuestions = { title, ids -> onLaunchCustomBlock(title, ids, false) }
+                    onDrillQuestions = { title, ids -> onLaunchCustomBlock(title, ids, false) },
+                    onLaunchAutopsyDrill = onLaunchAutopsyDrill
                 )
 
                 ToolSection.LIBRARY -> LibraryVaultPane(

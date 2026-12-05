@@ -142,6 +142,8 @@ fun MedAtlasApp(
     val totalFlashcardCount by vm.totalFlashcardCount.collectAsStateWithLifecycle()
     val dueFlashcardCount by vm.dueFlashcardCount.collectAsStateWithLifecycle()
     val flashcardCountsBySubject by vm.flashcardCountsBySubject.collectAsStateWithLifecycle()
+    val deckSummaries by vm.deckSummaries.collectAsStateWithLifecycle()
+    val errorTagAutopsy by vm.errorTagAutopsy.collectAsStateWithLifecycle()
     val activeSubjectChapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
     val activeSessionQuestions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
     val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
@@ -386,7 +388,10 @@ fun MedAtlasApp(
 
                         PrimaryTab.CARDS -> FlashcardsScreen(
                             isTablet = isTablet,
-                            flashcards = flashcards,
+                            totalFlashcardCount = totalFlashcardCount,
+                            dueFlashcardCount = dueFlashcardCount,
+                            deckSummaries = deckSummaries,
+                            observeQueue = { deck, status, query -> vm.observeFlashcardQueueFlow(deck, status, query) },
                             onRateCard = { card, grade -> vm.rateFlashcard(card, grade) },
                             onAddCard = { deck, sub, front, back -> vm.addFlashcard(deck, sub, front, back) },
                             onDeleteCard = { vm.deleteFlashcard(it) },
@@ -420,6 +425,7 @@ fun MedAtlasApp(
                             subjectProgressAggregates = subjectProgressAggregates,
                             progressList = progressList,
                             flashcards = flashcards,
+                            errorTagAutopsy = errorTagAutopsy,
                             articles = articles,
                             modules = modules,
                             storageStats = storageStats,
@@ -433,6 +439,9 @@ fun MedAtlasApp(
                             },
                             onDrillWeakest = { subId ->
                                 vm.launchWeakestDrill(subId) { activeTab = PrimaryTab.STUDY }
+                            },
+                            onLaunchAutopsyDrill = { tag, label ->
+                                vm.launchErrorTagAutopsyDrill(tag, label) { activeTab = PrimaryTab.STUDY }
                             },
                             onFetchArticle = { vm.fetchArticleFromUrl(it) },
                             onPasteArticle = { t, u, b -> vm.savePastedArticle(t, u, b) },

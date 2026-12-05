@@ -65,7 +65,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.medatlas.qbank.data.CurriculumCatalog
+import com.medatlas.qbank.data.ErrorTagAutopsyRow
 import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.StorageStats
@@ -77,6 +79,9 @@ import com.medatlas.qbank.ui.theme.ClinicalEmerald
 import com.medatlas.qbank.ui.theme.ClinicalRose
 import com.medatlas.qbank.ui.theme.ClinicalTeal
 import com.medatlas.qbank.ui.theme.DiagnosticCyan
+import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
+import com.medatlas.qbank.ui.theme.LocalStudioColors
+import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.SlateOutline
 import com.medatlas.qbank.ui.theme.SlateSurface
 import com.medatlas.qbank.ui.theme.SlateSurfaceElevated
@@ -92,11 +97,14 @@ fun AnalyticsLabPane(
     subjectProgressAggregates: List<SubjectProgressRow>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
+    errorTagAutopsy: List<ErrorTagAutopsyRow> = emptyList(),
     onOpenSubject: (String) -> Unit,
     onOpenBuzzword: (String) -> Unit,
     onDrillWeakest: () -> Unit,
-    onDrillQuestions: (String, List<String>) -> Unit
+    onDrillQuestions: (String, List<String>) -> Unit,
+    onLaunchAutopsyDrill: (errorTag: String, label: String) -> Unit = { _, _ -> }
 ) {
+    val studio = LocalStudioColors.current
     val attemptedProgress = remember(progressList) {
         progressList.filter { it.selectedIndex >= 0 }
     }
@@ -116,6 +124,7 @@ fun AnalyticsLabPane(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(studio.canvas)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -126,17 +135,26 @@ fun AnalyticsLabPane(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Interactive Analytics Lab", style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Native performance telemetry & FSRS forecast", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Analytics & Mistake Autopsy",
+                    fontFamily = NewsreaderFamily,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = studio.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text("Performance telemetry, cognitive error patterns & mastery matrix", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
             }
             if (incorrectCount > 0) {
                 Button(
                     onClick = onDrillWeakest,
-                    colors = ButtonDefaults.buttonColors(containerColor = ClinicalTeal, contentColor = Color(0xFF042F2E))
+                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
                     Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Drill Weakest", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Drill Weakest", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -145,36 +163,132 @@ fun AnalyticsLabPane(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
-                label = "ATTEMPTED",
+                label = "Attempted",
                 value = attemptedProgress.size.toString(),
                 sub = "of $totalQuestionCount MCQs",
-                accent = DiagnosticCyan
+                accent = studio.primary
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
-                label = "ACCURACY",
+                label = "Accuracy",
                 value = if (attemptedProgress.isEmpty()) "—" else "${(correctCount * 100f / attemptedProgress.size).roundToInt()}%",
                 sub = "$correctCount correct",
-                accent = ClinicalEmerald
+                accent = studio.emerald
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
-                label = "AVG PACE",
+                label = "Avg Pace",
                 value = if (avgSec > 0) "${avgSec}s" else "—",
                 sub = "Target ≤ 54s/Q",
-                accent = AmberGold
+                accent = studio.gold
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
-                label = "BOOKMARKS",
+                label = "Bookmarks",
                 value = progressList.count { it.bookmarked }.toString(),
                 sub = "High-yield saved",
-                accent = ClinicalTeal
+                accent = studio.primary
             )
         }
 
+        // Mistake Autopsy Lab (SQLite Indexed Error-Tag Clustering + 1-Tap Drill!)
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = studio.card,
+            border = BorderStroke(1.dp, studio.border),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Mistake Autopsy Lab",
+                            fontFamily = NewsreaderFamily,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = studio.ink
+                        )
+                        Text(
+                            "Root-cause breakdown of incorrect MCQs with average time spent & 1-tap targeted re-drill.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = studio.inkMuted
+                        )
+                    }
+                }
+                if (errorTagAutopsy.isEmpty()) {
+                    Text(
+                        "Tag why you missed an MCQ in Study Mode (Concept Gap, Memory Lapse, Silly Mistake, Misread Stem) to unlock targeted Autopsy Drills.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = studio.inkMuted
+                    )
+                } else {
+                    val totalTagged = errorTagAutopsy.sumOf { it.errorCount }.coerceAtLeast(1)
+                    errorTagAutopsy.forEach { row ->
+                        val (label, accent) = when (row.errorTag) {
+                            "err_concept" -> "Concept Gap" to studio.rose
+                            "err_memory" -> "Memory Lapse" to studio.gold
+                            "err_silly" -> "Silly Mistake" to studio.primary
+                            "err_misread" -> "Misread Stem" to studio.emerald
+                            else -> row.errorTag.replaceFirstChar { it.uppercase() } to studio.primary
+                        }
+                        val avgErrSec = (row.avgTimeSpentMs / 1000.0).roundToInt().coerceAtLeast(1)
+                        val share = (row.errorCount.toFloat() / totalTagged).coerceIn(0.04f, 1f)
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = studio.cardAlt,
+                            border = BorderStroke(1.dp, studio.border),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(label, style = MaterialTheme.typography.titleSmall, color = studio.ink)
+                                        Text(
+                                            "${row.errorCount} missed · ${avgErrSec}s avg",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 11.sp,
+                                            color = accent
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { share },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(5.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                        color = accent,
+                                        trackColor = studio.track
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { onLaunchAutopsyDrill(row.errorTag, label) },
+                                    border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text("Drill", style = MaterialTheme.typography.labelLarge, color = accent)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 19-Subject Mastery Heatmap
-        Surface(shape = RoundedCornerShape(16.dp), color = SlateSurface, border = BorderStroke(1.dp, SlateOutline), modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("19-Subject Mastery Heatmap", style = MaterialTheme.typography.titleLarge)
                 Text("Tap any subject cell to jump directly into its Warm Paper Study chapters.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
