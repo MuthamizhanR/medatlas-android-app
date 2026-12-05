@@ -75,78 +75,52 @@ fun MedAtlasPulsePrismLogo(
     modifier: Modifier = Modifier
 ) {
     val studio = LocalStudioColors.current
-    val indigo = Color(0xFF6366F1)
-    val prismPath = remember { Path() }
-    val pulsePath = remember { Path() }
+    val cyan = Color(0xFF00C2FF)
+    val mPath = remember { Path() }
 
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
         val cx = w / 2f
         val cy = h / 2f
-        val r = minOf(w, h) * 0.44f
+        val r = minOf(w, h) * 0.43f
 
-        // Soft ambient prism glow
+        // Soft Meta Blue ambient halo
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(studio.primary.copy(alpha = 0.28f), indigo.copy(alpha = 0.14f), Color.Transparent),
+                colors = listOf(studio.primary.copy(alpha = 0.30f), cyan.copy(alpha = 0.12f), Color.Transparent),
                 center = Offset(cx, cy),
-                radius = minOf(w, h) * 0.56f
+                radius = minOf(w, h) * 0.54f
             ),
-            radius = minOf(w, h) * 0.56f,
+            radius = minOf(w, h) * 0.54f,
             center = Offset(cx, cy)
         )
 
-        // Rotated diamond prism
-        prismPath.reset()
-        prismPath.moveTo(cx, cy - r)
-        prismPath.lineTo(cx + r, cy)
-        prismPath.lineTo(cx, cy + r)
-        prismPath.lineTo(cx - r, cy)
-        prismPath.close()
-
-        drawPath(
-            path = prismPath,
+        // Outer Meta Horizon Spatial Ring
+        drawCircle(
             brush = Brush.linearGradient(
-                colors = listOf(indigo.copy(alpha = 0.26f), studio.primary.copy(alpha = 0.18f)),
-                start = Offset(0f, 0f),
-                end = Offset(w, h)
-            )
-        )
-        drawPath(
-            path = prismPath,
-            brush = Brush.linearGradient(
-                colors = listOf(Color.White.copy(alpha = 0.65f), indigo, studio.primary),
+                colors = listOf(studio.primary, cyan),
                 start = Offset(0f, 0f),
                 end = Offset(w, h)
             ),
-            style = Stroke(width = (w * 0.065f).coerceAtLeast(1.8f), join = StrokeJoin.Round)
+            radius = r,
+            center = Offset(cx, cy),
+            style = Stroke(width = (w * 0.085f).coerceAtLeast(2.2f))
         )
 
-        // ECG pulse crossing center
-        pulsePath.reset()
-        pulsePath.moveTo(w * 0.14f, cy)
-        pulsePath.lineTo(w * 0.34f, cy)
-        pulsePath.lineTo(w * 0.42f, cy - r * 0.46f)
-        pulsePath.lineTo(w * 0.50f, cy + r * 0.50f)
-        pulsePath.lineTo(w * 0.59f, cy - r * 0.54f)
-        pulsePath.lineTo(w * 0.67f, cy)
-        pulsePath.lineTo(w * 0.86f, cy)
+        // Geometric M-Ribbon
+        mPath.reset()
+        mPath.moveTo(w * 0.30f, h * 0.62f)
+        mPath.lineTo(w * 0.30f, h * 0.38f)
+        mPath.lineTo(cx, h * 0.54f)
+        mPath.lineTo(w * 0.70f, h * 0.38f)
+        mPath.lineTo(w * 0.70f, h * 0.62f)
 
         drawPath(
-            path = pulsePath,
-            color = studio.primary,
+            path = mPath,
+            brush = Brush.linearGradient(listOf(cyan, Color.White)),
             style = Stroke(
-                width = (w * 0.085f).coerceAtLeast(2.2f),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-        )
-        drawPath(
-            path = pulsePath,
-            color = Color.White.copy(alpha = 0.85f),
-            style = Stroke(
-                width = (w * 0.032f).coerceAtLeast(1.0f),
+                width = (w * 0.095f).coerceAtLeast(2.4f),
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round
             )

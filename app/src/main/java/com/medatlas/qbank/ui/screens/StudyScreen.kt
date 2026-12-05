@@ -1229,7 +1229,7 @@ private fun StitchStudyStage(
                                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                     onAnswerQuestion(currentQ, idx)
                                                 },
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(20.dp),
                                             color = if (isStruck) optStyle.bg.copy(alpha = 0.45f) else optStyle.bg,
                                             border = BorderStroke(
                                                 if (isSelected || (revealAnswer && isCorrect)) 1.5.dp else 1.dp,
@@ -1237,14 +1237,14 @@ private fun StitchStudyStage(
                                             )
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+                                                modifier = Modifier.padding(horizontal = 15.dp, vertical = 14.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(30.dp)
-                                                        .clip(RoundedCornerShape(9.dp))
+                                                        .size(32.dp)
+                                                        .clip(CircleShape)
                                                         .background(optStyle.badgeBg),
                                                     contentAlignment = Alignment.Center
                                                 ) {

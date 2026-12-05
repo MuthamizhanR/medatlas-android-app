@@ -827,7 +827,7 @@ private fun StitchLaunchChip(
         modifier = Modifier
             .height(44.dp)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(999.dp),
         color = studio.card,
         border = BorderStroke(1.dp, studio.border)
     ) {

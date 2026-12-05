@@ -657,73 +657,79 @@ private fun StitchStudioNavigationRail(
     onOpenVault: () -> Unit
 ) {
     val studio = LocalStudioColors.current
-    Column(
+    Box(
         modifier = Modifier
-            .width(78.dp)
+            .width(88.dp)
             .fillMaxHeight()
-            .background(studio.rail)
+            .background(studio.canvas)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(vertical = 14.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+            .padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 12.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = studio.card.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, studio.border),
+            modifier = Modifier.fillMaxSize()
         ) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = studio.card,
-                border = BorderStroke(1.dp, studio.border),
+            Column(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clickable { onSelectTab(PrimaryTab.ATLAS) }
+                    .fillMaxSize()
+                    .padding(vertical = 14.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_medatlas_brand),
-                    contentDescription = "MedAtlas OS",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            PrimaryTab.entries.forEach { tab ->
-                val selected = activeTab == tab
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .testTag("nav_rail_${tab.route}")
-                        .clickable { onSelectTab(tab) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (selected) studio.primary.copy(alpha = 0.14f) else Color.Transparent
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(4.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(studio.elevated.copy(alpha = 0.65f))
+                            .clickable { onSelectTab(PrimaryTab.ATLAS) },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
-                            tint = if (selected) studio.primary else studio.inkMuted.copy(alpha = 0.78f),
-                            modifier = Modifier.size(21.dp)
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) studio.primary else studio.inkMuted.copy(alpha = 0.78f),
-                            maxLines = 1
-                        )
+                        MedAtlasPulsePrismLogo(size = 34.dp)
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    PrimaryTab.entries.forEach { tab ->
+                        val selected = activeTab == tab
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .testTag("nav_rail_${tab.route}")
+                                .clickable { onSelectTab(tab) },
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (selected) studio.primary else Color.Transparent
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label,
+                                    tint = if (selected) Color.White else studio.inkMuted,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) Color.White else studio.inkMuted,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                 }
-            }
-        }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -777,6 +783,8 @@ private fun StitchStudioNavigationRail(
                     tint = studio.inkMuted.copy(alpha = 0.78f),
                     modifier = Modifier.size(20.dp)
                 )
+            }
+                }
             }
         }
     }
