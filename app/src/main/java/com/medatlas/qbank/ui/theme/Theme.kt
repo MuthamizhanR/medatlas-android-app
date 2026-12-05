@@ -51,41 +51,41 @@ val JetBrainsMonoFamily = FontFamily(
 )
 
 // -----------------------------------------------------------------------------
-// MedAtlas OS v11.0 — Stitch "Spatial Clinical" Meta Horizon OS Palette
-// Full-feature parity across all 14 UI modules (S-Pen PDF, Inline Media, QBank, FSRS, Theater, Analytics, Vault).
+// MedAtlas OS v13.0 — OnePlus OxygenOS 15 ("Flux / Tactile Pop") Palette
+// High-contrast Obsidian Dark & Pure Frost Light with luminous OnePlus accents.
 // -----------------------------------------------------------------------------
 
-// Deep Charcoal-Obsidian & Frosted Pill Surfaces (DEFAULT)
-private val SpatialDarkRail = Color(0xFF0C0E12)
-private val SpatialDarkCanvas = Color(0xFF121417)
-private val SpatialDarkCard = Color(0xFF1C2026)
-private val SpatialDarkCardAlt = Color(0xFF222730)
-private val SpatialDarkElevated = Color(0xFF282E39)
-private val SpatialDarkTrack = Color(0xFF323947)
-private val SpatialDarkBorder = Color(0xFF303744)
-private val SpatialDarkInk = Color(0xFFF2F4F7)
-private val SpatialDarkInkMuted = Color(0xFF9AA3B2)
-private val SpatialDarkPrimary = Color(0xFF0866FF)        // Meta Horizon Blue
+// Deep OxygenOS Obsidian & Specular Glass Surfaces (DEFAULT)
+private val SpatialDarkRail = Color(0xFF07080D)
+private val SpatialDarkCanvas = Color(0xFF0B0D14)
+private val SpatialDarkCard = Color(0xFF141824)
+private val SpatialDarkCardAlt = Color(0xFF1A1F2E)
+private val SpatialDarkElevated = Color(0xFF21283B)
+private val SpatialDarkTrack = Color(0xFF2C354D)
+private val SpatialDarkBorder = Color(0xFF2E3852)
+private val SpatialDarkInk = Color(0xFFF6F8FC)
+private val SpatialDarkInkMuted = Color(0xFF9AA6C0)
+private val SpatialDarkPrimary = Color(0xFF2997FF)        // Luminous Oxygen Blue
 private val SpatialDarkOnPrimary = Color(0xFFFFFFFF)
-private val SpatialDarkEmerald = Color(0xFF31D0AA)        // Clinical Mint
-private val SpatialDarkGold = Color(0xFFF5B942)           // Warm Gold
-private val SpatialDarkRose = Color(0xFFFF453A)           // Alert Crimson
+private val SpatialDarkEmerald = Color(0xFF00E599)        // Aquamorphic Mint
+private val SpatialDarkGold = Color(0xFFFFB800)           // Vibrant Amber
+private val SpatialDarkRose = Color(0xFFFF2E4D)           // OnePlus Signature Red
 
-// Meta Horizon Daylight (1-tap toggle)
-private val SpatialLightRail = Color(0xFFE9EDF2)
-private val SpatialLightCanvas = Color(0xFFF2F4F7)
+// OxygenOS Pure Frost Daylight (1-tap toggle)
+private val SpatialLightRail = Color(0xFFECEFF6)
+private val SpatialLightCanvas = Color(0xFFF4F6FA)
 private val SpatialLightCard = Color(0xFFFFFFFF)
-private val SpatialLightCardAlt = Color(0xFFEBEFF5)
-private val SpatialLightElevated = Color(0xFFE0E5EC)
-private val SpatialLightTrack = Color(0xFFD4DBE4)
-private val SpatialLightBorder = Color(0xFFDCE2EA)
-private val SpatialLightInk = Color(0xFF101318)
-private val SpatialLightInkMuted = Color(0xFF5D6778)
-private val SpatialLightPrimary = Color(0xFF0064E0)       // Meta Blue Light
+private val SpatialLightCardAlt = Color(0xFFEDF1F8)
+private val SpatialLightElevated = Color(0xFFE2E8F2)
+private val SpatialLightTrack = Color(0xFFD5DDEA)
+private val SpatialLightBorder = Color(0xFFD6DFEC)
+private val SpatialLightInk = Color(0xFF0E1320)
+private val SpatialLightInkMuted = Color(0xFF56627A)
+private val SpatialLightPrimary = Color(0xFF0070F3)       // Vivid Oxygen Blue Light
 private val SpatialLightOnPrimary = Color(0xFFFFFFFF)
-private val SpatialLightEmerald = Color(0xFF148F68)
-private val SpatialLightGold = Color(0xFFB37800)
-private val SpatialLightRose = Color(0xFFD92D3A)
+private val SpatialLightEmerald = Color(0xFF00A86B)
+private val SpatialLightGold = Color(0xFFD48800)
+private val SpatialLightRose = Color(0xFFE60023)          // OnePlus Red Light
 
 data class PaperColors(
     val background: Color = SpatialLightCanvas,

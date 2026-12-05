@@ -1,5 +1,9 @@
 package com.medatlas.qbank.ui.screens
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.medatlas.qbank.ui.components.oxygenSpringPress
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 
 import android.net.Uri
@@ -528,7 +532,8 @@ fun PdfStudioPane(
                 } else {
                     val bmp = ui.currentBitmap
                     if (bmp != null) {
-                        val aspect = bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()
+                        val cachedBitmap = remember(bmp) { bmp.asImageBitmap() }
+                        val aspect = cachedBitmap.width.toFloat() / cachedBitmap.height.coerceAtLeast(1).toFloat()
                         val livePoints = remember { mutableStateListOf<InkPoint>() }
 
                         Box(
@@ -552,7 +557,7 @@ fun PdfStudioPane(
                                 val boxHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
 
                                 Image(
-                                    bitmap = bmp.asImageBitmap(),
+                                    bitmap = cachedBitmap,
                                     contentDescription = "PDF Page ${ui.pageIndex + 1}",
                                     contentScale = ContentScale.FillBounds,
                                     modifier = Modifier.fillMaxSize()
@@ -791,20 +796,30 @@ private fun SmallToolbarBtn(
     onClick: () -> Unit
 ) {
     val studio = LocalStudioColors.current
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
         color = studio.cardAlt,
         border = BorderStroke(1.dp, studio.border),
         modifier = Modifier
-            .size(36.dp)
-            .clickable(enabled = enabled, onClick = onClick)
+            .size(44.dp)
+            .oxygenSpringPress(interactionSource, pressedScale = 0.92f)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 icon,
                 contentDescription = description,
-                modifier = Modifier.size(18.dp),
-                tint = if (enabled) MaterialTheme.colorScheme.onSurface else Color(0xFF475569)
+                modifier = Modifier.size(20.dp),
+                tint = if (enabled) studio.ink else studio.inkMuted.copy(alpha = 0.45f)
             )
         }
     }

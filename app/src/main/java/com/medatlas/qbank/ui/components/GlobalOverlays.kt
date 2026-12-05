@@ -72,7 +72,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -1127,14 +1133,42 @@ fun ImageLightboxOverlay(
     onDismiss: () -> Unit
 ) {
     val studio = LocalStudioColors.current
+    val context = LocalContext.current
     BackHandler { onDismiss() }
-    var zoomed by remember { mutableStateOf(false) }
+    var scale by remember(url) { mutableFloatStateOf(1f) }
+    var offsetX by remember(url) { mutableFloatStateOf(0f) }
+    var offsetY by remember(url) { mutableFloatStateOf(0f) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xF507070E))
-            .clickable(onClick = onDismiss)
+            .background(Color(0xF507080D))
+            .pointerInput(url) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    val newScale = (scale * zoom).coerceIn(1f, 5f)
+                    scale = newScale
+                    if (newScale > 1.02f) {
+                        offsetX += pan.x
+                        offsetY += pan.y
+                    } else {
+                        offsetX = 0f
+                        offsetY = 0f
+                    }
+                }
+            }
+            .pointerInput(url) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        if (scale > 1.2f) {
+                            scale = 1f
+                            offsetX = 0f
+                            offsetY = 0f
+                        } else {
+                            scale = 2.6f
+                        }
+                    }
+                )
+            }
     ) {
         ResilientClinicalImage(
             url = url,
@@ -1142,43 +1176,96 @@ fun ImageLightboxOverlay(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
-                .graphicsLayer(
-                    scaleX = if (zoomed) 2f else 1f,
-                    scaleY = if (zoomed) 2f else 1f
-                )
+                .padding(20.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offsetX
+                    translationY = offsetY
+                }
         )
+        // Floating OxygenOS 15 Lightbox Control Pill
         Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 48.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = CircleShape,
-                color = studio.card,
-                border = BorderStroke(1.dp, studio.border),
-                modifier = Modifier.clickable { zoomed = !zoomed }
+                shape = RoundedCornerShape(999.dp),
+                color = studio.card.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, studio.border)
             ) {
-                Icon(
-                    if (zoomed) Icons.Outlined.ZoomOut else Icons.Outlined.ZoomIn,
-                    contentDescription = "Toggle zoom",
-                    tint = Color.White,
-                    modifier = Modifier.padding(12.dp)
+                Text(
+                    text = "${(scale * 100).toInt()}%",
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = studio.primary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
             Surface(
                 shape = CircleShape,
-                color = studio.primary,
+                color = studio.card.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, studio.border),
+                modifier = Modifier.clickable {
+                    if (scale > 1.2f) {
+                        scale = 1f; offsetX = 0f; offsetY = 0f
+                    } else {
+                        scale = 2.5f
+                    }
+                }
+            ) {
+                Icon(
+                    if (scale > 1.2f) Icons.Outlined.ZoomOut else Icons.Outlined.ZoomIn,
+                    contentDescription = "Toggle zoom",
+                    tint = studio.ink,
+                    modifier = Modifier.padding(11.dp)
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = studio.card.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, studio.border),
+                modifier = Modifier.clickable { openExternalUrl(context, url) }
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.OpenInNew,
+                    contentDescription = "Open image externally",
+                    tint = studio.gold,
+                    modifier = Modifier.padding(11.dp)
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = studio.rose,
                 modifier = Modifier.clickable(onClick = onDismiss)
             ) {
                 Icon(
                     Icons.Outlined.Close,
                     contentDescription = "Close lightbox",
-                    tint = studio.onPrimary,
-                    modifier = Modifier.padding(12.dp)
+                    tint = Color.White,
+                    modifier = Modifier.padding(11.dp)
                 )
             }
+        }
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 28.dp),
+            shape = RoundedCornerShape(999.dp),
+            color = studio.card.copy(alpha = 0.84f),
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.6f))
+        ) {
+            Text(
+                text = "Pinch to zoom (1x–5x) · Drag to pan · Double-tap to reset",
+                fontFamily = JetBrainsMonoFamily,
+                fontSize = 10.sp,
+                color = studio.inkMuted,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+            )
         }
     }
 }

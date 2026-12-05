@@ -94,9 +94,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.StrikethroughS
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import com.medatlas.qbank.data.ChapterSummaryRow
+import com.medatlas.qbank.ui.components.OxygenPopButton
+import com.medatlas.qbank.ui.components.OxygenStatPill
 import com.medatlas.qbank.ui.components.ResilientClinicalImage
 import com.medatlas.qbank.ui.components.InlineAudioExplanationPlayer
 import com.medatlas.qbank.ui.components.QuickMarginScratchpad
@@ -105,6 +113,8 @@ import com.medatlas.qbank.ui.components.VideoExplanationCard
 import com.medatlas.qbank.ui.components.extractEmbeddedExternalLinks
 import com.medatlas.qbank.ui.components.mergeAndExtractExplanationMedia
 import com.medatlas.qbank.ui.components.openExternalUrl
+import com.medatlas.qbank.ui.components.oxygenSpringPress
+import com.medatlas.qbank.ui.components.prefetchImagesOffline
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.WarmPaperScope
 import com.medatlas.qbank.viewmodel.StudySessionState
@@ -1116,6 +1126,49 @@ private fun StitchStudyStage(
                                                 )
                                             }
                                         }
+                                        // Live NEET-PG (+4 / -1) Simulated Score Telemetry Pill
+                                        val liveNeetScore = remember(progressMap, study.questionIds) {
+                                            var c = 0; var w = 0
+                                            for (qid in study.questionIds) {
+                                                val p = progressMap[qid] ?: continue
+                                                if (p.selectedIndex >= 0) {
+                                                    if (p.isCorrect) c++ else w++
+                                                }
+                                            }
+                                            Triple(c * 4 - w, c, w)
+                                        }
+                                        if (liveNeetScore.second + liveNeetScore.third > 0) {
+                                            OxygenStatPill(
+                                                label = "NEET",
+                                                value = "${if (liveNeetScore.first >= 0) "+" else ""}${liveNeetScore.first}",
+                                                accentColor = if (liveNeetScore.first >= 0) studio.emerald else studio.rose
+                                            )
+                                        }
+                                        // 1-Tap Save All Question Figures Offline Pill
+                                        val allQImages = remember(currentQ.id, images, explanationImages) {
+                                            (images + explanationImages).filter { it.startsWith("http", true) }.distinct()
+                                        }
+                                        if (allQImages.isNotEmpty()) {
+                                            val cacheCtx = LocalContext.current
+                                            val cacheScope = rememberCoroutineScope()
+                                            var caching by remember(currentQ.id) { mutableStateOf(false) }
+                                            var cachedCount by remember(currentQ.id) { mutableIntStateOf(0) }
+                                            OxygenStatPill(
+                                                label = if (caching) "SAVING" else if (cachedCount >= allQImages.size) "OFFLINE" else "SAVE",
+                                                value = if (cachedCount > 0) "$cachedCount/${allQImages.size}" else "${allQImages.size} FIG",
+                                                accentColor = if (cachedCount >= allQImages.size) studio.emerald else studio.primary,
+                                                icon = if (cachedCount >= allQImages.size) Icons.Outlined.CloudDone else Icons.Outlined.CloudDownload,
+                                                onClick = {
+                                                    if (!caching) {
+                                                        caching = true
+                                                        cacheScope.launch {
+                                                            cachedCount = prefetchImagesOffline(cacheCtx, allQImages)
+                                                            caching = false
+                                                        }
+                                                    }
+                                                }
+                                            )
+                                        }
                                     }
 
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1145,7 +1198,38 @@ private fun StitchStudyStage(
                                     }
                                 }
 
-                                // Newsreader Editorial Vignette
+                                // Newsreader Editorial Vignette (with live high-yield buzzword highlighting)
+                                val highlightedStem = remember(currentQ.id, currentQ.stem, buzzwords, study.buzzLinksEnabled, usePaperMode) {
+                                    if (!study.buzzLinksEnabled || buzzwords.isEmpty()) {
+                                        buildAnnotatedString { append(currentQ.stem) }
+                                    } else {
+                                        val labels = buzzwords.mapNotNull { key ->
+                                            CurriculumCatalog.CLINICAL_CONCEPTS.firstOrNull { it.key == key }?.label ?: key
+                                        }.filter { it.length >= 3 }.distinct()
+                                        val hiColor = if (usePaperMode) paper.coreBorder else studio.primary
+                                        val hiBg = if (usePaperMode) paper.coreBg else studio.primary.copy(alpha = 0.16f)
+                                        buildAnnotatedString {
+                                            append(currentQ.stem)
+                                            val lower = currentQ.stem.lowercase()
+                                            labels.forEach { term ->
+                                                val tLower = term.lowercase()
+                                                var start = lower.indexOf(tLower)
+                                                while (start >= 0) {
+                                                    addStyle(
+                                                        SpanStyle(
+                                                            color = hiColor,
+                                                            background = hiBg,
+                                                            fontWeight = FontWeight.Bold
+                                                        ),
+                                                        start,
+                                                        start + term.length
+                                                    )
+                                                    start = lower.indexOf(tLower, start + term.length)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     if (isTablet) {
                                         Text(
@@ -1157,7 +1241,7 @@ private fun StitchStudyStage(
                                         )
                                     }
                                     Text(
-                                        text = currentQ.stem,
+                                        text = highlightedStem,
                                         fontFamily = NewsreaderFamily,
                                         fontSize = if (isTablet) 19.sp else 18.sp,
                                         lineHeight = if (isTablet) 29.sp else 27.sp,
@@ -1263,11 +1347,16 @@ private fun StitchStudyStage(
                                             paper = paper,
                                             studio = studio
                                         )
+                                        val optInteraction = remember(currentQ.id, idx) { MutableInteractionSource() }
                                         Surface(
                                             modifier = Modifier
                                                 .fillMaxWidth()
+                                                .oxygenSpringPress(optInteraction, pressedScale = 0.97f)
                                                 .testTag("study_option_$idx")
-                                                .clickable {
+                                                .clickable(
+                                                    interactionSource = optInteraction,
+                                                    indication = null
+                                                ) {
                                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                     onAnswerQuestion(currentQ, idx)
                                                 },

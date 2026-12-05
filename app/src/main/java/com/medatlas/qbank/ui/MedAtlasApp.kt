@@ -89,8 +89,13 @@ import com.medatlas.qbank.ui.components.FocusForestDialog
 import com.medatlas.qbank.ui.components.GlobalCommandSearchDialog
 import com.medatlas.qbank.ui.components.ImageLightboxOverlay
 import com.medatlas.qbank.ui.components.ImportFilesDialog
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.medatlas.qbank.ui.components.MedAtlasPulsePrismLogo
 import com.medatlas.qbank.ui.components.SpatialAmbientMeshBackdrop
+import com.medatlas.qbank.ui.components.oxygenSpringPress
 import com.medatlas.qbank.ui.screens.AtlasScreen
 import com.medatlas.qbank.ui.screens.FlashcardsScreen
 import com.medatlas.qbank.ui.screens.MediaScreen
@@ -220,6 +225,7 @@ fun MedAtlasApp(
                             shadowElevation = if (studio.isLight) 6.dp else 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
+                            val navHaptics = LocalHapticFeedback.current
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -229,12 +235,23 @@ fun MedAtlasApp(
                             ) {
                                 PrimaryTab.entries.forEach { tab ->
                                     val selected = activeTab == tab
+                                    val tabInteraction = remember(tab) { MutableInteractionSource() }
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
+                                            .oxygenSpringPress(tabInteraction, pressedScale = 0.92f)
                                             .clip(RoundedCornerShape(20.dp))
-                                            .background(if (selected) studio.primary.copy(alpha = 0.14f) else Color.Transparent)
-                                            .clickable {
+                                            .background(if (selected) studio.primary.copy(alpha = 0.18f) else Color.Transparent)
+                                            .border(
+                                                width = if (selected) 1.dp else 0.dp,
+                                                color = if (selected) studio.primary.copy(alpha = 0.45f) else Color.Transparent,
+                                                shape = RoundedCornerShape(20.dp)
+                                            )
+                                            .clickable(
+                                                interactionSource = tabInteraction,
+                                                indication = null
+                                            ) {
+                                                navHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                 if (tab == PrimaryTab.TOOLS && activeTab == PrimaryTab.TOOLS) {
                                                     activeTool = ToolSection.HUB
                                                 }

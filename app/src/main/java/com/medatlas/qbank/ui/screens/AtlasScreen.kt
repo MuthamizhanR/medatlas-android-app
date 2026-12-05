@@ -83,6 +83,10 @@ import com.medatlas.qbank.ui.components.AppleMusicSubjectCoverCard
 import com.medatlas.qbank.ui.components.AuroraBentoSubjectCard
 import com.medatlas.qbank.ui.components.AuroraHeroSpotlightCard
 import com.medatlas.qbank.ui.components.FluidSegmentDock
+import com.medatlas.qbank.ui.components.OxygenBentoCard
+import com.medatlas.qbank.ui.components.OxygenControlTile
+import com.medatlas.qbank.ui.components.OxygenPopButton
+import com.medatlas.qbank.ui.components.OxygenPopOutlinedButton
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
@@ -262,6 +266,96 @@ fun AtlasScreen(
                     onOpenImport = onOpenImport
                 )
 
+                // OnePlus OxygenOS 15 Control Center Quick-Action Bento Tiles
+                if (isTablet) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OxygenControlTile(
+                            title = "Video Theater",
+                            subtitle = "Split Notes + Media3",
+                            icon = Icons.Outlined.PlayCircleOutline,
+                            accentColor = studio.primary,
+                            badge = "HD",
+                            onClick = onNavigateVideos,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OxygenControlTile(
+                            title = "S-Pen PDF Studio",
+                            subtitle = "Annotate & Ink",
+                            icon = Icons.Outlined.PictureAsPdf,
+                            accentColor = studio.emerald,
+                            badge = "INK",
+                            onClick = onNavigatePdf,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OxygenControlTile(
+                            title = "FSRS Flashcards",
+                            subtitle = "$dueFlashcardCount due today",
+                            icon = Icons.Outlined.Style,
+                            accentColor = studio.gold,
+                            badge = if (dueFlashcardCount > 0) "$dueFlashcardCount" else "ALL",
+                            onClick = onNavigateCards,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OxygenControlTile(
+                            title = "Exam Builder",
+                            subtitle = "NEET-PG / INI-CET",
+                            icon = Icons.Outlined.Tune,
+                            accentColor = studio.rose,
+                            badge = "SIM",
+                            onClick = onNavigateBuilder,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OxygenControlTile(
+                                title = "Video Theater",
+                                subtitle = "Split Notes",
+                                icon = Icons.Outlined.PlayCircleOutline,
+                                accentColor = studio.primary,
+                                onClick = onNavigateVideos,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OxygenControlTile(
+                                title = "PDF Studio",
+                                subtitle = "S-Pen Ink",
+                                icon = Icons.Outlined.PictureAsPdf,
+                                accentColor = studio.emerald,
+                                onClick = onNavigatePdf,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OxygenControlTile(
+                                title = "Flashcards",
+                                subtitle = "$dueFlashcardCount due",
+                                icon = Icons.Outlined.Style,
+                                accentColor = studio.gold,
+                                onClick = onNavigateCards,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OxygenControlTile(
+                                title = "Exam Builder",
+                                subtitle = "Timed Sim",
+                                icon = Icons.Outlined.Tune,
+                                accentColor = studio.rose,
+                                onClick = onNavigateBuilder,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -269,12 +363,9 @@ fun AtlasScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StitchLaunchChip("Lectures", Icons.Outlined.PlayCircleOutline, studio.primary, onNavigateVideos)
-                    StitchLaunchChip("PDF Studio", Icons.Outlined.PictureAsPdf, studio.emerald, onNavigatePdf)
-                    StitchLaunchChip("Flashcards", Icons.Outlined.Style, studio.gold, onNavigateCards)
-                    StitchLaunchChip("Analytics", Icons.Outlined.Hub, studio.primary, onNavigateGraph)
-                    StitchLaunchChip("Custom Test", Icons.Outlined.Tune, studio.emerald, onNavigateBuilder)
-                    StitchLaunchChip("Articles", Icons.Outlined.Article, studio.gold, onNavigateArticles)
+                    OxygenPopOutlinedButton("Analytics", onNavigateGraph, icon = Icons.Outlined.Hub, accentColor = studio.primary, compact = true)
+                    OxygenPopOutlinedButton("High-Yield Articles", onNavigateArticles, icon = Icons.Outlined.Article, accentColor = studio.gold, compact = true)
+                    OxygenPopOutlinedButton("Vault & Library", onNavigateLibrary, icon = Icons.Outlined.FolderOpen, accentColor = studio.emerald, compact = true)
                 }
             }
         }

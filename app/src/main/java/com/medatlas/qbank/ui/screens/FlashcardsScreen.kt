@@ -69,12 +69,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.medatlas.qbank.ui.components.OxygenPopButton
+import com.medatlas.qbank.ui.components.oxygenSpringPress
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -739,26 +747,19 @@ fun FlashcardsScreen(
                                         )
                                     } else {
                                         Spacer(Modifier.height(6.dp))
-                                        Surface(
-                                            shape = RoundedCornerShape(999.dp),
-                                            color = studio.cardAlt,
-                                            border = BorderStroke(1.dp, studio.border)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(16.dp), tint = studio.primary)
-                                                Text("Tap to flip card", style = MaterialTheme.typography.labelLarge, color = studio.primary)
-                                            }
-                                        }
+                                        OxygenPopButton(
+                                            text = "Reveal Answer",
+                                            onClick = { revealed = true },
+                                            icon = Icons.Outlined.Visibility,
+                                            accentColor = studio.primary,
+                                            compact = true
+                                        )
                                     }
                                 }
                             }
                         }
 
-                        // 4-Grade FSRS Rating Dock
+                        // 4-Grade OxygenOS 15 Luminous Pop FSRS Rating Dock
                         if (revealed) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -771,29 +772,62 @@ fun FlashcardsScreen(
                                     Triple(4, "Easy", studio.primary)
                                 ).forEach { (grade, label, accent) ->
                                     val preview = ImportersAndCrypto.formatIntervalPreview(activeCard, grade)
-                                    Surface(
+                                    val btnInteraction = remember(grade) { MutableInteractionSource() }
+                                    val pillShape = RoundedCornerShape(18.dp)
+                                    Box(
                                         modifier = Modifier
                                             .weight(1f)
+                                            .oxygenSpringPress(btnInteraction, pressedScale = 0.93f)
+                                            .drawBehind {
+                                                drawRoundRect(
+                                                    brush = Brush.radialGradient(
+                                                        colors = listOf(accent.copy(alpha = 0.28f), Color.Transparent),
+                                                        center = Offset(size.width * 0.5f, size.height * 0.6f),
+                                                        radius = size.maxDimension * 0.75f
+                                                    ),
+                                                    cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx())
+                                                )
+                                            }
+                                            .clip(pillShape)
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        accent.copy(alpha = 0.24f),
+                                                        accent.copy(alpha = 0.12f)
+                                                    )
+                                                )
+                                            )
+                                            .border(
+                                                1.15.dp,
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        Color.White.copy(alpha = 0.34f),
+                                                        accent.copy(alpha = 0.55f)
+                                                    )
+                                                ),
+                                                pillShape
+                                            )
                                             .testTag("fsrs_grade_$grade")
-                                            .clickable {
+                                            .clickable(
+                                                interactionSource = btnInteraction,
+                                                indication = null
+                                            ) {
                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                 onRateCard(activeCard, grade)
                                                 revealed = false
                                                 if (selectedStatus != "due" && safeIndex < queue.lastIndex) {
                                                     cardIndex = safeIndex + 1
                                                 }
-                                            },
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = accent.copy(alpha = 0.14f),
-                                        border = BorderStroke(1.dp, accent.copy(alpha = 0.48f))
+                                            }
+                                            .padding(vertical = 13.dp, horizontal = 6.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Column(
-                                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
-                                            Text(label, style = MaterialTheme.typography.labelLarge, color = accent, fontWeight = FontWeight.SemiBold)
-                                            Text(preview, fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, color = studio.inkMuted)
+                                            Text(label, style = MaterialTheme.typography.labelLarge, color = accent, fontWeight = FontWeight.Bold)
+                                            Text(preview, fontFamily = JetBrainsMonoFamily, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = studio.ink)
                                         }
                                     }
                                 }

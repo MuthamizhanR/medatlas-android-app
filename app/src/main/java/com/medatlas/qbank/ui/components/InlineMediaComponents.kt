@@ -538,6 +538,29 @@ private suspend fun downloadAndCacheImageOffline(context: Context, cleanUrl: Str
 }
 
 /**
+ * Batch-downloads and caches a list of remote clinical image URLs into internal storage
+ * so they open 100% offline. Returns count of successfully cached images.
+ */
+suspend fun prefetchImagesOffline(
+    context: Context,
+    urls: List<String>,
+    onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
+): Int = withContext(Dispatchers.IO) {
+    val remoteUrls = urls
+        .map { sanitizeMediaUrl(it, asDirectImage = true) }
+        .filter { it.startsWith("http://", true) || it.startsWith("https://", true) }
+        .distinct()
+    val total = remoteUrls.size
+    if (total == 0) return@withContext 0
+    var cached = 0
+    remoteUrls.forEachIndexed { idx, u ->
+        if (downloadAndCacheImageOffline(context, u) != null) cached++
+        onProgress(idx + 1, total)
+    }
+    cached
+}
+
+/**
  * Resilient clinical image loader supporting:
  * 1) Inline data:image/...;base64,... decoded natively to Bitmap
  * 2) Automatic offline disk caching in filesDir/medatlas_img_cache/ (survives offline mode & expiring CDN links)

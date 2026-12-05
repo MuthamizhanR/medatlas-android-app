@@ -227,25 +227,25 @@ fun AuroraHeroSpotlightCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (totalQuestionCount > 0) {
-                            SpringGlassButton(
+                            OxygenPopButton(
                                 text = "Today's Rounds",
                                 icon = Icons.Outlined.Bolt,
-                                filled = true,
+                                accentColor = studio.primary,
                                 onClick = onStartDailyRounds,
                                 modifier = Modifier.testTag("hero_daily_rounds_button")
                             )
-                            SpringGlassButton(
+                            OxygenPopOutlinedButton(
                                 text = "Import Files",
                                 icon = Icons.Outlined.AddCircleOutline,
-                                filled = false,
+                                accentColor = studio.emerald,
                                 onClick = onOpenImport,
                                 modifier = Modifier.testTag("hero_import_button")
                             )
                         } else {
-                            SpringGlassButton(
+                            OxygenPopButton(
                                 text = "Add Study Files",
                                 icon = Icons.Outlined.AddCircleOutline,
-                                filled = true,
+                                accentColor = studio.primary,
                                 onClick = onOpenImport,
                                 modifier = Modifier.testTag("hero_import_button")
                             )
