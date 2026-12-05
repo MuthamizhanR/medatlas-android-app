@@ -99,6 +99,7 @@ import com.medatlas.qbank.data.CustomVideoEntity
 import com.medatlas.qbank.data.ImportersAndCrypto
 import com.medatlas.qbank.data.VideoBookmark
 import com.medatlas.qbank.data.VideoNoteEntity
+import com.medatlas.qbank.ui.components.normalizeVideoEmbedUrl
 import com.medatlas.qbank.ui.components.openExternalUrl
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
@@ -476,9 +477,9 @@ private fun LectureSplitWorkspace(
             .getOrDefault(emptyList())
     }
 
-    val embedUrl = remember(video.id) {
-        if (video.driveId.isNotBlank()) "https://drive.google.com/file/d/${video.driveId}/preview"
-        else video.customUrl
+    val embedUrl = remember(video.id, video.driveId, video.customUrl) {
+        if (video.driveId.isNotBlank()) "https://drive.google.com/file/d/${video.driveId.trim()}/preview"
+        else normalizeVideoEmbedUrl(video.customUrl)
     }
 
     val isDirectStream = remember(embedUrl) {

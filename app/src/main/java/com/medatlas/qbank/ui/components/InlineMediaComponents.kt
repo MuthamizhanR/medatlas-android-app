@@ -67,7 +67,13 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 
 private val legacyAudioLineRegex = Regex("(?im)^\\s*Audio\\s*Ref\\s*:\\s*(.+)$")
 private val legacyVideoLineRegex = Regex("(?im)^\\s*Video\\s*Ref\\s*:\\s*(.+)$")
@@ -84,14 +90,29 @@ fun mergeAndExtractExplanationMedia(
     storedAudioUrls: List<String>,
     storedVideoUrls: List<String>
 ): ParsedExplanationMedia {
-    val audios = LinkedHashSet<String>(storedAudioUrls)
-    val videos = LinkedHashSet<String>(storedVideoUrls)
+    val audios = LinkedHashSet<String>()
+    val videos = LinkedHashSet<String>()
+
+    storedAudioUrls.forEach { raw ->
+        val clean = sanitizeMediaUrl(raw)
+        if (clean.isNotBlank()) audios += clean
+    }
+    storedVideoUrls.forEach { raw ->
+        val clean = sanitizeMediaUrl(raw)
+        if (clean.isNotBlank()) videos += clean
+    }
 
     for (m in legacyAudioLineRegex.findAll(explanation)) {
-        for (u in inlineUrlRegex.findAll(m.groupValues[1])) audios += u.value.trim()
+        for (u in inlineUrlRegex.findAll(m.groupValues[1])) {
+            val clean = sanitizeMediaUrl(u.value)
+            if (clean.isNotBlank()) audios += clean
+        }
     }
     for (m in legacyVideoLineRegex.findAll(explanation)) {
-        for (u in inlineUrlRegex.findAll(m.groupValues[1])) videos += u.value.trim()
+        for (u in inlineUrlRegex.findAll(m.groupValues[1])) {
+            val clean = sanitizeMediaUrl(u.value)
+            if (clean.isNotBlank()) videos += clean
+        }
     }
 
     val cleaned = explanation
@@ -106,16 +127,59 @@ fun mergeAndExtractExplanationMedia(
     )
 }
 
+private val driveFileIdRegex = Regex("drive\\.google\\.com/(?:file/d/|open\\?id=|uc\\?.*?id=)([a-zA-Z0-9_-]{15,})")
+
+fun sanitizeMediaUrl(raw: String, asDirectImage: Boolean = false): String {
+    var s = raw.trim()
+    if (s.isBlank()) return ""
+    if (s.startsWith("data:", ignoreCase = true)) return s
+    // Decode common HTML entities leaked from Turrit/iframe srcdoc exports
+    s = s.replace("&amp;", "&")
+        .replace("&quot;", "")
+        .replace("&#39;", "")
+        .replace("&lt;", "")
+        .replace("&gt;", "")
+    // Cut off any trailing HTML/JSON/bracket garbage stuck to URL
+    val cutIdx = s.indexOfAny(charArrayOf('"', '\'', '<', '>', ' ', '\n', '\r', '\t'))
+    if (cutIdx > 0) s = s.substring(0, cutIdx)
+    s = s.trimEnd(']', ')', ',', ';', '\\', '.')
+    if (s.startsWith("//")) s = "https:$s"
+    if (asDirectImage) {
+        val m = driveFileIdRegex.find(s)
+        if (m != null) {
+            return "https://lh3.googleusercontent.com/d/${m.groupValues[1]}"
+        }
+    }
+    return s
+}
+
+fun extractEmbeddedExternalLinks(text: String): List<String> {
+    if (text.isBlank()) return emptyList()
+    val out = LinkedHashSet<String>()
+    for (m in inlineUrlRegex.findAll(text)) {
+        val clean = sanitizeMediaUrl(m.value)
+        if (clean.length > 10 &&
+            !clean.endsWith(".png", true) &&
+            !clean.endsWith(".jpg", true) &&
+            !clean.endsWith(".jpeg", true) &&
+            !clean.endsWith(".webp", true) &&
+            !clean.endsWith(".gif", true)
+        ) {
+            out += clean
+        }
+    }
+    return out.toList()
+}
+
 fun openExternalUrl(context: Context, url: String) {
-    val trimmed = url.trim()
-    if (trimmed.isBlank()) return
+    val clean = sanitizeMediaUrl(url)
+    if (clean.isBlank()) return
     val normalized = when {
-        trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("content://", ignoreCase = true) ||
-            trimmed.startsWith("file://", ignoreCase = true) -> trimmed
-        trimmed.startsWith("//") -> "https:$trimmed"
-        else -> "https://$trimmed"
+        clean.startsWith("http://", ignoreCase = true) ||
+            clean.startsWith("https://", ignoreCase = true) ||
+            clean.startsWith("content://", ignoreCase = true) ||
+            clean.startsWith("file://", ignoreCase = true) -> clean
+        else -> "https://$clean"
     }
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -130,6 +194,22 @@ fun openExternalUrl(context: Context, url: String) {
     }
 }
 
+private val youtubeWatchRegex = Regex("(?:youtube\\.com/watch\\?.*?v=|youtu\\.be/|youtube\\.com/shorts/)([a-zA-Z0-9_-]{11})")
+
+fun normalizeVideoEmbedUrl(raw: String): String {
+    val clean = sanitizeMediaUrl(raw)
+    if (clean.isBlank()) return ""
+    val driveMatch = driveFileIdRegex.find(clean)
+    if (driveMatch != null) {
+        return "https://drive.google.com/file/d/${driveMatch.groupValues[1]}/preview"
+    }
+    val ytMatch = youtubeWatchRegex.find(clean)
+    if (ytMatch != null && !clean.contains("/embed/")) {
+        return "https://www.youtube.com/embed/${ytMatch.groupValues[1]}?playsinline=1"
+    }
+    return clean
+}
+
 private fun formatMillis(ms: Long): String {
     val sec = (ms / 1000L).coerceAtLeast(0L)
     val m = sec / 60L
@@ -139,7 +219,7 @@ private fun formatMillis(ms: Long): String {
 
 /**
  * Native Media3 ExoPlayer inline audio explanation bar with Play/Pause, live scrubber,
- * playback speed cycling (1x / 1.25x / 1.5x / 2x), and External Open fallback.
+ * playback speed cycling (1x / 1.25x / 1.5x / 2x), error detection, and External Open fallback.
  */
 @Composable
 fun InlineAudioExplanationPlayer(
@@ -150,26 +230,36 @@ fun InlineAudioExplanationPlayer(
 ) {
     val studio = LocalStudioColors.current
     val context = LocalContext.current
-    var isPlaying by remember(url) { mutableStateOf(false) }
-    var positionMs by remember(url) { mutableLongStateOf(0L) }
-    var durationMs by remember(url) { mutableLongStateOf(0L) }
-    var speed by remember(url) { mutableFloatStateOf(1.0f) }
-    var prepared by remember(url) { mutableStateOf(false) }
+    val cleanUrl = remember(url) { sanitizeMediaUrl(url) }
+    var isPlaying by remember(cleanUrl) { mutableStateOf(false) }
+    var positionMs by remember(cleanUrl) { mutableLongStateOf(0L) }
+    var durationMs by remember(cleanUrl) { mutableLongStateOf(0L) }
+    var speed by remember(cleanUrl) { mutableFloatStateOf(1.0f) }
+    var prepared by remember(cleanUrl) { mutableStateOf(false) }
+    var hasPlaybackError by remember(cleanUrl) { mutableStateOf(false) }
 
-    val exoPlayer = remember(url) {
+    val exoPlayer = remember(cleanUrl) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(url))
+            if (cleanUrl.isNotBlank()) {
+                setMediaItem(MediaItem.fromUri(cleanUrl))
+            }
             addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(playing: Boolean) {
                     isPlaying = playing
+                    if (playing) hasPlaybackError = false
                 }
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_READY) {
                         durationMs = duration.coerceAtLeast(0L)
+                        hasPlaybackError = false
                     } else if (playbackState == Player.STATE_ENDED) {
                         seekTo(0L)
                         pause()
                     }
+                }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    hasPlaybackError = true
+                    isPlaying = false
                 }
             })
         }
@@ -208,17 +298,21 @@ fun InlineAudioExplanationPlayer(
                         .clip(CircleShape)
                         .background(accentColor)
                         .clickable {
-                            if (!prepared) {
-                                exoPlayer.prepare()
-                                prepared = true
+                            if (hasPlaybackError) {
+                                openExternalUrl(context, cleanUrl)
+                            } else {
+                                if (!prepared) {
+                                    exoPlayer.prepare()
+                                    prepared = true
+                                }
+                                if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                             }
-                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                         },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause audio" else "Play audio",
+                        imageVector = if (hasPlaybackError) Icons.AutoMirrored.Outlined.OpenInNew else if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        contentDescription = if (hasPlaybackError) "Open externally" else if (isPlaying) "Pause audio" else "Play audio",
                         tint = studio.onPrimary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -241,10 +335,11 @@ fun InlineAudioExplanationPlayer(
                         )
                     }
                     Text(
-                        text = "${formatMillis(positionMs)} / ${if (durationMs > 0) formatMillis(durationMs) else "--:--"}",
+                        text = if (hasPlaybackError) "Stream unavailable inline · Tap to open externally"
+                        else "${formatMillis(positionMs)} / ${if (durationMs > 0) formatMillis(durationMs) else "--:--"}",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 10.sp,
-                        color = studio.inkMuted
+                        color = if (hasPlaybackError) studio.gold else studio.inkMuted
                     )
                 }
 
@@ -273,7 +368,7 @@ fun InlineAudioExplanationPlayer(
                 }
 
                 IconButton(
-                    onClick = { openExternalUrl(context, url) },
+                    onClick = { openExternalUrl(context, cleanUrl) },
                     modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
@@ -319,6 +414,7 @@ fun VideoExplanationCard(
 ) {
     val studio = LocalStudioColors.current
     val context = LocalContext.current
+    val cleanUrl = remember(url) { sanitizeMediaUrl(url) }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -349,7 +445,7 @@ fun VideoExplanationCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = url.removePrefix("https://").removePrefix("http://").take(48),
+                    text = cleanUrl.removePrefix("https://").removePrefix("http://").take(48),
                     style = MaterialTheme.typography.labelSmall,
                     color = studio.inkMuted,
                     maxLines = 1,
@@ -358,7 +454,7 @@ fun VideoExplanationCard(
             }
             if (onPlayInApp != null) {
                 Button(
-                    onClick = { onPlayInApp(url) },
+                    onClick = { onPlayInApp(cleanUrl) },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = studio.primary,
                         contentColor = studio.onPrimary
@@ -372,7 +468,7 @@ fun VideoExplanationCard(
                 }
             }
             OutlinedButton(
-                onClick = { openExternalUrl(context, url) },
+                onClick = { openExternalUrl(context, cleanUrl) },
                 border = BorderStroke(1.dp, studio.border.copy(alpha = 0.6f)),
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
@@ -385,12 +481,69 @@ fun VideoExplanationCard(
     }
 }
 
+private const val MOBILE_CHROME_UA =
+    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+
+private fun offlineImageCacheFile(context: Context, cleanUrl: String): File {
+    val dir = File(context.filesDir, "medatlas_img_cache")
+    if (!dir.exists()) dir.mkdirs()
+    val digest = MessageDigest.getInstance("SHA-256").digest(cleanUrl.toByteArray())
+    val hex = digest.joinToString("") { "%02x".format(it) }.take(24)
+    return File(dir, "$hex.img")
+}
+
+private suspend fun downloadAndCacheImageOffline(context: Context, cleanUrl: String): File? = withContext(Dispatchers.IO) {
+    val target = offlineImageCacheFile(context, cleanUrl)
+    if (target.exists() && target.length() > 64L) return@withContext target
+    runCatching {
+        val parsed = URL(cleanUrl)
+        val conn = (parsed.openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = true
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            setRequestProperty("User-Agent", MOBILE_CHROME_UA)
+            setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            setRequestProperty("Referer", "${parsed.protocol}://${parsed.host}/")
+        }
+        try {
+            if (conn.responseCode in 200..299) {
+                val bytes = conn.inputStream.use { input ->
+                    val buf = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(16 * 1024)
+                    var total = 0
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n <= 0) break
+                        total += n
+                        if (total > 8 * 1024 * 1024) return@withContext null
+                        buf.write(chunk, 0, n)
+                    }
+                    buf.toByteArray()
+                }
+                if (bytes.size > 64) {
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                    if (opts.outWidth > 0 && opts.outHeight > 0) {
+                        val tmp = File(target.parentFile, "${target.name}.tmp")
+                        tmp.writeBytes(bytes)
+                        if (tmp.renameTo(target)) return@withContext target
+                    }
+                }
+            }
+        } finally {
+            conn.disconnect()
+        }
+        null
+    }.getOrNull()
+}
+
 /**
  * Resilient clinical image loader supporting:
  * 1) Inline data:image/...;base64,... decoded natively to Bitmap
- * 2) Remote http/https URLs with mobile Chrome User-Agent header (prevents CDN 403 blocks)
- * 3) Local file:// and content:// URIs
- * 4) Explicit "Open Link" external browser fallback on load failure
+ * 2) Automatic offline disk caching in filesDir/medatlas_img_cache/ (survives offline mode & expiring CDN links)
+ * 3) Remote http/https URLs sanitized of Turrit HTML entities with mobile Chrome User-Agent & Referer headers
+ * 4) Local file:// and content:// URIs
+ * 5) Explicit "Open Link" external browser fallback on load failure
  */
 @Composable
 fun ResilientClinicalImage(
@@ -401,12 +554,12 @@ fun ResilientClinicalImage(
 ) {
     val context = LocalContext.current
     val studio = LocalStudioColors.current
-    val trimmed = url.trim()
+    val cleanUrl = remember(url) { sanitizeMediaUrl(url, asDirectImage = true) }
 
-    if (trimmed.startsWith("data:image", ignoreCase = true) && trimmed.contains(",")) {
-        val bitmap = remember(trimmed) {
+    if (cleanUrl.startsWith("data:image", ignoreCase = true) && cleanUrl.contains(",")) {
+        val bitmap = remember(cleanUrl) {
             runCatching {
-                val b64 = trimmed.substringAfter(",")
+                val b64 = cleanUrl.substringAfter(",")
                 val bytes = Base64.decode(b64, Base64.DEFAULT)
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }.getOrNull()
@@ -426,21 +579,29 @@ fun ResilientClinicalImage(
         return
     }
 
-    val normalizedUrl = remember(trimmed) {
-        when {
-            trimmed.startsWith("http://", true) ||
-                trimmed.startsWith("https://", true) ||
-                trimmed.startsWith("file://", true) ||
-                trimmed.startsWith("content://", true) -> trimmed
-            trimmed.startsWith("//") -> "https:$trimmed"
-            else -> trimmed
+    val isRemoteHttp = cleanUrl.startsWith("http://", true) || cleanUrl.startsWith("https://", true)
+    var cachedFile by remember(cleanUrl) {
+        mutableStateOf<File?>(
+            if (isRemoteHttp) {
+                val f = offlineImageCacheFile(context, cleanUrl)
+                if (f.exists() && f.length() > 64L) f else null
+            } else null
+        )
+    }
+
+    LaunchedEffect(cleanUrl) {
+        if (isRemoteHttp && cachedFile == null) {
+            val downloaded = downloadAndCacheImageOffline(context, cleanUrl)
+            if (downloaded != null) cachedFile = downloaded
         }
     }
 
-    val request = remember(normalizedUrl) {
+    val request = remember(cleanUrl, cachedFile) {
+        val dataSource: Any = cachedFile ?: cleanUrl
         ImageRequest.Builder(context)
-            .data(normalizedUrl)
-            .addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
+            .data(dataSource)
+            .addHeader("User-Agent", MOBILE_CHROME_UA)
+            .addHeader("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
             .crossfade(true)
             .build()
     }
@@ -455,7 +616,7 @@ fun ResilientClinicalImage(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(studio.cardAlt)
-                    .clickable { openExternalUrl(context, normalizedUrl) }
+                    .clickable { openExternalUrl(context, cleanUrl) }
                     .padding(10.dp),
                 contentAlignment = Alignment.Center
             ) {

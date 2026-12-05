@@ -94,13 +94,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.StrikethroughS
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.ui.platform.LocalContext
 import com.medatlas.qbank.data.ChapterSummaryRow
 import com.medatlas.qbank.ui.components.ResilientClinicalImage
 import com.medatlas.qbank.ui.components.InlineAudioExplanationPlayer
 import com.medatlas.qbank.ui.components.QuickMarginScratchpad
 import com.medatlas.qbank.ui.components.SmartClozeCardDialog
 import com.medatlas.qbank.ui.components.VideoExplanationCard
+import com.medatlas.qbank.ui.components.extractEmbeddedExternalLinks
 import com.medatlas.qbank.ui.components.mergeAndExtractExplanationMedia
+import com.medatlas.qbank.ui.components.openExternalUrl
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.WarmPaperScope
 import com.medatlas.qbank.viewmodel.StudySessionState
@@ -1163,6 +1167,44 @@ private fun StitchStudyStage(
                                     )
                                 }
 
+                                // Embedded external links inside question stem
+                                val stemLinks = remember(currentQ.id, currentQ.stem) { extractEmbeddedExternalLinks(currentQ.stem) }
+                                if (stemLinks.isNotEmpty()) {
+                                    val linkCtx = LocalContext.current
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        stemLinks.forEach { linkUrl ->
+                                            Surface(
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = studio.primary.copy(alpha = 0.14f),
+                                                border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.42f)),
+                                                modifier = Modifier.clickable { openExternalUrl(linkCtx, linkUrl) }
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                ) {
+                                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = studio.primary, modifier = Modifier.size(13.dp))
+                                                    Text(
+                                                        text = linkUrl.removePrefix("https://").removePrefix("http://").take(34),
+                                                        fontFamily = JetBrainsMonoFamily,
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = studio.primary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
                                 // Clinical Figures (Tap-to-Zoom Lightbox)
                                 if (images.isNotEmpty()) {
                                     Row(
@@ -1455,6 +1497,45 @@ private fun StitchStudyStage(
                                                 lineHeight = 25.sp,
                                                 color = inkMain
                                             )
+                                        }
+                                        // Embedded external links inside explanation
+                                        val expLinks = remember(currentQ.id, parsedMedia.cleanedText) {
+                                            extractEmbeddedExternalLinks(parsedMedia.cleanedText)
+                                        }
+                                        if (expLinks.isNotEmpty()) {
+                                            val expLinkCtx = LocalContext.current
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                expLinks.forEach { linkUrl ->
+                                                    Surface(
+                                                        shape = RoundedCornerShape(999.dp),
+                                                        color = studio.primary.copy(alpha = 0.14f),
+                                                        border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.42f)),
+                                                        modifier = Modifier.clickable { openExternalUrl(expLinkCtx, linkUrl) }
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                        ) {
+                                                            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = studio.primary, modifier = Modifier.size(13.dp))
+                                                            Text(
+                                                                text = linkUrl.removePrefix("https://").removePrefix("http://").take(34),
+                                                                fontFamily = JetBrainsMonoFamily,
+                                                                fontSize = 10.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = studio.primary,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                         // Explanation-Only Figures (Tap-to-Zoom Lightbox — never leaked into stem!)
                                         if (explanationImages.isNotEmpty()) {
