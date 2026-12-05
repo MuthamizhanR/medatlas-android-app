@@ -1217,7 +1217,8 @@ private fun StitchStudyStage(
                                             reveal = revealAnswer,
                                             isSelected = isSelected,
                                             isCorrect = isCorrect,
-                                            paper = paper
+                                            paper = paper,
+                                            studio = studio
                                         )
                                         Surface(
                                             modifier = Modifier
@@ -1777,7 +1778,8 @@ private fun resolveOptionStyle(
     reveal: Boolean,
     isSelected: Boolean,
     isCorrect: Boolean,
-    paper: com.medatlas.qbank.ui.theme.PaperColors
+    paper: com.medatlas.qbank.ui.theme.PaperColors,
+    studio: com.medatlas.qbank.ui.theme.StudioColors
 ): OptionStyle {
     return if (usePaper) {
         when {

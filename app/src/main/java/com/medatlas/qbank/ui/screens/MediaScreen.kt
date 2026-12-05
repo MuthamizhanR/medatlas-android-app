@@ -501,6 +501,7 @@ private fun LectureSplitWorkspace(
     }
 
     val videoPane: @Composable (Modifier) -> Unit = { mod ->
+        val studio = LocalStudioColors.current
         Column(mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Compact Studio Header + Action Controls
             Row(
