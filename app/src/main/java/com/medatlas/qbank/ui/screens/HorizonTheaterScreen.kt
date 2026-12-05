@@ -120,7 +120,7 @@ fun HorizonTheaterScreen(
     val allVideos = remember(customVideos) {
         customVideos.map {
             CoreBtrVideo(id = it.id, title = it.title, subject = it.subject, driveId = "", size = "Custom", blockId = "", customUrl = it.url)
-        } + CurriculumCatalog.CORE_BTR_VIDEOS
+        } + CurriculumCatalog.COREBTR_VIDEOS
     }
 
     var searchQuery by remember { mutableStateOf("") }
@@ -366,8 +366,8 @@ fun HorizonTheaterScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(pdfUi.activePdf?.title ?: "No PDF selected", style = MaterialTheme.typography.titleSmall, color = h.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            HorizonIconPill(icon = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Prev page", onClick = { pdfViewModel.prevPage() }, size = 34.dp)
-                            HorizonIconPill(icon = Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Next page", onClick = { pdfViewModel.nextPage() }, size = 34.dp)
+                            HorizonIconPill(icon = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Prev page", onClick = { pdfViewModel.goToPage((pdfUi.pageIndex - 1).coerceAtLeast(0)) }, size = 34.dp)
+                            HorizonIconPill(icon = Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Next page", onClick = { pdfViewModel.goToPage(pdfUi.pageIndex + 1) }, size = 34.dp)
                         }
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(h.bg), contentAlignment = Alignment.Center) {

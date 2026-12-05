@@ -105,7 +105,7 @@ fun HorizonCardsScreen(
     val groupedDecks = remember(deckSummaries) {
         deckSummaries.groupBy { it.deckName.substringBefore("::").trim().ifBlank { "General" } }
             .entries
-            .sortedByDescending { e -> e.value.sumOf { it.dueCount } }
+            .sortedByDescending { e -> e.value.sumOf { it.dueCards } }
     }
 
     val deckPane: @Composable (Modifier) -> Unit = { mod ->
@@ -137,8 +137,8 @@ fun HorizonCardsScreen(
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                 groupedDecks.forEach { (root, rows) ->
-                    val rootDue = rows.sumOf { it.dueCount }
-                    val rootTotal = rows.sumOf { it.totalCount }
+                    val rootDue = rows.sumOf { it.dueCards }
+                    val rootTotal = rows.sumOf { it.totalCards }
                     val hasChildren = rows.size > 1 || rows.first().deckName.contains("::")
                     val isExpanded = root in expandedRoots
 
@@ -206,7 +206,7 @@ fun HorizonCardsScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Text("${child.dueCount}/${child.totalCount}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = h.inkSecondary)
+                                    Text("${child.dueCards}/${child.totalCards}", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = h.inkSecondary)
                                 }
                             }
                         }

@@ -554,7 +554,7 @@ private fun HorizonVaultPane(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(mod.title, style = MaterialTheme.typography.titleSmall, color = h.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${mod.questionCount} MCQs · ${mod.cardCount} cards · ${mod.institute}", style = MaterialTheme.typography.labelSmall, color = h.inkSecondary)
+                            Text("${mod.itemCount} items · ${mod.vault.uppercase()} · ${mod.institute}", style = MaterialTheme.typography.labelSmall, color = h.inkSecondary)
                         }
                         HorizonIconPill(icon = Icons.Rounded.Delete, contentDescription = "Delete module", onClick = { onDeleteModule(mod.id) }, size = 34.dp)
                     }

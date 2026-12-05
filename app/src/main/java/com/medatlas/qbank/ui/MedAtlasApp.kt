@@ -118,7 +118,7 @@ fun MedAtlasApp(
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             showImportSheet = false
-            vm.importFilesInBackground(uris)
+            vm.importFilesInBackground(uris, "Auto", "auto", "qbank")
         }
     }
 
@@ -369,7 +369,7 @@ fun MedAtlasApp(
                             HorizonPillButton(
                                 text = "Import Pasted Content",
                                 onClick = {
-                                    vm.importPastedContent(pasteTitle, pasteBody)
+                                    vm.importPastedContent(pasteTitle, pasteBody, "Auto", "auto", "qbank")
                                     showImportSheet = false
                                 },
                                 modifier = Modifier.fillMaxWidth()
