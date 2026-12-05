@@ -320,6 +320,12 @@ interface MedAtlasDao {
     @Query("SELECT COUNT(*) FROM flashcards")
     suspend fun getFlashcardCount(): Int
 
+    @Query("SELECT * FROM flashcards WHERE front LIKE :pattern OR back LIKE :pattern OR deckName LIKE :pattern LIMIT :limit")
+    suspend fun searchFlashcards(pattern: String, limit: Int = 30): List<FlashcardEntity>
+
+    @Query("SELECT * FROM flashcards WHERE id IN (:ids)")
+    suspend fun getFlashcardsByIds(ids: List<String>): List<FlashcardEntity>
+
     @Query("SELECT COUNT(*) FROM flashcards WHERE front LIKE :pattern OR back LIKE :pattern")
     suspend fun countFlashcardsMatching(pattern: String): Int
 

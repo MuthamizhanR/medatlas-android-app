@@ -147,8 +147,6 @@ fun MedAtlasApp(
     val activeSubjectChapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
     val activeSessionQuestions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
     val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
-    val progressList by vm.progressList.collectAsStateWithLifecycle()
-    val flashcards by vm.flashcards.collectAsStateWithLifecycle()
     val articles by vm.articles.collectAsStateWithLifecycle()
     val videoNotes by vm.videoNotes.collectAsStateWithLifecycle()
     val customVideos by vm.customVideos.collectAsStateWithLifecycle()
@@ -352,7 +350,7 @@ fun MedAtlasApp(
                             subjectChapters = activeSubjectChapters,
                             sessionQuestionMap = activeSessionQuestions,
                             progressList = activeSessionProgress,
-                            flashcards = flashcards,
+                            flashcards = emptyList(),
                             onSelectSubject = { vm.openSubjectInStudy(it) },
                             onSelectChapterById = { s, c, t, sub -> vm.openChapterById(s, c, t, sub) },
                             onSelectIndex = { vm.setStudyIndex(it) },
@@ -423,8 +421,8 @@ fun MedAtlasApp(
                             totalQuestionCount = totalQuestionCount,
                             subjectAggregates = subjectAggregates,
                             subjectProgressAggregates = subjectProgressAggregates,
-                            progressList = progressList,
-                            flashcards = flashcards,
+                            progressList = activeSessionProgress,
+                            flashcards = emptyList(),
                             errorTagAutopsy = errorTagAutopsy,
                             articles = articles,
                             modules = modules,
@@ -560,8 +558,8 @@ fun MedAtlasApp(
 
         if (showSearchDialog) {
             GlobalCommandSearchDialog(
-                flashcards = flashcards,
                 onSearchQuestions = { vm.searchQuestionsAsync(it) },
+                onSearchFlashcards = { vm.searchFlashcardsAsync(it) },
                 onDismiss = { showSearchDialog = false },
                 onOpenQuestion = { q -> vm.openSingleQuestion(q); activeTab = PrimaryTab.STUDY },
                 onOpenBuzzword = { vm.openBuzzword(it) },
@@ -585,8 +583,8 @@ fun MedAtlasApp(
         buzzSheet?.let { bs ->
             BuzzwordCrossLinkDialog(
                 state = bs,
-                flashcards = flashcards,
                 onLoadQuestions = { ids -> vm.loadQuestionsByIdsAsync(ids) },
+                onLoadFlashcards = { ids -> vm.loadFlashcardsByIdsAsync(ids) },
                 onDismiss = { vm.closeBuzzword() },
                 onPracticeMcqs = { title, ids ->
                     vm.launchCustomBlock(title, ids, false)

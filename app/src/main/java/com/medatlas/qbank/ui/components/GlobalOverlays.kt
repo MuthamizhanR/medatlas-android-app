@@ -734,8 +734,8 @@ fun FocusForestDialog(
 // -----------------------------------------------------------------------------
 @Composable
 fun GlobalCommandSearchDialog(
-    flashcards: List<FlashcardEntity>,
     onSearchQuestions: suspend (String) -> List<QuestionEntity>,
+    onSearchFlashcards: suspend (String) -> List<FlashcardEntity>,
     onDismiss: () -> Unit,
     onOpenQuestion: (QuestionEntity) -> Unit,
     onOpenBuzzword: (String) -> Unit,
@@ -749,18 +749,17 @@ fun GlobalCommandSearchDialog(
     var query by remember { mutableStateOf("") }
     val qTrim = query.trim()
     var qHits by remember { mutableStateOf<List<QuestionEntity>>(emptyList()) }
+    var fcHits by remember { mutableStateOf<List<FlashcardEntity>>(emptyList()) }
 
     LaunchedEffect(qTrim) {
         if (qTrim.length < 2) {
             qHits = emptyList()
+            fcHits = emptyList()
         } else {
             delay(180L)
             qHits = onSearchQuestions(qTrim).take(12)
+            fcHits = onSearchFlashcards(qTrim).take(6)
         }
-    }
-    val fcHits = remember(flashcards, qTrim) {
-        if (qTrim.length < 2) emptyList()
-        else flashcards.filter { it.front.contains(qTrim, true) || it.back.contains(qTrim, true) }.take(6)
     }
     val buzzHits = remember(qTrim) {
         if (qTrim.length < 2) emptyList()
@@ -1043,19 +1042,17 @@ fun ImportFilesDialog(
 @Composable
 fun BuzzwordCrossLinkDialog(
     state: BuzzwordSheetState,
-    flashcards: List<FlashcardEntity>,
     onLoadQuestions: suspend (List<String>) -> List<QuestionEntity>,
+    onLoadFlashcards: suspend (List<String>) -> List<FlashcardEntity>,
     onDismiss: () -> Unit,
     onPracticeMcqs: (String, List<String>) -> Unit,
     onOpenQuestion: (QuestionEntity) -> Unit
 ) {
     var linkedQs by remember(state) { mutableStateOf<List<QuestionEntity>>(emptyList()) }
+    var linkedCards by remember(state) { mutableStateOf<List<FlashcardEntity>>(emptyList()) }
     LaunchedEffect(state) {
         linkedQs = onLoadQuestions(state.questionIds.take(40))
-    }
-    val linkedCards = remember(state, flashcards) {
-        val set = state.flashcardIds.toSet()
-        flashcards.filter { it.id in set }
+        linkedCards = onLoadFlashcards(state.flashcardIds.take(20))
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {

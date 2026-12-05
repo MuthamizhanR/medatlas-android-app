@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,6 +111,7 @@ import com.medatlas.qbank.data.SubjectAggregateRow
 import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalPaperColors
+import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.ui.theme.StitchContainer
 import com.medatlas.qbank.ui.theme.StitchEmerald
@@ -1278,18 +1280,13 @@ private fun AnimatedSyndromePreviewCanvas(modifier: Modifier = Modifier) {
         }
     }
     Canvas(modifier = modifier) {
-        val step = 22.dp.toPx()
-        var gx = step
-        while (gx < size.width) {
-            var gy = step
-            while (gy < size.height) {
-                drawCircle(Color(0xFF282838), radius = 1.dp.toPx(), center = Offset(gx, gy))
-                gy += step
-            }
-            gx += step
-        }
         val cx = size.width * 0.5f
         val cy = size.height * 0.44f
+        val rx = size.width * 0.28f
+        val ry = size.height * 0.30f
+        drawCircle(Color(0xFF1F2A40), radius = minOf(rx, ry) * 0.92f, center = Offset(cx, cy), style = Stroke(width = 1.dp.toPx()))
+        drawCircle(Color(0xFF192234), radius = minOf(rx, ry) * 1.45f, center = Offset(cx, cy), style = Stroke(width = 1.dp.toPx()))
+
         val ringNodes = listOf(
             Triple("Ring 1", StitchGold, 0f),
             Triple("Ring 2", StitchEmerald, 1.3f),
@@ -1297,8 +1294,6 @@ private fun AnimatedSyndromePreviewCanvas(modifier: Modifier = Modifier) {
             Triple("Ring 4", StitchRose, 3.8f),
             Triple("Ring 5", Color(0xFFA78BFA), 5.0f)
         )
-        val rx = size.width * 0.28f
-        val ry = size.height * 0.30f
 
         ringNodes.forEach { (_, col, baseAngle) ->
             val a = baseAngle + previewPhase * 0.35f
@@ -1497,66 +1492,46 @@ private fun SyndromeSpiderGraphPane(
 
     val visibleNodeMap = remember(visibleNodes) { visibleNodes.associateBy { it.key } }
 
-    // 3. Bounded Settling Verlet Physics Loop (auto-stops when settled -> 0% idle CPU!)
-    LaunchedEffect(nodes, edges, repulsion, linkDist, selectedKey, draggedKey, resetCounter) {
+    // 3. 2-Tier Concentric Clinical Constellation Engine (Hub -> Ring-1 Orbit -> Ring-2 Orbit, ZERO overlaps & 0% idle CPU!)
+    LaunchedEffect(nodes, edges, linkDist, selectedKey, resetCounter) {
         if (nodes.isEmpty()) return@LaunchedEffect
-        val byKey = nodes.associateBy { it.key }
-        val maxSteps = if (draggedKey != null) 180 else 75
         val cx = 340f
         val cy = 260f
-        for (step in 0 until maxSteps) {
-            var maxMove = 0f
-            for (i in nodes.indices) {
-                val a = nodes[i]
-                if (a.key == draggedKey) continue
-                if (a.key == selectedKey) {
-                    val mx = (cx - a.x) * 0.14f
-                    val my = (cy - a.y) * 0.14f
-                    a.x += mx
-                    a.y += my
-                    a.vx = 0f; a.vy = 0f
-                    maxMove = maxOf(maxMove, abs(mx) + abs(my))
-                    continue
-                }
-                var fx = (cx - a.x) * 0.016f
-                var fy = (cy - a.y) * 0.016f
-                for (j in nodes.indices) {
-                    if (i == j) continue
-                    val b = nodes[j]
-                    val dx = a.x - b.x
-                    val dy = a.y - b.y
-                    val d2 = (dx * dx + dy * dy).coerceAtLeast(240f)
-                    val force = repulsion / d2
-                    val dist = hypot(dx, dy).coerceAtLeast(1f)
-                    fx += (dx / dist) * force
-                    fy += (dy / dist) * force
-                }
-                a.vx = (a.vx + fx) * 0.80f
-                a.vy = (a.vy + fy) * 0.80f
-            }
-            for ((u, v) in edges) {
-                val a = byKey[u] ?: continue
-                val b = byKey[v] ?: continue
-                val dx = b.x - a.x
-                val dy = b.y - a.y
-                val dist = hypot(dx, dy).coerceAtLeast(1f)
-                val pull = (dist - linkDist) * 0.028f
-                val px = (dx / dist) * pull
-                val py = (dy / dist) * pull
-                if (a.key != draggedKey && a.key != selectedKey) { a.vx += px; a.vy += py }
-                if (b.key != draggedKey && b.key != selectedKey) { b.vx -= px; b.vy -= py }
-            }
+        val r1Radius = (linkDist * 1.35f).coerceIn(115f, 182f)
+        val r2Radius = (linkDist * 2.22f).coerceIn(205f, 285f)
+
+        val ring1List = nodes.filter { it.key != selectedKey && it.key in ring1Keys }
+        val ring2List = nodes.filter { it.key != selectedKey && it.key !in ring1Keys }
+
+        val targetPos = HashMap<String, Pair<Float, Float>>(nodes.size * 2)
+        targetPos[selectedKey] = cx to cy
+
+        val r1Count = ring1List.size.coerceAtLeast(1)
+        ring1List.forEachIndexed { i, n ->
+            val angle = (-Math.PI / 2.0 + (2.0 * Math.PI * i) / r1Count).toFloat()
+            targetPos[n.key] = (cx + cos(angle) * r1Radius) to (cy + sin(angle) * r1Radius)
+        }
+
+        val r2Count = ring2List.size.coerceAtLeast(1)
+        ring2List.forEachIndexed { i, n ->
+            val angle = (-Math.PI / 2.0 + Math.PI / r2Count + (2.0 * Math.PI * i) / r2Count).toFloat()
+            targetPos[n.key] = (cx + cos(angle) * r2Radius) to (cy + sin(angle) * r2Radius)
+        }
+
+        for (step in 0 until 26) {
+            var maxDelta = 0f
             for (n in nodes) {
-                if (n.key == draggedKey || n.key == selectedKey) continue
-                val oldX = n.x
-                val oldY = n.y
-                n.x = (n.x + n.vx).coerceIn(48f, 632f)
-                n.y = (n.y + n.vy).coerceIn(48f, 472f)
-                maxMove = maxOf(maxMove, abs(n.x - oldX) + abs(n.y - oldY))
+                if (n.key == draggedKey) continue
+                val (tx, ty) = targetPos[n.key] ?: continue
+                val dx = (tx - n.x) * 0.24f
+                val dy = (ty - n.y) * 0.24f
+                n.x += dx
+                n.y += dy
+                maxDelta = maxOf(maxDelta, abs(dx) + abs(dy))
             }
             tick++
-            if (draggedKey == null && step > 10 && maxMove < 0.25f) break
-            delay(33L)
+            if (maxDelta < 0.35f) break
+            delay(20L)
         }
     }
 
@@ -1810,6 +1785,8 @@ private fun SyndromeSpiderGraphPane(
             val rippleStroke = remember(density) {
                 Stroke(width = with(density) { 2.0.dp.toPx() })
             }
+            var panX by remember(resetCounter) { mutableFloatStateOf(0f) }
+            var panY by remember(resetCounter) { mutableFloatStateOf(0f) }
 
             Box(
                 modifier = mod
@@ -1819,10 +1796,10 @@ private fun SyndromeSpiderGraphPane(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(visibleNodes, zoomScale) {
+                        .pointerInput(visibleNodes, zoomScale, panX, panY) {
                             detectTapGestures { offset ->
-                                val cxCanvas = size.width / 2f
-                                val cyCanvas = size.height / 2f
+                                val cxCanvas = size.width / 2f + panX
+                                val cyCanvas = size.height / 2f + panY
                                 val sx = (size.width / 680f) * zoomScale
                                 val sy = (size.height / 520f) * zoomScale
                                 val hit = visibleNodes.minByOrNull { n ->
@@ -1839,58 +1816,32 @@ private fun SyndromeSpiderGraphPane(
                                 }
                             }
                         }
-                        .pointerInput(visibleNodes, zoomScale) {
-                            detectDragGestures(
-                                onDragStart = { offset ->
-                                    val cxCanvas = size.width / 2f
-                                    val cyCanvas = size.height / 2f
-                                    val sx = (size.width / 680f) * zoomScale
-                                    val sy = (size.height / 520f) * zoomScale
-                                    val hit = visibleNodes.minByOrNull { n ->
-                                        val px = cxCanvas + (n.x - 340f) * sx
-                                        val py = cyCanvas + (n.y - 260f) * sy
-                                        hypot(px - offset.x, py - offset.y)
-                                    }
-                                    if (hit != null) {
-                                        val px = cxCanvas + (hit.x - 340f) * sx
-                                        val py = cyCanvas + (hit.y - 260f) * sy
-                                        if (hypot(px - offset.x, py - offset.y) < 46.dp.toPx()) {
-                                            draggedKey = hit.key
-                                            selectedKey = hit.key
-                                        }
-                                    }
-                                },
-                                onDragEnd = { draggedKey = null },
-                                onDragCancel = { draggedKey = null },
-                                onDrag = { change, _ ->
-                                    val key = draggedKey ?: return@detectDragGestures
-                                    val cxCanvas = size.width / 2f
-                                    val cyCanvas = size.height / 2f
-                                    val sx = (size.width / 680f) * zoomScale
-                                    val sy = (size.height / 520f) * zoomScale
-                                    visibleNodeMap[key]?.let { n ->
-                                        n.x = (((change.position.x - cxCanvas) / sx) + 340f).coerceIn(30f, 650f)
-                                        n.y = (((change.position.y - cyCanvas) / sy) + 260f).coerceIn(30f, 490f)
-                                        n.vx = 0f; n.vy = 0f
-                                        tick++
-                                    }
-                                }
-                            )
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                zoomScale = (zoomScale * zoom).coerceIn(0.55f, 2.2f)
+                                panX = (panX + pan.x).coerceIn(-420f, 420f)
+                                panY = (panY + pan.y).coerceIn(-320f, 320f)
+                            }
                         }
                 ) {
                     val unusedTick = tick
                     val breath = 0.5f + 0.5f * sin(synapsePhase * 6.283185f)
 
-                    val cxCanvas = size.width / 2f
-                    val cyCanvas = size.height / 2f
+                    val cxCanvas = size.width / 2f + panX
+                    val cyCanvas = size.height / 2f + panY
                     val sx = (size.width / 680f) * zoomScale
                     val sy = (size.height / 520f) * zoomScale
+                    val r1OrbitPx = (linkDist * 1.35f).coerceIn(115f, 182f) * minOf(sx, sy)
+                    val r2OrbitPx = (linkDist * 2.22f).coerceIn(205f, 285f) * minOf(sx, sy)
 
-                    // Fast 3-call clinical coordinate backdrop (replaces 1,100+ per-frame grid circles!)
-                    val axisColor = Color(0xFF1E2235)
+                    // Crisp 4-call GPU Concentric Radar Constellation Backdrop
+                    val axisColor = Color(0xFF1A2234)
                     drawLine(axisColor, Offset(0f, cyCanvas), Offset(size.width, cyCanvas), strokeWidth = 1f)
                     drawLine(axisColor, Offset(cxCanvas, 0f), Offset(cxCanvas, size.height), strokeWidth = 1f)
-                    drawCircle(axisColor, radius = minOf(size.width, size.height) * 0.28f, center = Offset(cxCanvas, cyCanvas), style = secondaryEdgeStroke)
+                    drawCircle(axisColor, radius = r1OrbitPx, center = Offset(cxCanvas, cyCanvas), style = secondaryEdgeStroke)
+                    if (expandRing2) {
+                        drawCircle(axisColor.copy(alpha = 0.7f), radius = r2OrbitPx, center = Offset(cxCanvas, cyCanvas), style = secondaryEdgeStroke)
+                    }
 
                     val pulseOuterR = 6.5.dp.toPx()
                     val pulseInnerR = 2.5.dp.toPx()
@@ -1989,7 +1940,8 @@ private fun SyndromeSpiderGraphPane(
                         drawCircle(StitchLowest, radius = r * 0.42f, center = Offset(px, py))
 
                         if (showLabels && (isHub || isRing1 || zoomScale >= 1.15f)) {
-                            val text = n.label.take(22)
+                            val countSuffix = if (n.linkedQuestionIds.isNotEmpty()) " · ${n.linkedQuestionIds.size}" else ""
+                            val text = n.label.take(18) + countSuffix
                             val tw = labelPaint.measureText(text)
                             val rxLeft = px + r + 5f
                             val ryTop = py - pillTopOffset

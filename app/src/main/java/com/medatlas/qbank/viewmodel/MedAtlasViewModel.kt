@@ -463,6 +463,18 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
         out
     }
 
+    suspend fun searchFlashcardsAsync(query: String, limit: Int = 30): List<FlashcardEntity> = withContext(Dispatchers.IO) {
+        val q = query.trim()
+        if (q.isEmpty()) emptyList() else dao.searchFlashcards("%$q%", limit)
+    }
+
+    suspend fun loadFlashcardsByIdsAsync(ids: List<String>): List<FlashcardEntity> = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext emptyList()
+        val out = ArrayList<FlashcardEntity>(ids.size)
+        ids.chunked(500).forEach { chunk -> out += dao.getFlashcardsByIds(chunk) }
+        out
+    }
+
     suspend fun countCustomBlockAsync(
         subjectFilter: String,
         instituteFilter: String,

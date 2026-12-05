@@ -47,45 +47,45 @@ val JetBrainsMonoFamily = FontFamily(
 )
 
 // -----------------------------------------------------------------------------
-// MedAtlas OS v6.0 Dual-Mode Clinical Studio Palette (Calm Obsidian + Archival Paper)
+// MedAtlas OS v7.0 — Rebuilt Obsidian Aurora Studio (Dark) & Crisp Editorial Daylight (Light)
 // -----------------------------------------------------------------------------
-val StitchLowest = Color(0xFF0A0D12)           // Deepest Rail, Topbar, Canvas Wells
-val StitchSurface = Color(0xFF0D1118)          // Primary Workspace Canvas
-val StitchLow = Color(0xFF121722)              // Level-1 Elevated Cards & Inspector
-val StitchContainer = Color(0xFF181F2C)        // Nested Telemetry Tiles & Sub-Cards
-val StitchHigh = Color(0xFF20293A)             // Raised Buttons, Active Chapter Card, Chips
-val StitchHighest = Color(0xFF2B3548)          // Progress Tracks & Raised Highlights
+val StitchLowest = Color(0xFF06080D)           // Ultra-deep OLED Rail, Topbar, Canvas Wells
+val StitchSurface = Color(0xFF0B0F17)          // Primary Workspace Canvas
+val StitchLow = Color(0xFF121826)              // Level-1 Elevated Cards & Inspector
+val StitchContainer = Color(0xFF192234)        // Nested Telemetry Tiles & Floating Pills
+val StitchHigh = Color(0xFF222D44)             // Raised Buttons, Active Chapter Card, Chips
+val StitchHighest = Color(0xFF2E3B57)          // Progress Tracks & Raised Highlights
 
-val StitchOnSurface = Color(0xFFF1F5F9)
-val StitchOnSurfaceVariant = Color(0xFF94A3B8)
-val StitchOutline = Color(0xFF475569)
-val StitchOutlineVariant = Color(0xFF232C3E)
+val StitchOnSurface = Color(0xFFF4F7FB)
+val StitchOnSurfaceVariant = Color(0xFF8E9BB0)
+val StitchOutline = Color(0xFF3A4763)
+val StitchOutlineVariant = Color(0xFF222B3F)
 
-val StitchPrimaryGlow = Color(0xFF2DD4BF)      // Calm Clinical Teal Accent
-val StitchMintCore = Color(0xFF14B8A6)         // Active Accent Container
-val StitchPrimaryDim = Color(0xFF2DD4BF)
-val StitchOnPrimary = Color(0xFF042F2E)
-val StitchOnPrimaryContainer = Color(0xFF064E3B)
+val StitchPrimaryGlow = Color(0xFF00E5B0)      // Electric Jade Primary Accent
+val StitchMintCore = Color(0xFF00C89A)         // Active Accent Container
+val StitchPrimaryDim = Color(0xFF00B88A)
+val StitchOnPrimary = Color(0xFF001E17)
+val StitchOnPrimaryContainer = Color(0xFF003B2A)
 
 val StitchEmerald = Color(0xFF34D399)          // Secondary / Focus Forest / Accuracy Good
 val StitchEmeraldContainer = Color(0xFF059669)
 val StitchOnEmerald = Color(0xFF022C22)
 
-val StitchGold = Color(0xFFD4A359)             // Muted Archival Gold Pearl
-val StitchGoldContainer = Color(0xFFB47B2B)
+val StitchGold = Color(0xFFF6C158)             // Warm Champagne Gold Pearl
+val StitchGoldContainer = Color(0xFFC28624)
 val StitchOnGold = Color(0xFF2E1900)
 
-val StitchRose = Color(0xFFF87171)             // Refined Clinical Coral-Rose Error
+val StitchRose = Color(0xFFFF5E7E)             // Luminous Clinical Coral Error
 val StitchRoseContainer = Color(0xFF9F1239)
 val StitchOnRose = Color(0xFF4C0519)
 val StitchOnRoseContainer = Color(0xFFFFE4E6)
 
-// Semantic Aliases (Propagates v6.0 Palette Across Every Screen Seamlessly)
+// Semantic Aliases (Propagates v7.0 Palette Across Every Screen Seamlessly)
 val ObsidianBg = StitchSurface
 val SlateSurface = StitchLow
 val SlateSurfaceElevated = StitchContainer
 val SlateSurfaceHigher = StitchHigh
-val SlateOutline = StitchOutlineVariant.copy(alpha = 0.50f)
+val SlateOutline = StitchOutlineVariant.copy(alpha = 0.60f)
 val ClinicalTeal = StitchPrimaryGlow
 val ClinicalTealDark = StitchMintCore
 val DiagnosticCyan = StitchPrimaryDim
@@ -95,30 +95,30 @@ val ClinicalRose = StitchRose
 val InkLight = StitchOnSurface
 val InkMuted = StitchOnSurfaceVariant
 
-// Warm Archival Paper Tokens (Editorial High-Contrast Light Study Surface & Articles)
+// Crisp Editorial Daylight Paper Tokens
 data class PaperColors(
-    val background: Color = Color(0xFFF6F2EA),
+    val background: Color = Color(0xFFF7F4ED),
     val sheet: Color = Color(0xFFFFFFFF),
-    val sheetAlt: Color = Color(0xFFEFE9DC),
-    val border: Color = Color(0xFFE3DAC9),
-    val ink: Color = Color(0xFF1A1D24),
-    val muted: Color = Color(0xFF646C7A),
+    val sheetAlt: Color = Color(0xFFEFECE3),
+    val border: Color = Color(0xFFE2DCD0),
+    val ink: Color = Color(0xFF141821),
+    val muted: Color = Color(0xFF606978),
     val coreBg: Color = Color(0xFFEBF5FB),
     val coreBorder: Color = Color(0xFF1D628F),
-    val pearlBg: Color = Color(0xFFEAF6F2),
-    val pearlBorder: Color = Color(0xFF0F766E),
+    val pearlBg: Color = Color(0xFFE6F6F1),
+    val pearlBorder: Color = Color(0xFF0A7B66),
     val pyqBg: Color = Color(0xFFFEF2F2),
-    val pyqBorder: Color = Color(0xFFB84A4A),
+    val pyqBorder: Color = Color(0xFFC43E4B),
     val whyBg: Color = Color(0xFFFDF8EB),
-    val whyBorder: Color = Color(0xFF9A6B2F),
+    val whyBorder: Color = Color(0xFFA66E1E),
     val mnemonicBg: Color = Color(0xFFF5EEF8),
     val mnemonicBorder: Color = Color(0xFF6C3483),
     val rxBg: Color = Color(0xFFFDF2E9),
     val rxBorder: Color = Color(0xFFBA4A00),
     val correctBg: Color = Color(0xFFECFDF5),
-    val correctBorder: Color = Color(0xFF2E7D5B),
+    val correctBorder: Color = Color(0xFF1E7E5B),
     val wrongBg: Color = Color(0xFFFEF2F2),
-    val wrongBorder: Color = Color(0xFFB84A4A)
+    val wrongBorder: Color = Color(0xFFC43E4B)
 )
 
 val LocalPaperColors = staticCompositionLocalOf { PaperColors() }
@@ -156,27 +156,27 @@ private val DarkClinicalColorScheme = darkColorScheme(
 )
 
 private val CrispPaperColorScheme = lightColorScheme(
-    primary = Color(0xFF117A65),
+    primary = Color(0xFF0A7B66),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEAF9F5),
-    onPrimaryContainer = Color(0xFF0B4A3E),
-    secondary = Color(0xFF2471A3),
+    primaryContainer = Color(0xFFE6F6F1),
+    onPrimaryContainer = Color(0xFF064B3E),
+    secondary = Color(0xFF1D628F),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFEBF5FB),
     onSecondaryContainer = Color(0xFF0E2F44),
-    tertiary = Color(0xFFD97706),
+    tertiary = Color(0xFFA66E1E),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFFBEB),
-    onTertiaryContainer = Color(0xFF78350F),
-    background = Color(0xFFF8F9FA),
-    onBackground = Color(0xFF1A1A2E),
+    tertiaryContainer = Color(0xFFFDF8EB),
+    onTertiaryContainer = Color(0xFF6B440E),
+    background = Color(0xFFF7F4ED),
+    onBackground = Color(0xFF141821),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1A1A2E),
-    surfaceVariant = Color(0xFFEEF1F5),
-    onSurfaceVariant = Color(0xFF64748B),
-    outline = Color(0xFFCBD5E1),
-    outlineVariant = Color(0xFFE2E8F0),
-    error = Color(0xFFDC2626),
+    onSurface = Color(0xFF141821),
+    surfaceVariant = Color(0xFFEFECE3),
+    onSurfaceVariant = Color(0xFF606978),
+    outline = Color(0xFFCFC8B8),
+    outlineVariant = Color(0xFFE2DCD0),
+    error = Color(0xFFC43E4B),
     onError = Color.White,
     errorContainer = Color(0xFFFEF2F2),
     onErrorContainer = Color(0xFF991B1B)
@@ -210,13 +210,13 @@ val MedAtlasTypography = Typography(
         lineHeight = 25.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = RobotoFlexFamily,
+        fontFamily = PlusJakartaFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 22.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = RobotoFlexFamily,
+        fontFamily = PlusJakartaFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.5.sp,
         lineHeight = 19.sp
@@ -240,7 +240,7 @@ val MedAtlasTypography = Typography(
         lineHeight = 18.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = RobotoFlexFamily,
+        fontFamily = PlusJakartaFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp
@@ -253,20 +253,20 @@ val MedAtlasTypography = Typography(
         letterSpacing = 0.4.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = PlusJakartaFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 10.5.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.65.sp
+        letterSpacing = 0.25.sp
     )
 )
 
 val MedAtlasShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(24.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(26.dp)
 )
 
 data class StudioColors(
@@ -295,7 +295,7 @@ val DarkStudioColors = StudioColors(
     cardAlt = StitchContainer,
     elevated = StitchHigh,
     track = StitchHighest,
-    border = StitchOutlineVariant.copy(alpha = 0.45f),
+    border = StitchOutlineVariant.copy(alpha = 0.72f),
     ink = StitchOnSurface,
     inkMuted = StitchOnSurfaceVariant,
     primary = StitchPrimaryGlow,
@@ -307,20 +307,20 @@ val DarkStudioColors = StudioColors(
 
 val LightPaperStudioColors = StudioColors(
     isLight = true,
-    rail = Color(0xFFEEE8DC),
-    canvas = Color(0xFFF6F2EA),
+    rail = Color(0xFFEDE9DF),
+    canvas = Color(0xFFF7F4ED),
     card = Color(0xFFFFFFFF),
-    cardAlt = Color(0xFFF2ECE0),
-    elevated = Color(0xFFE9E1D2),
-    track = Color(0xFFDCD3C2),
-    border = Color(0xFFDED5C4),
-    ink = Color(0xFF1A1D24),
-    inkMuted = Color(0xFF5D6575),
-    primary = Color(0xFF0F766E),
+    cardAlt = Color(0xFFEFECE3),
+    elevated = Color(0xFFE6E1D5),
+    track = Color(0xFFDAD4C6),
+    border = Color(0xFFE2DCD0),
+    ink = Color(0xFF141821),
+    inkMuted = Color(0xFF606978),
+    primary = Color(0xFF0A7B66),
     onPrimary = Color(0xFFFFFFFF),
-    emerald = Color(0xFF2E7D5B),
-    gold = Color(0xFF9A6B2F),
-    rose = Color(0xFFB84A4A)
+    emerald = Color(0xFF1E7E5B),
+    gold = Color(0xFFA66E1E),
+    rose = Color(0xFFC43E4B)
 )
 
 val LocalStudioColors = staticCompositionLocalOf { DarkStudioColors }
