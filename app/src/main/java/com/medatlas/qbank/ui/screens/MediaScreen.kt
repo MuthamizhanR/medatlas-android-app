@@ -79,7 +79,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Brush as ComposeBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -573,7 +573,7 @@ private fun LectureSplitWorkspace(
                     .drawBehind {
                         val r = (size.width * 0.65f).coerceAtLeast(180f)
                         drawCircle(
-                            brush = Brush.radialGradient(
+                            brush = ComposeBrush.radialGradient(
                                 colors = listOf(studio.primary.copy(alpha = 0.24f), Color.Transparent),
                                 center = Offset(size.width * 0.22f, size.height * 0.5f),
                                 radius = r
@@ -585,7 +585,7 @@ private fun LectureSplitWorkspace(
                     .clip(cinemaShape)
                     .border(
                         1.dp,
-                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), studio.border)),
+                        ComposeBrush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), studio.border)),
                         cinemaShape
                     )
                     .background(Color.Black)
