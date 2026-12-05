@@ -1846,83 +1846,50 @@ private fun StitchStudyStage(
                     }
                 }
 
-                // Sticky Stitch Bottom Action Bar (Previous · Retry Q · Next Question)
+                // Floating OnePlus OxygenOS 15 Bottom Action Capsule Dock (Previous · Retry · Next Question)
                 Surface(
-                    color = studio.rail,
-                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
+                    color = studio.rail.copy(alpha = 0.96f),
+                    border = BorderStroke(
+                        1.dp,
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.16f), studio.border.copy(alpha = 0.35f))
+                        )
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = if (isTablet) 16.dp else 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(horizontal = if (isTablet) 18.dp else 12.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedButton(
-                            onClick = { onSelectIndex(study.currentIndex - 1) },
-                            enabled = study.currentIndex > 0,
-                            modifier = Modifier.weight(1f),
-                            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.55f)),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Previous", modifier = Modifier.size(16.dp), tint = studio.ink)
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                if (isTablet) "Previous" else "Prev",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.5.sp,
-                                color = studio.ink,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                        com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                            text = if (isTablet) "Previous" else "Prev",
+                            onClick = { if (study.currentIndex > 0) onSelectIndex(study.currentIndex - 1) },
+                            icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                            accentColor = if (study.currentIndex > 0) studio.primary else studio.inkMuted.copy(alpha = 0.35f),
+                            modifier = Modifier.weight(1f)
+                        )
 
-                        OutlinedButton(
-                            onClick = { onRetryQuestion(currentQ.id) },
-                            enabled = hasAnswered,
+                        com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                            text = "Retry",
+                            onClick = { if (hasAnswered) onRetryQuestion(currentQ.id) },
+                            icon = Icons.Outlined.Refresh,
+                            accentColor = if (hasAnswered) studio.gold else studio.inkMuted.copy(alpha = 0.35f),
                             modifier = Modifier
-                                .weight(1f)
-                                .testTag("study_retry_button"),
-                            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.55f)),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Retry Question", modifier = Modifier.size(15.dp), tint = studio.inkMuted)
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                "Retry",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.5.sp,
-                                color = studio.inkMuted,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                                .weight(0.9f)
+                                .testTag("study_retry_button")
+                        )
 
-                        Button(
+                        OxygenPopButton(
+                            text = if (isTablet) "Next Question" else "Next",
                             onClick = { onSelectIndex(study.currentIndex + 1) },
+                            icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                            accentColor = studio.primary,
                             enabled = study.currentIndex < study.questionIds.lastIndex,
-                            modifier = Modifier.weight(1.25f),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = studio.primary,
-                                contentColor = studio.onPrimary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                if (isTablet) "Next Question" else "Next",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Next", modifier = Modifier.size(16.dp))
-                        }
+                            modifier = Modifier.weight(1.35f)
+                        )
                     }
                 }
             }
@@ -1961,10 +1928,10 @@ private fun resolveOptionStyle(
         }
     } else {
         when {
-            reveal && isCorrect -> OptionStyle(studio.emerald.copy(alpha = 0.14f), studio.emerald.copy(alpha = 0.65f), studio.emerald, Color(0xFF003919), studio.ink)
-            reveal && isSelected && !isCorrect -> OptionStyle(studio.rose.copy(alpha = 0.14f), studio.rose.copy(alpha = 0.65f), studio.rose, Color(0xFF690005), studio.ink)
-            isSelected -> OptionStyle(studio.primary.copy(alpha = 0.15f), studio.primary, studio.primary, studio.onPrimary, studio.ink)
-            else -> OptionStyle(studio.cardAlt, studio.border.copy(alpha = 0.42f), studio.elevated, studio.inkMuted, studio.ink)
+            reveal && isCorrect -> OptionStyle(studio.emerald.copy(alpha = 0.18f), studio.emerald, studio.emerald, Color.White, studio.ink)
+            reveal && isSelected && !isCorrect -> OptionStyle(studio.rose.copy(alpha = 0.18f), studio.rose, studio.rose, Color.White, studio.ink)
+            isSelected -> OptionStyle(studio.primary.copy(alpha = 0.20f), studio.primary, studio.primary, Color.White, studio.ink)
+            else -> OptionStyle(studio.elevated.copy(alpha = 0.72f), studio.border.copy(alpha = 0.70f), studio.card, studio.ink, studio.ink)
         }
     }
 }
@@ -1978,33 +1945,11 @@ private fun StudyModePill(
     onClick: () -> Unit
 ) {
     val studio = LocalStudioColors.current
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) studio.primary.copy(alpha = 0.18f) else studio.card,
-        border = BorderStroke(
-            1.dp,
-            if (selected) studio.primary.copy(alpha = 0.65f) else studio.border.copy(alpha = 0.4f)
-        ),
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            if (dotColor != null && selected) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(dotColor))
-            }
-            if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp), tint = if (selected) studio.primary else studio.inkMuted)
-            }
-            Text(
-                text = label,
-                fontFamily = JetBrainsMonoFamily,
-                fontSize = 10.5.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) studio.primary else studio.inkMuted
-            )
-        }
-    }
+    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+        label = label,
+        selected = selected,
+        onClick = onClick,
+        icon = icon,
+        accentColor = dotColor ?: studio.primary
+    )
 }

@@ -427,7 +427,7 @@ fun FlashcardsScreen(
                 .padding(if (isTablet) 24.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Controls Bar
+            // OnePlus OxygenOS 15 Luminous Controls Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -436,95 +436,74 @@ fun FlashcardsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!isTablet) {
-                    Button(
+                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                        text = if (selectedDeck == "all") "All Decks ($dueFlashcardCount)" else selectedDeck.substringAfterLast("::"),
                         onClick = { showDeckPickerDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = studio.card, contentColor = studio.ink),
-                        border = BorderStroke(1.dp, studio.border),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Outlined.Layers, contentDescription = null, tint = studio.primary, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (selectedDeck == "all") "All Decks ($dueFlashcardCount)" else selectedDeck.substringAfterLast("::"),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                listOf("due" to "Due & New", "all" to "All Cards", "new" to "New", "review" to "Review").forEach { (k, lbl) ->
-                    FilterChip(
-                        selected = selectedStatus == k,
-                        onClick = { selectedStatus = k; cardIndex = 0; revealed = false },
-                        label = { Text(lbl) }
+                        icon = Icons.Outlined.Layers,
+                        accentColor = studio.primary,
+                        compact = true
                     )
                 }
 
-                OutlinedButton(
+                listOf("due" to "Due & New", "all" to "All Cards", "new" to "New", "review" to "Review").forEach { (k, lbl) ->
+                    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                        label = lbl,
+                        selected = selectedStatus == k,
+                        onClick = { selectedStatus = k; cardIndex = 0; revealed = false },
+                        accentColor = studio.primary
+                    )
+                }
+
+                com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                    text = "Shuffle",
                     onClick = { shuffleSeed++; cardIndex = 0; revealed = false },
-                    border = BorderStroke(1.dp, studio.border),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Outlined.Shuffle, contentDescription = null, tint = studio.ink, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Shuffle", color = studio.ink)
-                }
+                    icon = Icons.Outlined.Shuffle,
+                    accentColor = studio.gold,
+                    compact = true
+                )
 
-                OutlinedButton(
+                com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                    label = if (browseMode) "Study" else "Browse",
+                    selected = browseMode,
                     onClick = { browseMode = !browseMode },
-                    border = BorderStroke(1.dp, studio.border),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Outlined.FormatListBulleted, contentDescription = null, tint = studio.ink, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(if (browseMode) "Study" else "Browse", color = studio.ink)
-                }
+                    icon = Icons.Outlined.FormatListBulleted,
+                    accentColor = studio.emerald
+                )
 
-                Button(
+                OxygenPopButton(
+                    text = "New Card",
                     onClick = { showNewCardDialog = true },
-                    modifier = Modifier.testTag("fsrs_new_card_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("New Card", fontWeight = FontWeight.SemiBold)
-                }
+                    icon = Icons.Outlined.Add,
+                    accentColor = studio.primary,
+                    compact = true,
+                    modifier = Modifier.testTag("fsrs_new_card_button")
+                )
 
-                OutlinedButton(
+                com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                    text = "Import .apkg",
                     onClick = onOpenImport,
-                    border = BorderStroke(1.dp, studio.border),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Outlined.FolderZip, contentDescription = null, tint = studio.ink, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Import .apkg", color = studio.ink)
-                }
+                    icon = Icons.Outlined.FolderZip,
+                    accentColor = studio.emerald,
+                    compact = true
+                )
             }
 
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it; cardIndex = 0; revealed = false },
                 placeholder = { Text("Search active deck cards…") },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = studio.inkMuted, modifier = Modifier.size(17.dp)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = studio.primary, modifier = Modifier.size(18.dp)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(999.dp)
             )
 
             if (browseMode) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = studio.card,
-                    border = BorderStroke(1.dp, studio.border),
+                com.medatlas.qbank.ui.components.OxygenBentoCard(
+                    accentColor = studio.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             "Showing ${queue.size} cards — tap any card to study",
                             style = MaterialTheme.typography.bodySmall,
@@ -539,8 +518,8 @@ fun FlashcardsScreen(
                                         revealed = false
                                         browseMode = false
                                     },
-                                shape = RoundedCornerShape(12.dp),
-                                color = studio.cardAlt,
+                                shape = RoundedCornerShape(16.dp),
+                                color = studio.elevated,
                                 border = BorderStroke(1.dp, studio.border)
                             ) {
                                 Row(
@@ -572,16 +551,14 @@ fun FlashcardsScreen(
                     }
                 }
             } else if (activeCard == null) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = studio.card,
-                    border = BorderStroke(1.dp, studio.border),
+                com.medatlas.qbank.ui.components.OxygenBentoCard(
+                    accentColor = studio.emerald,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(34.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
                             "Queue Complete",
@@ -597,20 +574,19 @@ fun FlashcardsScreen(
                             textAlign = TextAlign.Center
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(
+                            OxygenPopButton(
+                                text = "Show All Cards",
                                 onClick = { selectedStatus = "all" },
-                                border = BorderStroke(1.dp, studio.border),
-                                shape = RoundedCornerShape(10.dp)
-                            ) { Text("Show All Cards", color = studio.ink) }
-                            OutlinedButton(
+                                accentColor = studio.primary,
+                                compact = true
+                            )
+                            com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                                text = "Reset Deck",
                                 onClick = { onResetDeck(selectedDeck) },
-                                border = BorderStroke(1.dp, studio.border),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Icon(Icons.Outlined.Refresh, contentDescription = null, tint = studio.ink, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Reset Deck", color = studio.ink)
-                            }
+                                icon = Icons.Outlined.Refresh,
+                                accentColor = studio.rose,
+                                compact = true
+                            )
                         }
                     }
                 }

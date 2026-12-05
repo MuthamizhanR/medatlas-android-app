@@ -495,3 +495,145 @@ fun OxygenStatPill(
         }
     }
 }
+
+/**
+ * OnePlus OxygenOS 15 Luminous Segment / Filter Pill.
+ * Replaces flat M3 FilterChip, SegmentedButton, and StudyModePill across all secondary pages.
+ */
+@Composable
+fun OxygenSegmentPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    accentColor: Color = LocalStudioColors.current.primary
+) {
+    val studio = LocalStudioColors.current
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(999.dp)
+
+    val bgBrush = if (selected) {
+        Brush.verticalGradient(
+            listOf(
+                accentColor,
+                Color(
+                    red = (accentColor.red * 0.78f).coerceIn(0f, 1f),
+                    green = (accentColor.green * 0.78f).coerceIn(0f, 1f),
+                    blue = (accentColor.blue * 0.88f).coerceIn(0f, 1f),
+                    alpha = accentColor.alpha
+                )
+            )
+        )
+    } else {
+        Brush.verticalGradient(listOf(studio.elevated.copy(alpha = 0.9f), studio.card.copy(alpha = 0.9f)))
+    }
+
+    val borderBrush = if (selected) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.08f)))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), studio.border.copy(alpha = 0.55f)))
+    }
+
+    Box(
+        modifier = modifier
+            .oxygenSpringPress(interactionSource, pressedScale = 0.93f)
+            .drawBehind {
+                if (selected) {
+                    drawRoundRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(accentColor.copy(alpha = 0.32f), Color.Transparent),
+                            center = Offset(size.width * 0.5f, size.height * 0.6f),
+                            radius = size.maxDimension * 0.72f
+                        ),
+                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                    )
+                }
+            }
+            .clip(shape)
+            .background(bgBrush)
+            .border(1.dp, borderBrush, shape)
+            .clickable(interactionSource = interactionSource, indication = null) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 13.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) Color.White else accentColor,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+            Text(
+                text = label,
+                fontFamily = JetBrainsMonoFamily,
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (selected) Color.White else studio.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * OnePlus OxygenOS 15 Circular Tactile Glass Orb Icon Button.
+ */
+@Composable
+fun OxygenIconOrbButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accentColor: Color = LocalStudioColors.current.primary,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    size: Dp = 40.dp
+) {
+    val studio = LocalStudioColors.current
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .oxygenSpringPress(interactionSource, pressedScale = 0.90f)
+            .clip(CircleShape)
+            .background(
+                if (active) Brush.verticalGradient(listOf(accentColor, accentColor.copy(alpha = 0.76f)))
+                else Brush.verticalGradient(listOf(studio.elevated, studio.card))
+            )
+            .border(
+                1.dp,
+                if (active) Color.White.copy(alpha = 0.42f) else studio.border.copy(alpha = 0.7f),
+                CircleShape
+            )
+            .clickable(enabled = enabled, interactionSource = interactionSource, indication = null) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = when {
+                !enabled -> studio.inkMuted.copy(alpha = 0.4f)
+                active -> Color.White
+                else -> studio.ink
+            },
+            modifier = Modifier.size(size * 0.48f)
+        )
+    }
+}
+

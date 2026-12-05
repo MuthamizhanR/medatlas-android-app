@@ -1080,16 +1080,14 @@ fun KpiMetricCard(
     onClick: (() -> Unit)? = null
 ) {
     val studio = LocalStudioColors.current
-    Surface(
-        modifier = modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(15.dp),
-        color = studio.card,
-        border = BorderStroke(1.dp, studio.border)
+    OxygenBentoCard(
+        modifier = modifier,
+        accentColor = accent,
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        onClick = onClick
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
@@ -1109,7 +1107,7 @@ fun KpiMetricCard(
                 text = sub,
                 style = MaterialTheme.typography.bodySmall,
                 fontSize = 11.sp,
-                color = studio.inkMuted.copy(alpha = 0.8f),
+                color = studio.inkMuted.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

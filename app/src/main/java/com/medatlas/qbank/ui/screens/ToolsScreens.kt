@@ -178,52 +178,39 @@ fun ToolsHubScreen(
     var expandRing2Initial by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Stitch Tool Sub-Navigation Strip
+        // OnePlus OxygenOS 15 Luminous Tool Sub-Navigation Strip
         Surface(
-            color = studio.rail,
-            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.35f)),
+            color = studio.rail.copy(alpha = 0.95f),
+            border = BorderStroke(
+                1.dp,
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), studio.border.copy(alpha = 0.35f)))
+            ),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ToolSection.entries.forEach { sec ->
                     val selected = activeTool == sec
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (selected) studio.primary.copy(alpha = 0.18f) else studio.card,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) studio.primary else studio.border.copy(alpha = 0.4f)
-                        ),
-                        modifier = Modifier
-                            .testTag("tool_tab_${sec.key}")
-                            .clickable { onSelectTool(sec) }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                sec.icon,
-                                contentDescription = null,
-                                tint = if (selected) studio.primary else studio.inkMuted,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = sec.label,
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) studio.primary else studio.ink
-                            )
-                        }
+                    val accent = when (sec) {
+                        ToolSection.HUB -> studio.primary
+                        ToolSection.BUILDER -> studio.rose
+                        ToolSection.ANALYTICS -> studio.emerald
+                        ToolSection.ARTICLES -> studio.gold
+                        ToolSection.LIBRARY -> studio.primary
                     }
+                    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                        label = sec.label,
+                        selected = selected,
+                        onClick = { onSelectTool(sec) },
+                        icon = sec.icon,
+                        accentColor = accent,
+                        modifier = Modifier.testTag("tool_tab_${sec.key}")
+                    )
                 }
             }
         }
@@ -526,13 +513,11 @@ private fun ClinicalToolsHubLanding(
 
         // Bottom Row: Attention Vectors + Local Repository Health (Side-by-side on Tablets!)
         val attentionCard: @Composable (Modifier) -> Unit = { mod ->
-            Surface(
+            com.medatlas.qbank.ui.components.OxygenBentoCard(
                 modifier = mod,
-                shape = RoundedCornerShape(18.dp),
-                color = studio.card,
-                border = BorderStroke(1.dp, studio.rose.copy(alpha = 0.35f))
+                accentColor = studio.rose
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = studio.rose, modifier = Modifier.size(16.dp))
@@ -564,8 +549,8 @@ private fun ClinicalToolsHubLanding(
                             weakestSubjects.forEach { (sub, acc, _) ->
                                 Surface(
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = studio.cardAlt
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = studio.elevated
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -585,20 +570,13 @@ private fun ClinicalToolsHubLanding(
 
                         val weakCount = weakestSubjects.sumOf { it.third }.coerceAtMost(25)
                         if (weakCount > 0) {
-                            Button(
+                            com.medatlas.qbank.ui.components.OxygenPopButton(
+                                text = "Drill Weakest $weakCount Qs",
                                 onClick = { onDrillWeakest(weakestSubjects.firstOrNull()?.first?.id) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = studio.rose.copy(alpha = 0.18f),
-                                    contentColor = studio.rose
-                                ),
-                                border = BorderStroke(1.dp, studio.rose.copy(alpha = 0.45f)),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Drill Weakest $weakCount Qs", fontFamily = JetBrainsMonoFamily, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
+                                icon = Icons.Outlined.Bolt,
+                                accentColor = studio.rose,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
@@ -606,13 +584,11 @@ private fun ClinicalToolsHubLanding(
         }
 
         val healthCard: @Composable (Modifier) -> Unit = { mod ->
-            Surface(
+            com.medatlas.qbank.ui.components.OxygenBentoCard(
                 modifier = mod,
-                shape = RoundedCornerShape(18.dp),
-                color = studio.card,
-                border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
+                accentColor = studio.emerald
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = studio.emerald, modifier = Modifier.size(16.dp))
@@ -632,7 +608,6 @@ private fun ClinicalToolsHubLanding(
                         fontSize = 10.5.sp,
                         color = studio.inkMuted
                     )
-                    // Real proportional segmented storage bar
                     val totalUnits = (storageStats.pdfCount.coerceAtLeast(1) + modules.size + articles.size + 2).toFloat()
                     val pdfFrac = (storageStats.pdfCount.coerceAtLeast(1) / totalUnits).coerceIn(0.12f, 0.7f)
                     val deckFrac = ((modules.size + 1) / totalUnits).coerceIn(0.15f, 0.5f)
@@ -686,31 +661,30 @@ private fun HubModuleCard(
     modifier: Modifier = Modifier
 ) {
     val studio = LocalStudioColors.current
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = studio.card,
-        border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
+    com.medatlas.qbank.ui.components.OxygenBentoCard(
+        modifier = modifier,
+        accentColor = iconTint,
+        onClick = onClick
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(11.dp),
-                    color = studio.cardAlt,
-                    border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f)),
-                    modifier = Modifier.size(38.dp)
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(iconTint, iconTint.copy(alpha = 0.72f)))),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-                    }
+                    Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
                 }
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = badgeColor.copy(alpha = 0.14f)
+                    color = badgeColor.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.45f))
                 ) {
                     Text(
                         text = badge,
@@ -718,7 +692,7 @@ private fun HubModuleCard(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = badgeColor,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -748,12 +722,13 @@ private fun HubModuleCard(
                     text = footer,
                     fontFamily = JetBrainsMonoFamily,
                     fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
                     color = footerColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = studio.inkMuted, modifier = Modifier.size(16.dp))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -799,7 +774,7 @@ private fun ArticlesReaderPane(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("IMPORT CLINICAL ARTICLE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
+            Text("IMPORT CLINICAL ARTICLE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = studio.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = urlInput,
@@ -807,20 +782,24 @@ private fun ArticlesReaderPane(
                     placeholder = { Text("https://litfl.com/…", style = MaterialTheme.typography.bodySmall) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(999.dp)
                 )
-                Button(
+                com.medatlas.qbank.ui.components.OxygenPopButton(
+                    text = "Fetch",
                     onClick = { onFetchUrl(urlInput); urlInput = "" },
                     enabled = urlInput.startsWith("http", ignoreCase = true),
-                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                ) { Text("Fetch", fontWeight = FontWeight.Bold) }
+                    accentColor = studio.primary,
+                    compact = true
+                )
             }
-            OutlinedButton(onClick = { showPasteDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Paste Webpage / Text")
-            }
+            com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                text = "Paste Webpage / Text",
+                onClick = { showPasteDialog = true },
+                icon = Icons.Outlined.ContentPaste,
+                accentColor = studio.emerald,
+                compact = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             HorizontalDivider(color = studio.border.copy(alpha = 0.4f))
             Text("SAVED ARTICLES (${articles.size})", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.emerald)
@@ -2179,15 +2158,13 @@ private fun CustomBlockBuilderPane(
             .padding(16.dp),
         contentAlignment = Alignment.TopCenter
     ) {
-        Surface(
+        com.medatlas.qbank.ui.components.OxygenBentoCard(
+            accentColor = studio.primary,
             modifier = Modifier
                 .widthIn(max = 840.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = studio.card,
-            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.4f))
+                .fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Custom Exam & Revision Block Builder", fontFamily = NewsreaderFamily, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = studio.ink)
                 Text(
                     "Mix questions across institutes, subjects, vaults, or error tags — launch in Tutor or Timed (+4/-1) INI-CET simulation mode.",
@@ -2195,22 +2172,32 @@ private fun CustomBlockBuilderPane(
                     color = studio.inkMuted
                 )
 
-                Text("INSTITUTE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("INSTITUTE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = studio.primary)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     institutes.forEach { i ->
-                        FilterChip(selected = inst == i, onClick = { inst = i }, label = { Text(if (i == "all") "All Institutes" else i) })
+                        com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                            label = if (i == "all") "All Institutes" else i,
+                            selected = inst == i,
+                            onClick = { inst = i },
+                            accentColor = studio.primary
+                        )
                     }
                 }
 
-                Text("VAULT", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("VAULT", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = studio.emerald)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("all" to "All Vaults", "qbank" to "QBank", "pyq" to "PYQ Vault", "exam" to "GT / SWT").forEach { (k, l) ->
-                        FilterChip(selected = vault == k, onClick = { vault = k }, label = { Text(l) })
+                        com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                            label = l,
+                            selected = vault == k,
+                            onClick = { vault = k },
+                            accentColor = studio.emerald
+                        )
                     }
                 }
 
-                Text("QUESTION POOL", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("QUESTION POOL", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = studio.gold)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         "all" to "All Matching",
                         "unattempted" to "Unattempted",
@@ -2218,17 +2205,37 @@ private fun CustomBlockBuilderPane(
                         "bookmarked" to "Bookmarked",
                         "due" to "Due Today"
                     ).forEach { (k, l) ->
-                        FilterChip(selected = status == k, onClick = { status = k }, label = { Text(l) })
+                        com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                            label = l,
+                            selected = status == k,
+                            onClick = { status = k },
+                            accentColor = studio.gold
+                        )
                     }
                 }
 
-                Text("BLOCK SIZE & MODE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("BLOCK SIZE & MODE", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = studio.rose)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(10, 25, 50, 100, 200).forEach { n ->
-                        FilterChip(selected = count == n, onClick = { count = n }, label = { Text("$n Qs") })
+                        com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                            label = "$n Qs",
+                            selected = count == n,
+                            onClick = { count = n },
+                            accentColor = studio.primary
+                        )
                     }
-                    FilterChip(selected = !timed, onClick = { timed = false }, label = { Text("Tutor Mode") })
-                    FilterChip(selected = timed, onClick = { timed = true }, label = { Text("Timed (+4/-1)") })
+                    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                        label = "Tutor Mode",
+                        selected = !timed,
+                        onClick = { timed = false },
+                        accentColor = studio.emerald
+                    )
+                    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                        label = "Timed (+4/-1)",
+                        selected = timed,
+                        onClick = { timed = true },
+                        accentColor = studio.rose
+                    )
                 }
 
                 Row(
@@ -2237,23 +2244,27 @@ private fun CustomBlockBuilderPane(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val subLabel = if (selectedSubject == "all") "ALL 19 SUBJECTS" else (CurriculumCatalog.SUBJECT_BY_ID[selectedSubject]?.name?.uppercase() ?: selectedSubject.uppercase())
-                    Text("SUBJECT FILTER · $subLabel", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, color = studio.primary)
-                    TextButton(onClick = { selectedSubject = "all" }) { Text("All Subjects") }
+                    Text("SUBJECT FILTER · $subLabel", fontFamily = JetBrainsMonoFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = studio.primary)
+                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                        text = "All Subjects",
+                        onClick = { selectedSubject = "all" },
+                        accentColor = studio.primary,
+                        compact = true
+                    )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CurriculumCatalog.SUBJECTS.chunked(4).forEach { rowSubs ->
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             rowSubs.forEach { s ->
                                 val on = selectedSubject == s.id
-                                FilterChip(
+                                com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                                    label = s.name,
                                     selected = on,
-                                    onClick = {
-                                        selectedSubject = if (on) "all" else s.id
-                                    },
-                                    label = { Text(s.name) }
+                                    onClick = { selectedSubject = if (on) "all" else s.id },
+                                    accentColor = s.color
                                 )
                             }
                         }
@@ -2267,16 +2278,14 @@ private fun CustomBlockBuilderPane(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "$matchingCount matching Qs",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 12.sp,
-                        color = studio.primary,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    com.medatlas.qbank.ui.components.OxygenStatPill(
+                        label = "MATCHING",
+                        value = "$matchingCount Qs",
+                        accentColor = studio.primary
                     )
-                    Button(
+                    Spacer(Modifier.weight(1f))
+                    com.medatlas.qbank.ui.components.OxygenPopButton(
+                        text = "Launch Block",
                         onClick = {
                             val blockSize = minOf(count, matchingCount).coerceAtLeast(1)
                             onLaunchFiltered(
@@ -2289,15 +2298,11 @@ private fun CustomBlockBuilderPane(
                                 timed
                             )
                         },
+                        icon = Icons.Outlined.PlayArrow,
+                        accentColor = studio.primary,
                         enabled = matchingCount > 0,
-                        modifier = Modifier.testTag("builder_launch_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Launch Block", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                    }
+                        modifier = Modifier.testTag("builder_launch_button")
+                    )
                 }
             }
         }

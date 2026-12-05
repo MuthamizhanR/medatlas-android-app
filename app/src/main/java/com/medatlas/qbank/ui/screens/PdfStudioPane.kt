@@ -228,32 +228,24 @@ fun PdfStudioPane(
 
                     Spacer(Modifier.width(6.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (pdfViewModel.hasPairedVariant()) {
-                            OutlinedButton(
+                            com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                                text = if (ui.activePdf?.variant == "annot") "Blank" else "Annot",
                                 onClick = { pdfViewModel.toggleAnnotatedBlankVariant() },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.5f))
-                            ) {
-                                Icon(Icons.Outlined.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp), tint = studio.primary)
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    if (ui.activePdf?.variant == "annot") "Blank" else "Annot",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = studio.primary
-                                )
-                            }
+                                icon = Icons.Outlined.SwapHoriz,
+                                accentColor = studio.primary,
+                                compact = true
+                            )
                         }
-                        Button(
+                        com.medatlas.qbank.ui.components.OxygenPopButton(
+                            text = "Local PDF",
                             onClick = { localPdfLauncher.launch(arrayOf("application/pdf")) },
-                            modifier = Modifier.testTag("pdf_open_local_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E)),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Local PDF", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-                        }
+                            icon = Icons.Outlined.FolderOpen,
+                            accentColor = studio.primary,
+                            compact = true,
+                            modifier = Modifier.testTag("pdf_open_local_button")
+                        )
                     }
                 }
 
@@ -263,51 +255,31 @@ fun PdfStudioPane(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = studio.emerald.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, studio.emerald.copy(alpha = 0.4f))
-                        ) {
-                            Text(
-                                text = "Offline · ${ui.pageCount}p",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = studio.emerald,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
-                        }
+                        com.medatlas.qbank.ui.components.OxygenStatPill(
+                            label = "PAGES",
+                            value = "${ui.pageIndex + 1}/${ui.pageCount}",
+                            accentColor = studio.emerald
+                        )
                         SmallToolbarBtn(Icons.AutoMirrored.Outlined.ArrowBack, "Prev page", enabled = ui.pageIndex > 0) {
                             pdfViewModel.goToPage(ui.pageIndex - 1)
                         }
-                        Text(
-                            text = "${ui.pageIndex + 1} / ${ui.pageCount}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
                         SmallToolbarBtn(Icons.AutoMirrored.Outlined.ArrowForward, "Next page", enabled = ui.pageIndex < ui.pageCount - 1) {
                             pdfViewModel.goToPage(ui.pageIndex + 1)
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (ui.editMode) studio.primary.copy(alpha = 0.22f) else studio.cardAlt,
-                            border = BorderStroke(1.dp, if (ui.editMode) studio.primary else studio.border),
-                            modifier = Modifier
-                                .testTag("pdf_edit_mode_toggle")
-                                .clickable { pdfViewModel.toggleEditMode() }
-                        ) {
-                            Text(
-                                text = if (ui.editMode) "S-Pen + Touch Edit" else "Read Only (S-Pen Still Draws)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (ui.editMode) studio.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                            )
-                        }
+                        com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                            label = if (ui.editMode) "S-Pen + Touch Edit" else "Read Only (S-Pen Draws)",
+                            selected = ui.editMode,
+                            onClick = { pdfViewModel.toggleEditMode() },
+                            accentColor = studio.primary,
+                            modifier = Modifier.testTag("pdf_edit_mode_toggle")
+                        )
 
                         SmallToolbarBtn(Icons.Outlined.ZoomOut, "Zoom out") { pdfViewModel.zoomOut() }
-                        Text("${(ui.zoomScale * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${(ui.zoomScale * 100).roundToInt()}%", fontFamily = com.medatlas.qbank.ui.theme.JetBrainsMonoFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = studio.primary)
                         SmallToolbarBtn(Icons.Outlined.ZoomIn, "Zoom in") { pdfViewModel.zoomIn() }
 
                         SmallToolbarBtn(Icons.AutoMirrored.Outlined.Undo, "Undo ink", enabled = ui.canUndo) { pdfViewModel.undoStroke() }
@@ -318,19 +290,25 @@ fun PdfStudioPane(
             }
         }
 
-        // 2. Unified Pen Nib & Favorite Presets Ribbon (Only when PDF is loaded)
+        // 2. OnePlus OxygenOS 15 Luminous Pen Nib & Presets Ribbon
         if (ui.isCachedOffline && ui.pageCount > 0) {
+            val nibHaptics = LocalHapticFeedback.current
             Surface(
-                color = Color(0xFF10141F),
-                border = BorderStroke(1.dp, studio.border),
+                color = studio.card,
+                border = BorderStroke(
+                    1.dp,
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.18f), studio.border)
+                    )
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf(
@@ -344,18 +322,31 @@ fun PdfStudioPane(
                         InkTool.ERASER to Icons.Outlined.AutoFixOff
                     ).forEach { (tool, icon) ->
                         val active = ui.activeTool == tool
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) studio.primary.copy(alpha = 0.2f) else Color.Transparent,
-                            border = BorderStroke(1.dp, if (active) studio.primary else Color.Transparent),
-                            modifier = Modifier.clickable { pdfViewModel.setTool(tool) }
+                        val toolInteraction = remember(tool) { MutableInteractionSource() }
+                        val pillShape = RoundedCornerShape(14.dp)
+                        Box(
+                            modifier = Modifier
+                                .oxygenSpringPress(toolInteraction, pressedScale = 0.92f)
+                                .clip(pillShape)
+                                .background(
+                                    if (active) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(studio.primary, studio.primary.copy(alpha = 0.78f)))
+                                    else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(studio.elevated, studio.cardAlt))
+                                )
+                                .border(
+                                    1.dp,
+                                    if (active) Color.White.copy(alpha = 0.42f) else studio.border,
+                                    pillShape
+                                )
+                                .clickable(interactionSource = toolInteraction, indication = null) {
+                                    nibHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    pdfViewModel.setTool(tool)
+                                }
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(icon, contentDescription = tool.label, modifier = Modifier.size(18.dp), tint = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(tool.label, style = MaterialTheme.typography.labelSmall, color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(icon, contentDescription = tool.label, modifier = Modifier.size(18.dp), tint = if (active) Color.White else studio.ink)
+                                Text(tool.label, style = MaterialTheme.typography.labelSmall, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, color = if (active) Color.White else studio.inkMuted)
                             }
                         }
                     }
@@ -364,19 +355,25 @@ fun PdfStudioPane(
 
                     // Favorite Pen Presets
                     pdfViewModel.favoritePresets.forEach { preset ->
+                        val presetInteraction = remember(preset.label) { MutableInteractionSource() }
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = studio.cardAlt,
+                            color = studio.elevated,
                             border = BorderStroke(1.dp, studio.border),
-                            modifier = Modifier.clickable { pdfViewModel.applyPreset(preset) }
+                            modifier = Modifier
+                                .oxygenSpringPress(presetInteraction, pressedScale = 0.93f)
+                                .clickable(interactionSource = presetInteraction, indication = null) {
+                                    nibHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    pdfViewModel.applyPreset(preset)
+                                }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Box(Modifier.size(9.dp).clip(CircleShape).background(Color(preset.colorArgb)))
-                                Text(preset.label, style = MaterialTheme.typography.labelSmall)
+                                Text(preset.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = studio.ink)
                             }
                         }
                     }
@@ -388,15 +385,18 @@ fun PdfStudioPane(
                         val selected = ui.activeColorArgb == argb
                         Box(
                             modifier = Modifier
-                                .size(if (selected) 26.dp else 22.dp)
+                                .size(if (selected) 28.dp else 23.dp)
                                 .clip(CircleShape)
                                 .background(Color(argb))
                                 .border(
                                     width = if (selected) 2.5.dp else 1.dp,
-                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.35f),
+                                    color = if (selected) studio.ink else studio.border,
                                     shape = CircleShape
                                 )
-                                .clickable { pdfViewModel.setColor(argb) }
+                                .clickable {
+                                    nibHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    pdfViewModel.setColor(argb)
+                                }
                         )
                     }
 

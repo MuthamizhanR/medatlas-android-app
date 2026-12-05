@@ -133,15 +133,13 @@ fun AnalyticsLabPane(
                 Text("Performance telemetry, cognitive error patterns & mastery matrix", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
             }
             if (incorrectCount > 0) {
-                Button(
+                com.medatlas.qbank.ui.components.OxygenPopButton(
+                    text = "Drill Weakest",
                     onClick = onDrillWeakest,
-                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Drill Weakest", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                }
+                    icon = Icons.Outlined.PlayArrow,
+                    accentColor = studio.primary,
+                    compact = true
+                )
             }
         }
 
@@ -178,13 +176,11 @@ fun AnalyticsLabPane(
         }
 
         // Mistake Autopsy Lab (SQLite Indexed Error-Tag Clustering + 1-Tap Drill!)
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = studio.card,
-            border = BorderStroke(1.dp, studio.border),
+        com.medatlas.qbank.ui.components.OxygenBentoCard(
+            accentColor = studio.rose,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -224,8 +220,8 @@ fun AnalyticsLabPane(
                         val avgErrSec = (row.avgTimeSpentMs / 1000.0).roundToInt().coerceAtLeast(1)
                         val share = (row.errorCount.toFloat() / totalTagged).coerceIn(0.04f, 1f)
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = studio.cardAlt,
+                            shape = RoundedCornerShape(16.dp),
+                            color = studio.elevated,
                             border = BorderStroke(1.dp, studio.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -258,14 +254,12 @@ fun AnalyticsLabPane(
                                         trackColor = studio.track
                                     )
                                 }
-                                OutlinedButton(
+                                com.medatlas.qbank.ui.components.OxygenPopButton(
+                                    text = "Drill",
                                     onClick = { onLaunchAutopsyDrill(row.errorTag, label) },
-                                    border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                                ) {
-                                    Text("Drill", style = MaterialTheme.typography.labelLarge, color = accent)
-                                }
+                                    accentColor = accent,
+                                    compact = true
+                                )
                             }
                         }
                     }
@@ -274,10 +268,10 @@ fun AnalyticsLabPane(
         }
 
         // 19-Subject Mastery Heatmap
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.emerald, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("19-Subject Mastery Heatmap", style = MaterialTheme.typography.titleLarge)
-                Text("Tap any subject cell to jump directly into its Warm Paper Study chapters.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Tap any subject cell to jump directly into its Warm Paper Study chapters.", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
                 CurriculumCatalog.SUBJECTS.chunked(4).forEach { row ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { sub ->
@@ -286,7 +280,7 @@ fun AnalyticsLabPane(
                             val subCor = progBySub[sub.id].orEmpty().sumOf { it.correctCount }
                             val acc = if (subAtt == 0) -1 else (subCor * 100f / subAtt).roundToInt()
                             val cellColor = when {
-                                acc < 0 -> studio.cardAlt
+                                acc < 0 -> studio.elevated
                                 acc >= 75 -> studio.emerald.copy(alpha = 0.25f)
                                 acc >= 50 -> studio.gold.copy(alpha = 0.22f)
                                 else -> studio.rose.copy(alpha = 0.25f)
@@ -295,16 +289,16 @@ fun AnalyticsLabPane(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clickable { onOpenSubject(sub.id) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 color = cellColor,
                                 border = BorderStroke(1.dp, if (subTotal > 0) sub.color.copy(alpha = 0.55f) else studio.border)
                             ) {
-                                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(sub.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
                                         text = if (acc >= 0) "$acc%" else "${subTotal}Q",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (acc >= 75) studio.emerald else if (acc >= 50) studio.gold else if (acc >= 0) studio.rose else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (acc >= 75) studio.emerald else if (acc >= 50) studio.gold else if (acc >= 0) studio.rose else studio.inkMuted,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -317,8 +311,8 @@ fun AnalyticsLabPane(
         }
 
         // Institute Accuracy Comparison + Speed-vs-Accuracy Quadrant
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.primary, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Institute-vs-Institute Accuracy", style = MaterialTheme.typography.titleLarge)
                 val byInst = remember(subjectAggregates, subjectProgressAggregates) {
                     val instNames = subjectAggregates.map { it.institute }.distinct()
@@ -331,7 +325,7 @@ fun AnalyticsLabPane(
                     }.sortedByDescending { it.third }
                 }
                 if (byInst.isEmpty()) {
-                    Text("Import QBank modules from Marrow, PrepLadder, DAMS, or others to compare accuracy.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Import QBank modules from Marrow, PrepLadder, DAMS, or others to compare accuracy.", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
                 } else {
                     byInst.forEach { (inst, att, acc) ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -352,10 +346,10 @@ fun AnalyticsLabPane(
         }
 
         // Speed vs Accuracy Quadrant Scatter Matrix
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.gold, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Speed vs. Accuracy Quadrant Matrix", style = MaterialTheme.typography.titleLarge)
-                Text("Top-left: Fast & Mastered · Top-right: Slow & Accurate · Bottom-left: Impulsive · Bottom-right: Concept Gap", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Top-left: Fast & Mastered · Top-right: Slow & Accurate · Bottom-left: Impulsive · Bottom-right: Concept Gap", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
                 val dots = remember(progBySub, avgSec) {
                     CurriculumCatalog.SUBJECTS.mapNotNull { s ->
                         val pRows = progBySub[s.id].orEmpty()
@@ -372,7 +366,7 @@ fun AnalyticsLabPane(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(175.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(studio.cardAlt)
                 ) {
                     val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
@@ -389,8 +383,8 @@ fun AnalyticsLabPane(
         }
 
         // Error-Reason Diagnostics & 7-Day FSRS Forecast
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.rose, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Error-Reason Diagnostics", style = MaterialTheme.typography.titleLarge)
                 val errGroups = CurriculumCatalog.ERROR_REASONS.map { (k, lbl) ->
                     val ids = progressList.filter { it.errorTag == k }.map { it.questionId }
@@ -398,7 +392,7 @@ fun AnalyticsLabPane(
                 }
                 val totalErr = errGroups.sumOf { it.third.size }
                 if (totalErr == 0) {
-                    Text("Tag wrong answers in Study view ('Why Missed?') to expose error root causes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Tag wrong answers in Study view ('Why Missed?') to expose error root causes.", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
                 } else {
                     errGroups.forEach { (_, lbl, ids) ->
                         Row(
@@ -423,8 +417,8 @@ fun AnalyticsLabPane(
         }
 
         // 7-Day FSRS Review Forecast Bar Chart
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.primary, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("7-Day FSRS Review Forecast", style = MaterialTheme.typography.titleLarge)
                 val now = System.currentTimeMillis()
                 val dayMs = 86_400_000L
@@ -440,7 +434,7 @@ fun AnalyticsLabPane(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(120.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(studio.cardAlt)
                         .padding(12.dp)
                 ) {
@@ -448,7 +442,7 @@ fun AnalyticsLabPane(
                     buckets.forEachIndexed { idx, count ->
                         val barH = (count.toFloat() / maxBucket) * (size.height - 10f)
                         drawRoundRect(
-                            color = if (idx == 0) studio.primary else studio.primary,
+                            color = if (idx == 0) studio.emerald else studio.primary,
                             topLeft = Offset(idx * slotW + slotW * 0.22f, size.height - barH),
                             size = Size(slotW * 0.56f, barH.coerceAtLeast(4.dp.toPx())),
                             cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
@@ -457,31 +451,24 @@ fun AnalyticsLabPane(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     listOf("Today", "+1d", "+2d", "+3d", "+4d", "+5d", "+6d").forEachIndexed { idx, d ->
-                        Text("$d (${buckets[idx]})", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$d (${buckets[idx]})", style = MaterialTheme.typography.labelSmall, color = studio.inkMuted)
                     }
                 }
             }
         }
 
         // Top Cross-Linked Clinical Buzzwords
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.primary, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Cross-Linked Clinical Buzzwords", style = MaterialTheme.typography.titleLarge)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CurriculumCatalog.CLINICAL_CONCEPTS.take(14).forEach { c ->
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = studio.cardAlt,
-                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.45f)),
-                            modifier = Modifier.clickable { onOpenBuzzword(c.key) }
-                        ) {
-                            Text(
-                                text = c.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = studio.primary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
+                        com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                            text = c.label,
+                            onClick = { onOpenBuzzword(c.key) },
+                            accentColor = studio.primary,
+                            compact = true
+                        )
                     }
                 }
             }
@@ -541,26 +528,30 @@ fun LibraryVaultPane(
         ) {
             Text(
                 "Library & Vault Manager",
-                style = MaterialTheme.typography.headlineSmall,
+                fontFamily = NewsreaderFamily,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = studio.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onDeduplicate) {
-                    Icon(Icons.Outlined.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Dedup", maxLines = 1, softWrap = false)
-                }
-                Button(
+                com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                    text = "Dedup",
+                    onClick = onDeduplicate,
+                    icon = Icons.Outlined.CleaningServices,
+                    accentColor = studio.gold,
+                    compact = true
+                )
+                com.medatlas.qbank.ui.components.OxygenPopButton(
+                    text = "Upload",
                     onClick = onOpenImport,
-                    modifier = Modifier.testTag("library_import_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Upload", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                }
+                    icon = Icons.Outlined.Add,
+                    accentColor = studio.primary,
+                    compact = true,
+                    modifier = Modifier.testTag("library_import_button")
+                )
             }
         }
 
@@ -596,20 +587,20 @@ fun LibraryVaultPane(
         }
 
         // Installed Modules List
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.primary, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Installed Study Modules", style = MaterialTheme.typography.titleLarge)
                 if (modules.isEmpty()) {
                     Text(
-                        "No imported modules yet. Tap Upload Files to add Marrow, PrepLadder, DAMS HTMLs, JSON packs, or Anki .apkg decks.",
+                        "No imported modules yet. Tap Upload to add Marrow, PrepLadder, DAMS HTMLs, JSON packs, or Anki .apkg decks.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = studio.inkMuted
                     )
                 } else {
                     modules.forEach { mod ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = studio.cardAlt,
+                            shape = RoundedCornerShape(16.dp),
+                            color = studio.elevated,
                             border = BorderStroke(1.dp, studio.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -623,7 +614,7 @@ fun LibraryVaultPane(
                                     Text(
                                         "${mod.institute} · ${CurriculumCatalog.SUBJECT_BY_ID[mod.subjectId]?.name ?: mod.subjectId} · ${mod.vault.uppercase()} · ${mod.itemCount} items",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = studio.inkMuted
                                     )
                                 }
                                 IconButton(onClick = { editingModule = mod }) {
@@ -640,8 +631,8 @@ fun LibraryVaultPane(
         }
 
         // AES-256 Encrypted Vault & Memory Manager
-        Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.emerald, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("AES-256 Encrypted Vault & Storage", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Local Vault: ${storageStats.dataPath} (${String.format("%.2f", storageStats.totalDataMb)} MB used)",
@@ -655,59 +646,66 @@ fun LibraryVaultPane(
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(16.dp)
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
+                    com.medatlas.qbank.ui.components.OxygenPopButton(
+                        text = "Export Vault",
                         onClick = { exportLauncher.launch("MedAtlas_Vault_Backup.medatlas") },
-                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
-                    ) {
-                        Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("Export Vault", fontWeight = FontWeight.Bold)
-                    }
-                    OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("*/*")) }) {
-                        Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("Unlock & Restore")
-                    }
-                    OutlinedButton(onClick = onOptimizeMemory) {
-                        Icon(Icons.Outlined.Memory, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("Optimize RAM")
-                    }
+                        icon = Icons.Outlined.Lock,
+                        accentColor = studio.emerald,
+                        compact = true
+                    )
+                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                        text = "Unlock & Restore",
+                        onClick = { restoreLauncher.launch(arrayOf("*/*")) },
+                        icon = Icons.Outlined.LockOpen,
+                        accentColor = studio.primary,
+                        compact = true
+                    )
+                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                        text = "Optimize RAM",
+                        onClick = onOptimizeMemory,
+                        icon = Icons.Outlined.Memory,
+                        accentColor = studio.gold,
+                        compact = true
+                    )
                 }
             }
         }
 
         // Background Transfer Activity Log
         if (downloadHistory.isNotEmpty()) {
-            Surface(shape = RoundedCornerShape(16.dp), color = studio.card, border = BorderStroke(1.dp, studio.border), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.gold, modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Recent Offline Transfers", style = MaterialTheme.typography.titleMedium)
                     downloadHistory.take(8).forEach { entry ->
-                        Text("• $entry", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("• $entry", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
                     }
                 }
             }
         }
 
         // Danger Zone
-        Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF1F1317), border = BorderStroke(1.dp, studio.rose.copy(alpha = 0.4f)), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Danger Zone", style = MaterialTheme.typography.titleMedium, color = studio.rose)
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.rose, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Danger Zone", style = MaterialTheme.typography.titleMedium, color = studio.rose, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
+                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                        text = "Reset Progress",
                         onClick = { confirmAction = "reset" },
-                        border = BorderStroke(1.dp, studio.rose)
-                    ) { Text("Reset Study Progress", color = studio.rose) }
-                    OutlinedButton(
+                        accentColor = studio.rose,
+                        compact = true
+                    )
+                    com.medatlas.qbank.ui.components.OxygenPopButton(
+                        text = "Wipe Data",
                         onClick = { confirmAction = "wipe" },
-                        border = BorderStroke(1.dp, studio.rose)
-                    ) { Text("Wipe Imported Data", color = studio.rose) }
+                        accentColor = studio.rose,
+                        compact = true
+                    )
                 }
             }
         }
@@ -741,19 +739,23 @@ fun LibraryVaultPane(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("qbank", "pyq", "exam").forEach { v ->
-                            OutlinedButton(
+                            com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                                label = v.uppercase(),
+                                selected = vault == v,
                                 onClick = { vault = v },
-                                border = BorderStroke(1.dp, if (vault == v) studio.primary else studio.border)
-                            ) { Text(v.uppercase(), color = if (vault == v) studio.primary else MaterialTheme.colorScheme.onSurface) }
+                                accentColor = studio.primary
+                            )
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(
+                com.medatlas.qbank.ui.components.OxygenPopButton(
+                    text = "Save",
                     onClick = { onUpdateModule(mod.id, title, inst, subId, vault); editingModule = null },
-                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E))
-                ) { Text("Save", fontWeight = FontWeight.Bold) }
+                    accentColor = studio.primary,
+                    compact = true
+                )
             },
             dismissButton = { TextButton(onClick = { editingModule = null }) { Text("Cancel") } }
         )
@@ -771,13 +773,15 @@ fun LibraryVaultPane(
                 )
             },
             confirmButton = {
-                Button(
+                com.medatlas.qbank.ui.components.OxygenPopButton(
+                    text = "Confirm",
                     onClick = {
                         if (act == "reset") onResetProgress() else onWipeAll()
                         confirmAction = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = studio.rose, contentColor = Color.White)
-                ) { Text("Confirm") }
+                    accentColor = studio.rose,
+                    compact = true
+                )
             },
             dismissButton = { TextButton(onClick = { confirmAction = null }) { Text("Cancel") } }
         )

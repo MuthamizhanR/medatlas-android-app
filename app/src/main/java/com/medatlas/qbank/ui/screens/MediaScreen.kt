@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Replay10
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,6 +68,10 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.medatlas.qbank.ui.components.OxygenBentoCard
+import com.medatlas.qbank.ui.components.OxygenPopButton
+import com.medatlas.qbank.ui.components.OxygenSegmentPill
+import com.medatlas.qbank.ui.components.OxygenPopOutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -150,43 +155,26 @@ fun MediaScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Clean Segmented Switch: CoreBTR Lectures | Offline PDF Studio
-        Surface(
-            color = studio.card,
-            border = BorderStroke(1.dp, studio.border),
-            modifier = Modifier.fillMaxWidth()
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-                    SegmentedButton(
-                        selected = section == "videos",
-                        onClick = { section = "videos" },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        modifier = Modifier.testTag("media_tab_videos")
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Outlined.PlayCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text("CoreBTR Lectures (${allVideos.size})", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    SegmentedButton(
-                        selected = section == "pdf",
-                        onClick = { section = "pdf" },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        modifier = Modifier.testTag("media_tab_pdf")
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text("Offline PDF Studio", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
+            OxygenSegmentPill(
+                label = "CoreBTR Lectures (${allVideos.size})",
+                selected = section == "videos",
+                onClick = { section = "videos" },
+                icon = Icons.Outlined.PlayCircleOutline,
+                accentColor = studio.primary,
+                modifier = Modifier.weight(1f).testTag("media_tab_videos")
+            )
+            OxygenSegmentPill(
+                label = "S-Pen PDF Studio",
+                selected = section == "pdf",
+                onClick = { section = "pdf" },
+                icon = Icons.Outlined.PictureAsPdf,
+                accentColor = studio.emerald,
+                modifier = Modifier.weight(1f).testTag("media_tab_pdf")
+            )
         }
 
         if (section == "pdf") {
@@ -227,27 +215,29 @@ fun MediaScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
+                        OxygenSegmentPill(
+                            label = "All Lectures",
                             selected = videoSubTab == "lectures",
                             onClick = { videoSubTab = "lectures" },
-                            label = { Text("All Lectures") }
+                            accentColor = studio.primary,
+                            modifier = Modifier.testTag("video_sub_tab_lectures")
                         )
-                        FilterChip(
+                        OxygenSegmentPill(
+                            label = "6-Week Schedule",
                             selected = videoSubTab == "schedule",
                             onClick = { videoSubTab = "schedule" },
-                            leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                            label = { Text("6-Week Schedule") }
+                            icon = Icons.Outlined.CalendarMonth,
+                            accentColor = studio.emerald,
+                            modifier = Modifier.testTag("video_sub_tab_schedule")
                         )
                     }
-                    Button(
+                    OxygenPopButton(
+                        text = "Add Link",
                         onClick = { showAddVideoDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = Color(0xFF042F2E)),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Add Link", fontWeight = FontWeight.Bold)
-                    }
+                        icon = Icons.Outlined.Add,
+                        accentColor = studio.primary,
+                        compact = true
+                    )
                 }
 
                 if (videoSubTab == "schedule") {
@@ -256,10 +246,8 @@ fun MediaScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(CurriculumCatalog.COREBTR_SCHEDULE) { wk ->
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = studio.card,
-                                border = BorderStroke(1.dp, studio.border),
+                            OxygenBentoCard(
+                                accentColor = studio.primary,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(

@@ -674,24 +674,30 @@ private fun StitchStudioNavigationRail(
     onOpenVault: () -> Unit
 ) {
     val studio = LocalStudioColors.current
+    val railHaptics = LocalHapticFeedback.current
     Box(
         modifier = Modifier
-            .width(88.dp)
+            .width(92.dp)
             .fillMaxHeight()
             .background(studio.canvas)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 12.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = studio.card.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, studio.border),
+            shape = RoundedCornerShape(26.dp),
+            color = studio.card.copy(alpha = 0.95f),
+            border = BorderStroke(
+                1.dp,
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.22f), studio.border)
+                )
+            ),
             modifier = Modifier.fillMaxSize()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(vertical = 14.dp, horizontal = 6.dp),
+                    .padding(vertical = 14.dp, horizontal = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -699,12 +705,18 @@ private fun StitchStudioNavigationRail(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val logoInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(46.dp)
+                            .oxygenSpringPress(logoInteraction, pressedScale = 0.90f)
                             .clip(CircleShape)
-                            .background(studio.elevated.copy(alpha = 0.65f))
-                            .clickable { onSelectTab(PrimaryTab.ATLAS) },
+                            .background(studio.elevated)
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                            .clickable(interactionSource = logoInteraction, indication = null) {
+                                railHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(PrimaryTab.ATLAS)
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         MedAtlasPulsePrismLogo(size = 34.dp)
@@ -714,14 +726,36 @@ private fun StitchStudioNavigationRail(
 
                     PrimaryTab.entries.forEach { tab ->
                         val selected = activeTab == tab
-                        Surface(
+                        val railInteraction = remember(tab) { MutableInteractionSource() }
+                        val itemShape = RoundedCornerShape(20.dp)
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(54.dp)
+                                .height(56.dp)
+                                .oxygenSpringPress(railInteraction, pressedScale = 0.91f)
+                                .clip(itemShape)
+                                .background(
+                                    if (selected) {
+                                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                                            listOf(studio.primary, studio.primary.copy(alpha = 0.76f))
+                                        )
+                                    } else {
+                                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.Transparent)
+                                        )
+                                    }
+                                )
+                                .border(
+                                    width = if (selected) 1.dp else 0.dp,
+                                    color = if (selected) Color.White.copy(alpha = 0.38f) else Color.Transparent,
+                                    shape = itemShape
+                                )
                                 .testTag("nav_rail_${tab.route}")
-                                .clickable { onSelectTab(tab) },
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (selected) studio.primary else Color.Transparent
+                                .clickable(interactionSource = railInteraction, indication = null) {
+                                    railHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectTab(tab)
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -748,59 +782,73 @@ private fun StitchStudioNavigationRail(
                     }
                 }
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val m = focusRemainingSec / 60
-            val s = focusRemainingSec % 60
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("rail_focus_pill")
-                    .clickable(onClick = onOpenFocus),
-                shape = RoundedCornerShape(10.dp),
-                color = if (focusRunning) studio.emerald.copy(alpha = 0.14f) else studio.card,
-                border = BorderStroke(
-                    1.dp,
-                    if (focusRunning) studio.emerald.copy(alpha = 0.45f) else studio.border
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        Icons.Outlined.Forest,
-                        contentDescription = "Focus Forest",
-                        tint = if (focusRunning) studio.emerald else studio.inkMuted,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        text = "%02d:%02d".format(m, s),
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (focusRunning) studio.emerald else studio.ink
-                    )
-                }
-            }
+                    val m = focusRemainingSec / 60
+                    val s = focusRemainingSec % 60
+                    val focusInteraction = remember { MutableInteractionSource() }
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .oxygenSpringPress(focusInteraction, pressedScale = 0.92f)
+                            .testTag("rail_focus_pill")
+                            .clickable(interactionSource = focusInteraction, indication = null) {
+                                railHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenFocus()
+                            },
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (focusRunning) studio.emerald.copy(alpha = 0.20f) else studio.elevated,
+                        border = BorderStroke(
+                            1.dp,
+                            if (focusRunning) studio.emerald else studio.border
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Outlined.Forest,
+                                contentDescription = "Focus Forest",
+                                tint = if (focusRunning) studio.emerald else studio.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = "%02d:%02d".format(m, s),
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (focusRunning) studio.emerald else studio.ink
+                            )
+                        }
+                    }
 
-            IconButton(
-                onClick = onOpenVault,
-                modifier = Modifier
-                    .size(42.dp)
-                    .testTag("rail_vault_button")
-            ) {
-                Icon(
-                    Icons.Outlined.Shield,
-                    contentDescription = "Library & AES-256 Vault",
-                    tint = studio.inkMuted.copy(alpha = 0.78f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+                    val vaultInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .oxygenSpringPress(vaultInteraction, pressedScale = 0.90f)
+                            .clip(CircleShape)
+                            .background(studio.elevated)
+                            .border(1.dp, studio.border, CircleShape)
+                            .testTag("rail_vault_button")
+                            .clickable(interactionSource = vaultInteraction, indication = null) {
+                                railHaptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenVault()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.Shield,
+                            contentDescription = "Library & AES-256 Vault",
+                            tint = studio.emerald,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
         }
