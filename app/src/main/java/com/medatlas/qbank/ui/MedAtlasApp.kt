@@ -304,7 +304,7 @@ fun MedAtlasApp(
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     AnimatedContent(
                         targetState = activeTab,
-                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                        transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(70)) },
                         label = "primary_tab_transition"
                     ) { currentTab ->
                     when (currentTab) {

@@ -114,8 +114,8 @@ fun FlashcardsScreen(
         flashcards.groupBy { it.deckName }.mapValues { it.value.size }.toList().sortedByDescending { it.second }
     }
 
-    val now = System.currentTimeMillis()
-    val queue = remember(flashcards, selectedDeck, selectedStatus, search, shuffleSeed) {
+    val now = remember(flashcards.size, selectedStatus, shuffleSeed) { System.currentTimeMillis() }
+    val queue = remember(flashcards, selectedDeck, selectedStatus, search, shuffleSeed, now) {
         val base = flashcards.filter { c ->
             (selectedDeck == "all" || c.deckName == selectedDeck) &&
                 when (selectedStatus) {

@@ -125,7 +125,12 @@ import com.medatlas.qbank.ui.theme.StitchOutlineVariant
 import com.medatlas.qbank.ui.theme.StitchPrimaryGlow
 import com.medatlas.qbank.ui.theme.StitchRose
 import com.medatlas.qbank.ui.theme.WarmPaperScope
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -1336,154 +1341,193 @@ private fun SyndromeSpiderGraphPane(
     var hubMenuOpen by remember { mutableStateOf(false) }
 
     var buzzRows by remember { mutableStateOf<List<QuestionBuzzwordProjection>>(emptyList()) }
+    var availableSubjects by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedSubjectFilter by remember { mutableStateOf("all") }
+    var isBuildingGraph by remember { mutableStateOf(true) }
+    var nodes by remember { mutableStateOf<List<PhysicsNode>>(emptyList()) }
+    var edges by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var selectedKey by remember { mutableStateOf<String>(CurriculumCatalog.CLINICAL_CONCEPTS.first().key) }
     var draggedKey by remember { mutableStateOf<String?>(null) }
     var resetCounter by remember { mutableIntStateOf(0) }
     var tick by remember { mutableIntStateOf(0) }
 
+    // 1. Load buzzword projections on IO + extract available subjects off-thread
     LaunchedEffect(Unit) {
-        buzzRows = onLoadBuzzwords()
-    }
-
-    val availableSubjects = remember(buzzRows) {
-        buzzRows.map { it.subjectId }.distinct().sorted()
-    }
-
-    val filteredBuzzRows = remember(buzzRows, selectedSubjectFilter) {
-        if (selectedSubjectFilter == "all") buzzRows
-        else buzzRows.filter { it.subjectId == selectedSubjectFilter }
-    }
-
-    val nodes = remember(filteredBuzzRows, flashcards, resetCounter) {
-        val byKey = HashMap<String, MutableList<String>>()
-        for (r in filteredBuzzRows) {
-            r.buzzwordsCsv.split(",").forEach { raw ->
-                val k = raw.trim()
-                if (k.isNotEmpty()) byKey.getOrPut(k) { mutableListOf() }.add(r.id)
-            }
+        val loaded = onLoadBuzzwords()
+        val subs = withContext(Dispatchers.Default) {
+            loaded.map { it.subjectId }.distinct().sorted()
         }
-        val presetByKey = CurriculumCatalog.CLINICAL_CONCEPTS.associateBy { it.key }
-        val dynamicKeys: List<Triple<String, String, Boolean>> = if (byKey.isNotEmpty()) {
-            byKey.entries
-                .sortedByDescending { it.value.size }
-                .take(45)
-                .map { (key, _) ->
-                    val preset = presetByKey[key]
-                    val label = preset?.label ?: key.split("_")
-                        .filter { it.isNotBlank() }
-                        .joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
-                    val isDisease = preset?.type == "disease" ||
-                        key.contains("syndrome") || key.contains("disease") ||
-                        key.contains("itis") || key.contains("oma") || key.contains("emia")
-                    Triple(key, label, isDisease)
-                }
-        } else {
-            CurriculumCatalog.CLINICAL_CONCEPTS.map { Triple(it.key, it.label, it.type == "disease") }
-        }
-
-        val list = mutableStateListOf<PhysicsNode>()
-        dynamicKeys.forEachIndexed { idx, (key, label, isDisease) ->
-            val angle = (idx * 2.39996f)
-            val rad = if (idx == 0) 0f else 68f + (idx * 5.2f)
-            val linkedQs = byKey[key].orEmpty()
-            val linkedFcs = flashcards.count {
-                it.front.contains(label, true) || it.back.contains(label, true)
-            }
-            list += PhysicsNode(
-                key = key,
-                label = label,
-                isDisease = isDisease,
-                x = 340f + cos(angle) * rad,
-                y = 260f + sin(angle) * rad,
-                linkedQuestionIds = linkedQs,
-                linkedCardCount = linkedFcs
-            )
-        }
-        list
+        buzzRows = loaded
+        availableSubjects = subs
     }
 
-    LaunchedEffect(nodes) {
-        if (nodes.isNotEmpty() && nodes.none { it.key == selectedKey }) {
-            selectedKey = nodes.first().key
-        }
-    }
+    // 2. Build dynamic nodes & co-occurrence edges 100% off the Main Thread (zero UI freeze!)
+    LaunchedEffect(buzzRows, selectedSubjectFilter, resetCounter) {
+        isBuildingGraph = true
+        val fcSnapshot = flashcards
+        val (builtNodes, builtEdges) = withContext(Dispatchers.Default) {
+            val filtered = if (selectedSubjectFilter == "all") buzzRows
+            else buzzRows.filter { it.subjectId == selectedSubjectFilter }
 
-    val edges = remember(filteredBuzzRows, nodes) {
-        val nodeKeySet = nodes.map { it.key }.toHashSet()
-        val pairWeight = HashMap<Pair<String, String>, Int>()
-        for (q in filteredBuzzRows) {
-            val buzz = q.buzzwordsCsv.split(",").map { it.trim() }.filter { it in nodeKeySet }.distinct()
-            for (i in buzz.indices) {
-                for (j in i + 1 until buzz.size) {
-                    val pair = if (buzz[i] < buzz[j]) buzz[i] to buzz[j] else buzz[j] to buzz[i]
-                    pairWeight[pair] = (pairWeight[pair] ?: 0) + 1
+            val byKey = HashMap<String, MutableList<String>>(256)
+            for (r in filtered) {
+                val csv = r.buzzwordsCsv
+                var start = 0
+                while (start < csv.length) {
+                    val comma = csv.indexOf(',', start).let { if (it < 0) csv.length else it }
+                    val k = csv.substring(start, comma).trim()
+                    if (k.isNotEmpty()) {
+                        val list = byKey.getOrPut(k) { ArrayList(8) }
+                        if (list.size < 200) list.add(r.id)
+                    }
+                    start = comma + 1
                 }
             }
-        }
-        val dynamicEdges = pairWeight.entries
-            .sortedByDescending { it.value }
-            .take(140)
-            .map { it.key }
-            .toMutableList()
-        if (dynamicEdges.isEmpty()) {
-            CurriculumCatalog.BASELINE_SYNDROME_EDGES.forEach { e ->
-                if (e.first in nodeKeySet && e.second in nodeKeySet) dynamicEdges += e
+
+            val presetByKey = CurriculumCatalog.CLINICAL_CONCEPTS.associateBy { it.key }
+            val dynamicKeys: List<Triple<String, String, Boolean>> = if (byKey.isNotEmpty()) {
+                byKey.entries
+                    .sortedByDescending { it.value.size }
+                    .take(36)
+                    .map { (key, _) ->
+                        val preset = presetByKey[key]
+                        val label = preset?.label ?: key.split("_")
+                            .filter { it.isNotBlank() }
+                            .joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+                        val isDisease = preset?.type == "disease" ||
+                            key.contains("syndrome") || key.contains("disease") ||
+                            key.contains("itis") || key.contains("oma") || key.contains("emia")
+                        Triple(key, label, isDisease)
+                    }
+            } else {
+                CurriculumCatalog.CLINICAL_CONCEPTS.take(36).map { Triple(it.key, it.label, it.type == "disease") }
             }
+
+            // Cap flashcard scan to 1,500 cards on background thread so massive Anki decks never stall graph launch
+            val fcSample = if (fcSnapshot.size > 1500) fcSnapshot.subList(0, 1500) else fcSnapshot
+            val nodeList = ArrayList<PhysicsNode>(dynamicKeys.size)
+            val nodeKeySet = HashSet<String>(dynamicKeys.size * 2)
+
+            dynamicKeys.forEachIndexed { idx, (key, label, isDisease) ->
+                nodeKeySet.add(key)
+                val angle = (idx * 2.39996f)
+                val rad = if (idx == 0) 0f else 68f + (idx * 5.2f)
+                val linkedQs = byKey[key].orEmpty()
+                var linkedFcs = 0
+                for (fc in fcSample) {
+                    if (fc.front.contains(label, ignoreCase = true) || fc.back.contains(label, ignoreCase = true)) {
+                        linkedFcs++
+                    }
+                }
+                nodeList.add(
+                    PhysicsNode(
+                        key = key,
+                        label = label,
+                        isDisease = isDisease,
+                        x = 340f + cos(angle) * rad,
+                        y = 260f + sin(angle) * rad,
+                        linkedQuestionIds = linkedQs,
+                        linkedCardCount = linkedFcs
+                    )
+                )
+            }
+
+            val pairWeight = HashMap<Pair<String, String>, Int>(256)
+            for (q in filtered) {
+                val buzz = q.buzzwordsCsv.split(",")
+                    .map { it.trim() }
+                    .filter { it in nodeKeySet }
+                    .distinct()
+                val lim = buzz.size.coerceAtMost(8)
+                for (i in 0 until lim) {
+                    for (j in i + 1 until lim) {
+                        val pair = if (buzz[i] < buzz[j]) buzz[i] to buzz[j] else buzz[j] to buzz[i]
+                        pairWeight[pair] = (pairWeight[pair] ?: 0) + 1
+                    }
+                }
+            }
+
+            val dynamicEdges = pairWeight.entries
+                .sortedByDescending { it.value }
+                .take(90)
+                .map { it.key }
+                .toMutableList()
+            if (dynamicEdges.isEmpty()) {
+                CurriculumCatalog.BASELINE_SYNDROME_EDGES.forEach { e ->
+                    if (e.first in nodeKeySet && e.second in nodeKeySet) dynamicEdges += e
+                }
+            }
+
+            nodeList to dynamicEdges.distinct()
         }
-        dynamicEdges.distinct()
+
+        nodes = builtNodes
+        edges = builtEdges
+        if (builtNodes.isNotEmpty() && builtNodes.none { it.key == selectedKey }) {
+            selectedKey = builtNodes.first().key
+        }
+        isBuildingGraph = false
+        tick++
     }
 
     // Determine focused cluster vs full Ring-2 expanded network
     val ring1Keys = remember(selectedKey, edges) {
-        val set = mutableSetOf(selectedKey)
-        edges.forEach { (a, b) ->
-            if (a == selectedKey) set += b
-            if (b == selectedKey) set += a
+        val set = HashSet<String>(16)
+        set.add(selectedKey)
+        for ((a, b) in edges) {
+            if (a == selectedKey) set.add(b)
+            if (b == selectedKey) set.add(a)
         }
         set
     }
 
     val visibleNodes = remember(nodes, filterQuery, expandRing2, ring1Keys) {
         val q = filterQuery.trim()
-        nodes.filter { n ->
+        nodes.filterIndexed { idx, n ->
             val matchFilter = q.isBlank() || n.label.contains(q, true)
-            val matchRing = expandRing2 || q.isNotBlank() || n.key in ring1Keys || nodes.indexOf(n) < 14
+            val matchRing = expandRing2 || q.isNotBlank() || n.key in ring1Keys || idx < 14
             matchFilter && matchRing
         }
     }
 
-    // Damped Verlet Physics Loop
-    LaunchedEffect(repulsion, linkDist, resetCounter) {
-        while (true) {
-            val byKey = nodes.associateBy { it.key }
-            val cx = 340f
-            val cy = 260f
+    val visibleNodeMap = remember(visibleNodes) { visibleNodes.associateBy { it.key } }
+
+    // 3. Bounded Settling Verlet Physics Loop (auto-stops when settled -> 0% idle CPU!)
+    LaunchedEffect(nodes, edges, repulsion, linkDist, selectedKey, draggedKey, resetCounter) {
+        if (nodes.isEmpty()) return@LaunchedEffect
+        val byKey = nodes.associateBy { it.key }
+        val maxSteps = if (draggedKey != null) 180 else 75
+        val cx = 340f
+        val cy = 260f
+        for (step in 0 until maxSteps) {
+            var maxMove = 0f
             for (i in nodes.indices) {
                 val a = nodes[i]
                 if (a.key == draggedKey) continue
                 if (a.key == selectedKey) {
-                    // Gently anchor selected hub near center
-                    a.x += (cx - a.x) * 0.08f
-                    a.y += (cy - a.y) * 0.08f
+                    val mx = (cx - a.x) * 0.14f
+                    val my = (cy - a.y) * 0.14f
+                    a.x += mx
+                    a.y += my
                     a.vx = 0f; a.vy = 0f
+                    maxMove = maxOf(maxMove, abs(mx) + abs(my))
                     continue
                 }
-                var fx = (cx - a.x) * 0.014f
-                var fy = (cy - a.y) * 0.014f
+                var fx = (cx - a.x) * 0.016f
+                var fy = (cy - a.y) * 0.016f
                 for (j in nodes.indices) {
                     if (i == j) continue
                     val b = nodes[j]
                     val dx = a.x - b.x
                     val dy = a.y - b.y
-                    val d2 = (dx * dx + dy * dy).coerceAtLeast(220f)
+                    val d2 = (dx * dx + dy * dy).coerceAtLeast(240f)
                     val force = repulsion / d2
                     val dist = hypot(dx, dy).coerceAtLeast(1f)
                     fx += (dx / dist) * force
                     fy += (dy / dist) * force
                 }
-                a.vx = (a.vx + fx) * 0.82f
-                a.vy = (a.vy + fy) * 0.82f
+                a.vx = (a.vx + fx) * 0.80f
+                a.vy = (a.vy + fy) * 0.80f
             }
             for ((u, v) in edges) {
                 val a = byKey[u] ?: continue
@@ -1491,7 +1535,7 @@ private fun SyndromeSpiderGraphPane(
                 val dx = b.x - a.x
                 val dy = b.y - a.y
                 val dist = hypot(dx, dy).coerceAtLeast(1f)
-                val pull = (dist - linkDist) * 0.025f
+                val pull = (dist - linkDist) * 0.028f
                 val px = (dx / dist) * pull
                 val py = (dy / dist) * pull
                 if (a.key != draggedKey && a.key != selectedKey) { a.vx += px; a.vy += py }
@@ -1499,23 +1543,38 @@ private fun SyndromeSpiderGraphPane(
             }
             for (n in nodes) {
                 if (n.key == draggedKey || n.key == selectedKey) continue
+                val oldX = n.x
+                val oldY = n.y
                 n.x = (n.x + n.vx).coerceIn(48f, 632f)
                 n.y = (n.y + n.vy).coerceIn(48f, 472f)
+                maxMove = maxOf(maxMove, abs(n.x - oldX) + abs(n.y - oldY))
             }
             tick++
-            delay(32L)
+            if (draggedKey == null && step > 10 && maxMove < 0.25f) break
+            delay(33L)
         }
     }
 
-    val selectedNode = nodes.firstOrNull { it.key == selectedKey } ?: nodes.first()
-    val selectedNeighbors = remember(selectedKey, edges) {
+    val selectedNode = nodes.firstOrNull { it.key == selectedKey }
+        ?: nodes.firstOrNull()
+        ?: PhysicsNode(
+            key = CurriculumCatalog.CLINICAL_CONCEPTS.first().key,
+            label = CurriculumCatalog.CLINICAL_CONCEPTS.first().label,
+            isDisease = true,
+            x = 340f,
+            y = 260f,
+            linkedQuestionIds = emptyList(),
+            linkedCardCount = 0
+        )
+    val selectedNeighbors = remember(selectedKey, edges, nodes) {
+        val byKey = nodes.associateBy { it.key }
         edges.mapNotNull { (a, b) ->
             when (selectedKey) {
                 a -> b
                 b -> a
                 else -> null
             }
-        }.distinct().mapNotNull { k -> nodes.firstOrNull { it.key == k } }
+        }.distinct().mapNotNull { k -> byKey[k] }
     }
     val brief = remember(selectedNode.key) { clinicalBriefFor(selectedNode.key, selectedNode.label, selectedNode.isDisease) }
 
@@ -1688,20 +1747,63 @@ private fun SyndromeSpiderGraphPane(
         }
 
         val graphCanvasPane: @Composable (Modifier) -> Unit = { mod ->
+            val density = LocalDensity.current
             var synapsePhase by remember { mutableFloatStateOf(0f) }
             var tapRipple by remember(selectedKey) { mutableFloatStateOf(0f) }
+
             LaunchedEffect(Unit) {
                 while (true) {
-                    synapsePhase = (synapsePhase + 0.022f) % 1f
-                    delay(24L)
+                    synapsePhase = (synapsePhase + 0.025f) % 1f
+                    delay(40L)
                 }
             }
             LaunchedEffect(selectedKey) {
                 tapRipple = 0f
-                repeat(28) {
-                    tapRipple = (it + 1) / 28f
-                    delay(16L)
+                repeat(20) {
+                    tapRipple = (it + 1) / 20f
+                    delay(20L)
                 }
+            }
+
+            // Pre-allocated native drawing primitives (ZERO per-frame GC allocations!)
+            val labelPaint = remember(density) {
+                android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = android.graphics.Color.parseColor("#E4E1F0")
+                    textSize = with(density) { 11.sp.toPx() }
+                }
+            }
+            val pillBgPaint = remember {
+                android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = android.graphics.Color.argb(215, 11, 14, 22)
+                    style = android.graphics.Paint.Style.FILL
+                }
+            }
+            val pillBorderPaint = remember(density) {
+                android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = android.graphics.Color.argb(150, 56, 217, 192)
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = with(density) { 1.dp.toPx() }
+                }
+            }
+            val reusablePath = remember { Path() }
+            val reusableRect = remember { android.graphics.RectF() }
+            val accentCycle = remember {
+                listOf(StitchPrimaryGlow, StitchEmerald, Color(0xFFA78BFA), StitchRose, Color(0xFF38BDF8))
+            }
+            val primaryEdgeStroke = remember(density) {
+                Stroke(width = with(density) { 2.0.dp.toPx() }, cap = StrokeCap.Round)
+            }
+            val secondaryEdgeStroke = remember(density) {
+                Stroke(width = with(density) { 1.0.dp.toPx() }, cap = StrokeCap.Round)
+            }
+            val hubRingStroke = remember(density) {
+                Stroke(width = with(density) { 1.4.dp.toPx() })
+            }
+            val rippleStroke = remember(density) {
+                Stroke(width = with(density) { 2.0.dp.toPx() })
             }
 
             Box(
@@ -1712,7 +1814,7 @@ private fun SyndromeSpiderGraphPane(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(visibleNodes.size, zoomScale) {
+                        .pointerInput(visibleNodes, zoomScale) {
                             detectTapGestures { offset ->
                                 val cxCanvas = size.width / 2f
                                 val cyCanvas = size.height / 2f
@@ -1732,7 +1834,7 @@ private fun SyndromeSpiderGraphPane(
                                 }
                             }
                         }
-                        .pointerInput(visibleNodes.size, zoomScale) {
+                        .pointerInput(visibleNodes, zoomScale) {
                             detectDragGestures(
                                 onDragStart = { offset ->
                                     val cxCanvas = size.width / 2f
@@ -1761,10 +1863,11 @@ private fun SyndromeSpiderGraphPane(
                                     val cyCanvas = size.height / 2f
                                     val sx = (size.width / 680f) * zoomScale
                                     val sy = (size.height / 520f) * zoomScale
-                                    nodes.firstOrNull { it.key == key }?.let { n ->
+                                    visibleNodeMap[key]?.let { n ->
                                         n.x = (((change.position.x - cxCanvas) / sx) + 340f).coerceIn(30f, 650f)
                                         n.y = (((change.position.y - cyCanvas) / sy) + 260f).coerceIn(30f, 490f)
                                         n.vx = 0f; n.vy = 0f
+                                        tick++
                                     }
                                 }
                             )
@@ -1773,75 +1876,51 @@ private fun SyndromeSpiderGraphPane(
                     val unusedTick = tick
                     val breath = 0.5f + 0.5f * sin(synapsePhase * 6.283185f)
 
-                    // Dotted clinical coordinate grid
-                    val gridStep = 26.dp.toPx()
-                    var gx = gridStep
-                    while (gx < size.width) {
-                        var gy = gridStep
-                        while (gy < size.height) {
-                            drawCircle(Color(0xFF232333), radius = 1.dp.toPx(), center = Offset(gx, gy))
-                            gy += gridStep
-                        }
-                        gx += gridStep
-                    }
-
                     val cxCanvas = size.width / 2f
                     val cyCanvas = size.height / 2f
                     val sx = (size.width / 680f) * zoomScale
                     val sy = (size.height / 520f) * zoomScale
-                    val visibleSet = visibleNodes.associateBy { it.key }
-                    val dashed = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
 
-                    val labelPaint = android.graphics.Paint().apply {
-                        isAntiAlias = true
-                        color = android.graphics.Color.parseColor("#E4E1F0")
-                        textSize = 11.sp.toPx()
-                    }
+                    // Fast 3-call clinical coordinate backdrop (replaces 1,100+ per-frame grid circles!)
+                    val axisColor = Color(0xFF1E2235)
+                    drawLine(axisColor, Offset(0f, cyCanvas), Offset(size.width, cyCanvas), strokeWidth = 1f)
+                    drawLine(axisColor, Offset(cxCanvas, 0f), Offset(cxCanvas, size.height), strokeWidth = 1f)
+                    drawCircle(axisColor, radius = minOf(size.width, size.height) * 0.28f, center = Offset(cxCanvas, cyCanvas), style = secondaryEdgeStroke)
 
-                    val pillBgPaint = android.graphics.Paint().apply {
-                        isAntiAlias = true
-                        color = android.graphics.Color.argb(215, 11, 14, 22)
-                        style = android.graphics.Paint.Style.FILL
-                    }
-                    val pillBorderPaint = android.graphics.Paint().apply {
-                        isAntiAlias = true
-                        color = android.graphics.Color.argb(140, 56, 217, 192)
-                        style = android.graphics.Paint.Style.STROKE
-                        strokeWidth = 1.dp.toPx()
-                    }
+                    val pulseOuterR = 6.5.dp.toPx()
+                    val pulseInnerR = 2.5.dp.toPx()
+                    val padH = 6.dp.toPx()
+                    val padV = 4.dp.toPx()
+                    val pillCorner = 8.dp.toPx()
+                    val pillTopOffset = 9.dp.toPx()
+                    val pillHeight = 17.dp.toPx()
 
                     edges.forEachIndexed { eIdx, (u, v) ->
-                        val a = visibleSet[u] ?: return@forEachIndexed
-                        val b = visibleSet[v] ?: return@forEachIndexed
+                        val a = visibleNodeMap[u] ?: return@forEachIndexed
+                        val b = visibleNodeMap[v] ?: return@forEachIndexed
                         val ax = cxCanvas + (a.x - 340f) * sx
                         val ay = cyCanvas + (a.y - 260f) * sy
                         val bx = cxCanvas + (b.x - 340f) * sx
                         val by = cyCanvas + (b.y - 260f) * sy
                         val isPrimary = selectedKey == u || selectedKey == v
 
-                        // Subtle organic curve control point perpendicular to edge
                         val mx = (ax + bx) * 0.5f
                         val my = (ay + by) * 0.5f
                         val dx = bx - ax
                         val dy = by - ay
                         val curveSign = if (eIdx % 2 == 0) 1f else -1f
-                        val cpx = mx - dy * 0.14f * curveSign
-                        val cpy = my + dx * 0.14f * curveSign
+                        val cpx = mx - dy * 0.13f * curveSign
+                        val cpy = my + dx * 0.13f * curveSign
 
-                        val edgePath = Path().apply {
-                            moveTo(ax, ay)
-                            quadraticBezierTo(cpx, cpy, bx, by)
-                        }
+                        reusablePath.reset()
+                        reusablePath.moveTo(ax, ay)
+                        reusablePath.quadraticBezierTo(cpx, cpy, bx, by)
                         drawPath(
-                            path = edgePath,
-                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.65f) else StitchOutlineVariant.copy(alpha = 0.42f),
-                            style = Stroke(
-                                width = if (isPrimary) 2.2.dp.toPx() else 1.0.dp.toPx(),
-                                pathEffect = if (isPrimary) null else dashed,
-                                cap = StrokeCap.Round
-                            )
+                            path = reusablePath,
+                            color = if (isPrimary) StitchPrimaryGlow.copy(alpha = 0.65f) else StitchOutlineVariant.copy(alpha = 0.24f),
+                            style = if (isPrimary) primaryEdgeStroke else secondaryEdgeStroke
                         )
-                        // Animated neural-synapse light packet riding along the quadratic Bezier curve!
+
                         if (isPrimary) {
                             val fromX = if (selectedKey == u) ax else bx
                             val fromY = if (selectedKey == u) ay else by
@@ -1852,19 +1931,18 @@ private fun SyndromeSpiderGraphPane(
                             val pxPulse = omt * omt * fromX + 2f * omt * t * cpx + t * t * toX
                             val pyPulse = omt * omt * fromY + 2f * omt * t * cpy + t * t * toY
                             drawCircle(
-                                color = StitchGold.copy(alpha = (1f - t) * 0.45f),
-                                radius = 7.5.dp.toPx(),
+                                color = StitchGold.copy(alpha = (1f - t) * 0.42f),
+                                radius = pulseOuterR,
                                 center = Offset(pxPulse, pyPulse)
                             )
                             drawCircle(
-                                color = Color.White.copy(alpha = (1f - t) * 0.92f),
-                                radius = 2.8.dp.toPx(),
+                                color = Color.White.copy(alpha = (1f - t) * 0.90f),
+                                radius = pulseInnerR,
                                 center = Offset(pxPulse, pyPulse)
                             )
                         }
                     }
 
-                    val accentCycle = listOf(StitchPrimaryGlow, StitchEmerald, Color(0xFFA78BFA), StitchRose, Color(0xFF38BDF8))
                     visibleNodes.forEachIndexed { idx, n ->
                         val px = cxCanvas + (n.x - 340f) * sx
                         val py = cyCanvas + (n.y - 260f) * sy
@@ -1879,48 +1957,41 @@ private fun SyndromeSpiderGraphPane(
                         val r = ((if (isHub) nodeRadius + 10f else if (isRing1) nodeRadius + 2f + freqBoost else nodeRadius - 3f)).dp.toPx() * 0.72f
 
                         if (isHub) {
-                            val auraR = r * (2.3f + breath * 0.65f)
                             drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(StitchGold.copy(alpha = 0.48f), Color.Transparent),
-                                    center = Offset(px, py),
-                                    radius = auraR
-                                ),
-                                radius = auraR,
+                                color = StitchGold.copy(alpha = 0.16f + breath * 0.08f),
+                                radius = r * (2.2f + breath * 0.5f),
                                 center = Offset(px, py)
                             )
                             drawCircle(
-                                color = StitchGold.copy(alpha = 0.28f + breath * 0.25f),
-                                radius = r * (1.65f + breath * 0.35f),
+                                color = StitchGold.copy(alpha = 0.30f + breath * 0.22f),
+                                radius = r * (1.6f + breath * 0.3f),
                                 center = Offset(px, py),
-                                style = Stroke(width = 1.4.dp.toPx())
+                                style = hubRingStroke
                             )
                             if (tapRipple < 0.99f) {
                                 drawCircle(
-                                    color = StitchPrimaryGlow.copy(alpha = (1f - tapRipple) * 0.75f),
-                                    radius = r * (1.2f + tapRipple * 3.8f),
+                                    color = StitchPrimaryGlow.copy(alpha = (1f - tapRipple) * 0.72f),
+                                    radius = r * (1.2f + tapRipple * 3.5f),
                                     center = Offset(px, py),
-                                    style = Stroke(width = 2.2.dp.toPx())
+                                    style = rippleStroke
                                 )
                             }
                         } else if (isRing1) {
-                            drawCircle(fill.copy(alpha = 0.16f + breath * 0.08f), radius = r * 1.65f, center = Offset(px, py))
+                            drawCircle(fill.copy(alpha = 0.15f), radius = r * 1.6f, center = Offset(px, py))
                         }
 
                         drawCircle(fill, radius = r, center = Offset(px, py))
                         drawCircle(StitchLowest, radius = r * 0.42f, center = Offset(px, py))
 
-                        if (showLabels && (isHub || isRing1 || zoomScale >= 1.1f)) {
+                        if (showLabels && (isHub || isRing1 || zoomScale >= 1.15f)) {
                             val text = n.label.take(22)
                             val tw = labelPaint.measureText(text)
-                            val padH = 6.dp.toPx()
-                            val padV = 4.dp.toPx()
                             val rxLeft = px + r + 5f
-                            val ryTop = py - 9.dp.toPx()
-                            val rect = android.graphics.RectF(rxLeft, ryTop, rxLeft + tw + padH * 2f, ryTop + 17.dp.toPx())
-                            drawContext.canvas.nativeCanvas.drawRoundRect(rect, 8.dp.toPx(), 8.dp.toPx(), pillBgPaint)
+                            val ryTop = py - pillTopOffset
+                            reusableRect.set(rxLeft, ryTop, rxLeft + tw + padH * 2f, ryTop + pillHeight)
+                            drawContext.canvas.nativeCanvas.drawRoundRect(reusableRect, pillCorner, pillCorner, pillBgPaint)
                             if (isHub) {
-                                drawContext.canvas.nativeCanvas.drawRoundRect(rect, 8.dp.toPx(), 8.dp.toPx(), pillBorderPaint)
+                                drawContext.canvas.nativeCanvas.drawRoundRect(reusableRect, pillCorner, pillCorner, pillBorderPaint)
                             }
                             drawContext.canvas.nativeCanvas.drawText(
                                 text,
@@ -1931,6 +2002,28 @@ private fun SyndromeSpiderGraphPane(
                         }
                     }
                     if (unusedTick < 0) Unit
+                }
+
+                if (isBuildingGraph) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(StitchLowest.copy(alpha = 0.75f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CircularProgressIndicator(color = StitchPrimaryGlow, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
+                            Text(
+                                text = "SYNTHESIZING CLINICAL GRAPH…",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                color = StitchPrimaryGlow
+                            )
+                        }
+                    }
                 }
 
                 // Floating Bottom-Left Zoom HUD (Matches Stitch Screen)

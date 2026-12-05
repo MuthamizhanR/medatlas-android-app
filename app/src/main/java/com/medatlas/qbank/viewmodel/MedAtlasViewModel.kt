@@ -198,7 +198,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     }
 
     private suspend fun seedStarterFlashcardsIfEmpty() = withContext(Dispatchers.IO) {
-        if (dao.getAllFlashcards().isEmpty()) {
+        if (dao.getFlashcardCount() == 0) {
             val starters = listOf(
                 FlashcardEntity(
                     id = "seed_nph",
@@ -401,7 +401,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
         dao.countCustomBlockMatches(subjectFilter, instituteFilter, vaultFilter, statusFilter, System.currentTimeMillis())
     }
 
-    suspend fun loadBuzzwordProjectionsAsync(limit: Int = 8000): List<QuestionBuzzwordProjection> = withContext(Dispatchers.IO) {
+    suspend fun loadBuzzwordProjectionsAsync(limit: Int = 3000): List<QuestionBuzzwordProjection> = withContext(Dispatchers.IO) {
         dao.getBuzzwordProjections(limit)
     }
 
@@ -480,10 +480,10 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun answerQuestion(question: QuestionEntity, optionIndex: Int) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             val elapsed = (now - _study.value.questionOpenedAtMs).coerceIn(500L, 600_000L)
-            val prev = progressList.value.firstOrNull { it.questionId == question.id }
+            val prev = dao.getProgressForQuestion(question.id)
             val correct = optionIndex == question.correctIndex
             val nextDue = now + if (correct) 3L * 86_400_000L else 12L * 3_600_000L
             dao.upsertProgress(
@@ -503,16 +503,16 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleBookmark(questionId: String) {
-        viewModelScope.launch {
-            val prev = progressList.value.firstOrNull { it.questionId == questionId }
+        viewModelScope.launch(Dispatchers.IO) {
+            val prev = dao.getProgressForQuestion(questionId)
                 ?: QuestionProgressEntity(questionId = questionId)
             dao.upsertProgress(prev.copy(bookmarked = !prev.bookmarked))
         }
     }
 
     fun setErrorTag(questionId: String, tag: String) {
-        viewModelScope.launch {
-            val prev = progressList.value.firstOrNull { it.questionId == questionId }
+        viewModelScope.launch(Dispatchers.IO) {
+            val prev = dao.getProgressForQuestion(questionId)
                 ?: QuestionProgressEntity(questionId = questionId)
             val nextTag = if (prev.errorTag == tag) "" else tag
             dao.upsertProgress(prev.copy(errorTag = nextTag))
@@ -520,8 +520,8 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun retryQuestion(questionId: String) {
-        viewModelScope.launch {
-            val prev = progressList.value.firstOrNull { it.questionId == questionId } ?: return@launch
+        viewModelScope.launch(Dispatchers.IO) {
+            val prev = dao.getProgressForQuestion(questionId) ?: return@launch
             dao.upsertProgress(
                 prev.copy(
                     selectedIndex = -1,

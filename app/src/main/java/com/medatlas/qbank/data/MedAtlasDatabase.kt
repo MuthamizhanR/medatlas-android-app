@@ -142,7 +142,7 @@ interface MedAtlasDao {
     suspend fun countQuestionsByConcept(keyPattern: String, labelPattern: String): Int
 
     @Query("SELECT id, subjectId, buzzwordsCsv FROM questions WHERE buzzwordsCsv != '' LIMIT :limit")
-    suspend fun getBuzzwordProjections(limit: Int = 8000): List<QuestionBuzzwordProjection>
+    suspend fun getBuzzwordProjections(limit: Int = 3000): List<QuestionBuzzwordProjection>
 
     @Query("SELECT id, stem FROM questions")
     suspend fun getAllQuestionStems(): List<QuestionStemProjection>
@@ -214,6 +214,9 @@ interface MedAtlasDao {
     @Query("SELECT * FROM question_progress")
     fun observeProgress(): Flow<List<QuestionProgressEntity>>
 
+    @Query("SELECT * FROM question_progress WHERE questionId = :questionId LIMIT 1")
+    suspend fun getProgressForQuestion(questionId: String): QuestionProgressEntity?
+
     @Query("SELECT * FROM question_progress")
     suspend fun getAllProgress(): List<QuestionProgressEntity>
 
@@ -229,6 +232,12 @@ interface MedAtlasDao {
     // Flashcards
     @Query("SELECT * FROM flashcards ORDER BY dueAt ASC")
     fun observeFlashcards(): Flow<List<FlashcardEntity>>
+
+    @Query("SELECT COUNT(*) FROM flashcards")
+    suspend fun getFlashcardCount(): Int
+
+    @Query("SELECT COUNT(*) FROM flashcards WHERE front LIKE :pattern OR back LIKE :pattern")
+    suspend fun countFlashcardsMatching(pattern: String): Int
 
     @Query("SELECT * FROM flashcards")
     suspend fun getAllFlashcards(): List<FlashcardEntity>
@@ -366,6 +375,14 @@ abstract class MedAtlasDatabase : RoomDatabase() {
                 )
                     .addMigrations(MIGRATION_1_2)
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                    .addCallback(object : Callback() {
+                        override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                            super.onOpen(db)
+                            db.query("PRAGMA synchronous = NORMAL").close()
+                            db.query("PRAGMA temp_store = MEMORY").close()
+                            db.query("PRAGMA cache_size = -16000").close()
+                        }
+                    })
                     .build()
                     .also { INSTANCE = it }
             }
