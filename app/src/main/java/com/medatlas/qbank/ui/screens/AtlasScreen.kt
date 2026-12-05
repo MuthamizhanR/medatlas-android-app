@@ -77,7 +77,9 @@ import com.medatlas.qbank.data.StudyModuleEntity
 import com.medatlas.qbank.data.SubjectAggregateRow
 import com.medatlas.qbank.data.SubjectCardCountRow
 import com.medatlas.qbank.data.SubjectProgressRow
+import com.medatlas.qbank.ui.components.AuroraBentoSubjectCard
 import com.medatlas.qbank.ui.components.AuroraHeroSpotlightCard
+import com.medatlas.qbank.ui.components.FluidSegmentDock
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
@@ -369,8 +371,8 @@ fun AtlasScreen(
                 val subMeta = CurriculumCatalog.SUBJECT_BY_ID[study.subjectId]
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.28f)),
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.30f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Box(
@@ -379,9 +381,9 @@ fun AtlasScreen(
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        StitchPrimaryGlow.copy(alpha = 0.06f),
+                                        studio.primary.copy(alpha = if (studio.isLight) 0.05f else 0.08f),
                                         Color.Transparent,
-                                        StitchEmerald.copy(alpha = 0.05f)
+                                        studio.emerald.copy(alpha = if (studio.isLight) 0.04f else 0.06f)
                                     )
                                 )
                             )
@@ -401,7 +403,7 @@ fun AtlasScreen(
                                         Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(StitchPrimaryGlow)
+                                            .background(studio.primary)
                                     )
                                     Text(
                                         text = "ACTIVE SESSION IN MEMORY",
@@ -409,18 +411,18 @@ fun AtlasScreen(
                                         fontSize = 10.5.sp,
                                         letterSpacing = 1.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = StitchPrimaryGlow
+                                        color = studio.primary
                                     )
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = StitchHigh
+                                    color = studio.elevated
                                 ) {
                                     Text(
                                         text = subMeta?.code ?: "BLOCK",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 10.sp,
-                                        color = StitchOnSurfaceVariant,
+                                        color = studio.inkMuted,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
@@ -431,7 +433,7 @@ fun AtlasScreen(
                                     text = "${subMeta?.name ?: "Study"} · ${study.subtitle}",
                                     fontFamily = JetBrainsMonoFamily,
                                     fontSize = 11.5.sp,
-                                    color = StitchOnSurfaceVariant
+                                    color = studio.inkMuted
                                 )
                                 Text(
                                     text = study.title,
@@ -439,7 +441,7 @@ fun AtlasScreen(
                                     fontSize = 23.sp,
                                     lineHeight = 29.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = StitchOnSurface,
+                                    color = studio.ink,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -453,19 +455,19 @@ fun AtlasScreen(
                                     modifier = Modifier.weight(1f),
                                     label = "Progress",
                                     value = "Q ${study.currentIndex + 1} / ${study.questionIds.size}",
-                                    valueColor = StitchOnSurface
+                                    valueColor = studio.ink
                                 )
                                 SessionSubTile(
                                     modifier = Modifier.weight(1f),
                                     label = "Block Acc.",
                                     value = if (att > 0) "$acc%" else "—",
-                                    valueColor = if (acc >= 70) StitchEmerald else StitchGold
+                                    valueColor = if (acc >= 70) studio.emerald else studio.gold
                                 )
                                 SessionSubTile(
                                     modifier = Modifier.weight(1f),
                                     label = "Est. Time",
                                     value = "${estMins}m left",
-                                    valueColor = StitchOnSurface
+                                    valueColor = studio.ink
                                 )
                             }
 
@@ -481,22 +483,22 @@ fun AtlasScreen(
                                     Icon(
                                         Icons.Outlined.Bolt,
                                         contentDescription = null,
-                                        tint = StitchOnSurfaceVariant,
+                                        tint = studio.inkMuted,
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Text(
                                         text = "Saved state pinned offline",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 11.sp,
-                                        color = StitchOnSurfaceVariant
+                                        color = studio.inkMuted
                                     )
                                 }
                                 Button(
                                     onClick = onResumeStudy,
                                     modifier = Modifier.testTag("atlas_resume_study_button"),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = StitchPrimaryGlow,
-                                        contentColor = StitchOnPrimary
+                                        containerColor = studio.primary,
+                                        contentColor = studio.onPrimary
                                     ),
                                     shape = RoundedCornerShape(14.dp),
                                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
@@ -518,8 +520,8 @@ fun AtlasScreen(
                 // Clean Zero-State Spotlight when no session is currently active in memory
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchPrimaryGlow.copy(alpha = 0.26f)),
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -541,7 +543,7 @@ fun AtlasScreen(
                                     Modifier
                                         .size(7.dp)
                                         .clip(CircleShape)
-                                        .background(StitchPrimaryGlow)
+                                        .background(studio.primary)
                                 )
                                 Text(
                                     text = if (totalQuestionCount == 0) "READY FOR OFFLINE STUDY VAULTS" else "START A PRACTICE BLOCK",
@@ -549,7 +551,7 @@ fun AtlasScreen(
                                     fontSize = 10.sp,
                                     letterSpacing = 1.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = StitchPrimaryGlow
+                                    color = studio.primary
                                 )
                             }
                             Text(
@@ -558,31 +560,31 @@ fun AtlasScreen(
                                 fontFamily = NewsreaderFamily,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = StitchOnSurface
+                                color = studio.ink
                             )
                             Text(
                                 text = "Files parse locally in the background via Room SQLite, or jump straight into your 37 CoreBTR lectures, S-Pen PDFs, and starter FSRS cards.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = StitchOnSurfaceVariant
+                                color = studio.inkMuted
                             )
                         }
                         Spacer(Modifier.width(14.dp))
                         OutlinedButton(
                             onClick = onNavigateLibrary,
                             modifier = Modifier.testTag("empty_restore_button"),
-                            border = BorderStroke(1.dp, StitchOutlineVariant),
+                            border = BorderStroke(1.dp, studio.border),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp), tint = StitchPrimaryGlow)
+                            Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp), tint = studio.primary)
                             Spacer(Modifier.width(6.dp))
-                            Text("Vault", color = StitchOnSurface)
+                            Text("Vault", color = studio.ink)
                         }
                     }
                 }
             }
         }
 
-        // 4. Curricular Vaults Header + Pill Filter Strip
+        // 4. Curricular Vaults Header + Fluid Segment Dock Filter Strip
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -596,7 +598,7 @@ fun AtlasScreen(
                         fontSize = 11.sp,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold,
-                        color = StitchOnSurfaceVariant
+                        color = studio.inkMuted
                     )
                     Box {
                         Row(
@@ -607,7 +609,7 @@ fun AtlasScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Icon(Icons.Outlined.Sort, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Outlined.Sort, contentDescription = null, tint = studio.primary, modifier = Modifier.size(16.dp))
                             Text(
                                 text = when (sortKey) {
                                     "questions_desc" -> "Most Qs"
@@ -618,7 +620,7 @@ fun AtlasScreen(
                                 },
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.sp,
-                                color = StitchPrimaryGlow,
+                                color = studio.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -649,50 +651,36 @@ fun AtlasScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    VaultFilterPill(
-                        label = "All Vaults (${subjectRows.size})",
-                        selected = selectedVault == "all",
-                        dotColor = null,
-                        onClick = { selectedVault = "all" }
-                    )
-                    VaultFilterPill(
-                        label = "QBank",
-                        selected = selectedVault == "qbank",
-                        dotColor = null,
-                        onClick = { selectedVault = "qbank" }
-                    )
-                    VaultFilterPill(
-                        label = "PYQ Vault",
-                        selected = selectedVault == "pyq",
-                        dotColor = StitchRose,
-                        onClick = { selectedVault = "pyq" }
-                    )
-                    VaultFilterPill(
-                        label = "GT / SWT",
-                        selected = selectedVault == "exam",
-                        dotColor = StitchGold,
-                        onClick = { selectedVault = "exam" }
+                    FluidSegmentDock(
+                        items = listOf(
+                            "all" to "All (${subjectRows.size})",
+                            "qbank" to "QBank",
+                            "pyq" to "PYQ Vault",
+                            "exam" to "GT / SWT"
+                        ),
+                        selectedKey = selectedVault,
+                        onSelect = { selectedVault = it }
                     )
 
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = if (loadedOnly) StitchPrimaryGlow.copy(alpha = 0.16f) else StitchLow,
-                        border = BorderStroke(1.dp, if (loadedOnly) StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.45f)),
+                        color = if (loadedOnly) studio.primary.copy(alpha = 0.16f) else studio.card,
+                        border = BorderStroke(1.dp, if (loadedOnly) studio.primary else studio.border),
                         modifier = Modifier.clickable { loadedOnly = !loadedOnly }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             if (loadedOnly) {
-                                Icon(Icons.Outlined.Check, contentDescription = null, tint = StitchPrimaryGlow, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Outlined.Check, contentDescription = null, tint = studio.primary, modifier = Modifier.size(14.dp))
                             }
                             Text(
                                 text = "Loaded Only",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.5.sp,
-                                color = if (loadedOnly) StitchPrimaryGlow else StitchOnSurfaceVariant
+                                color = if (loadedOnly) studio.primary else studio.inkMuted
                             )
                         }
                     }
@@ -700,10 +688,10 @@ fun AtlasScreen(
                     Box {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = if (selectedInstitute != "all") StitchPrimaryGlow.copy(alpha = 0.16f) else StitchLow,
+                            color = if (selectedInstitute != "all") studio.primary.copy(alpha = 0.16f) else studio.card,
                             border = BorderStroke(
                                 1.dp,
-                                if (selectedInstitute != "all") StitchPrimaryGlow else StitchOutlineVariant.copy(alpha = 0.45f)
+                                if (selectedInstitute != "all") studio.primary else studio.border
                             ),
                             modifier = Modifier.clickable { instMenuExpanded = true }
                         ) {
@@ -711,8 +699,8 @@ fun AtlasScreen(
                                 text = if (selectedInstitute == "all") "Institute: All ▾" else "$selectedInstitute ▾",
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 11.5.sp,
-                                color = if (selectedInstitute != "all") StitchPrimaryGlow else StitchOnSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                color = if (selectedInstitute != "all") studio.primary else studio.inkMuted,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                             )
                         }
                         DropdownMenu(
@@ -735,13 +723,13 @@ fun AtlasScreen(
             }
         }
 
-        // 5. 19-Subject Curricular Grid
+        // 5. 19-Subject GPU Bento Curricular Grid
         if (subjectRows.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = StitchLow,
-                    border = BorderStroke(1.dp, StitchOutlineVariant.copy(alpha = 0.4f))
+                    color = studio.card,
+                    border = BorderStroke(1.dp, studio.border)
                 ) {
                     Column(
                         modifier = Modifier
@@ -750,20 +738,30 @@ fun AtlasScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("No loaded subjects match this filter", style = MaterialTheme.typography.titleMedium, color = StitchOnSurface)
+                        Text("No loaded subjects match this filter", style = MaterialTheme.typography.titleMedium, color = studio.ink)
                         Text(
                             "Disable 'Loaded Only' or import HTML / JSON / .apkg modules via Add Study Files.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = StitchOnSurfaceVariant
+                            color = studio.inkMuted
                         )
                     }
                 }
             }
         } else {
             items(subjectRows, key = { it.subject.id }) { row ->
-                StitchSubjectCard(
-                    stats = row,
-                    onClick = { onOpenSubject(row.subject.id) }
+                AuroraBentoSubjectCard(
+                    code = row.subject.code,
+                    name = row.subject.name,
+                    phase = row.subject.phase,
+                    questionCount = row.total,
+                    chapterCount = row.chapters,
+                    attemptedCount = row.attempted,
+                    accuracy = row.accuracy,
+                    cardCount = row.cardCount,
+                    coverage = row.coverage,
+                    accent = row.subject.color,
+                    onClick = { onOpenSubject(row.subject.id) },
+                    modifier = Modifier.testTag("subject_card_${row.subject.id}")
                 )
             }
         }

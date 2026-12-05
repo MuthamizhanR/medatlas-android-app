@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material3.Button
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -460,3 +463,214 @@ fun FluidSegmentDock(
         }
     }
 }
+
+/**
+ * MedAtlas OS v7.2 — GPU-Accelerated Bento Subject Card
+ * Dual-theme Obsidian Aurora & Editorial Daylight card with drawBehind top-right accent bloom,
+ * animated Canvas mastery micro-bar, and FSRS card count pill.
+ */
+@Composable
+fun AuroraBentoSubjectCard(
+    code: String,
+    name: String,
+    phase: String,
+    questionCount: Int,
+    chapterCount: Int,
+    attemptedCount: Int,
+    accuracy: Int,
+    cardCount: Int,
+    coverage: Float,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val studio = LocalStudioColors.current
+    val shape = RoundedCornerShape(18.dp)
+    val animatedCoverage by animateFloatAsState(
+        targetValue = coverage.coerceIn(0f, 1f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "bento_coverage"
+    )
+    val accColor = when {
+        attemptedCount == 0 -> studio.inkMuted
+        accuracy >= 75 -> studio.emerald
+        accuracy >= 55 -> studio.gold
+        else -> studio.rose
+    }
+    val borderColor = if (questionCount > 0) {
+        accent.copy(alpha = if (studio.isLight) 0.36f else 0.32f)
+    } else {
+        studio.border
+    }
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = studio.card,
+        border = BorderStroke(1.dp, borderColor),
+        tonalElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    if (questionCount > 0) {
+                        val center = Offset(size.width * 0.92f, size.height * 0.08f)
+                        val r = (size.width * 0.55f).coerceAtLeast(110f)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    accent.copy(alpha = if (studio.isLight) 0.09f else 0.16f),
+                                    Color.Transparent
+                                ),
+                                center = center,
+                                radius = r
+                            ),
+                            radius = r,
+                            center = center
+                        )
+                    }
+                }
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Top row: Code pill + FSRS card badge + Phase tag
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = accent.copy(alpha = if (studio.isLight) 0.13f else 0.16f)
+                    ) {
+                        Text(
+                            text = code,
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    if (cardCount > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = studio.gold.copy(alpha = if (studio.isLight) 0.14f else 0.16f)
+                        ) {
+                            Text(
+                                text = "$cardCount cards",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = studio.gold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = phase.uppercase(),
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = 9.5.sp,
+                    letterSpacing = 0.6.sp,
+                    color = studio.inkMuted,
+                    maxLines = 1
+                )
+            }
+
+            // Middle: Newsreader serif title + subtitle
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = name,
+                    fontFamily = NewsreaderFamily,
+                    fontSize = 20.sp,
+                    lineHeight = 25.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = studio.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (questionCount > 0) {
+                        "$questionCount MCQs · $chapterCount chapters"
+                    } else {
+                        "Empty vault · tap to inspect or import"
+                    },
+                    fontFamily = PlusJakartaFamily,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = studio.inkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // GPU Canvas Mastery Micro-Bar
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+            ) {
+                val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                drawRoundRect(
+                    color = studio.track,
+                    cornerRadius = radius
+                )
+                if (animatedCoverage > 0.005f) {
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(accent, studio.primary)
+                        ),
+                        size = Size(size.width * animatedCoverage, size.height),
+                        cornerRadius = radius
+                    )
+                }
+            }
+
+            // Footer: Done count, Accuracy badge, Arrow
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (attemptedCount > 0) "$attemptedCount / $questionCount done" else "Not started",
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = 11.sp,
+                    color = studio.inkMuted
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (attemptedCount > 0) {
+                        Text(
+                            text = "$accuracy%",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accColor
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                        contentDescription = null,
+                        tint = if (questionCount > 0) accent else studio.inkMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+

@@ -90,6 +90,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1799,6 +1800,7 @@ private fun SyndromeSpiderGraphPane(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
+                        .graphicsLayer { }
                         .pointerInput(visibleNodes, zoomScale, panX, panY) {
                             detectTapGestures { offset ->
                                 val cxCanvas = size.width / 2f + panX
