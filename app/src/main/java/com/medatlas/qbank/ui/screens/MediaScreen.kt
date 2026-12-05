@@ -713,6 +713,7 @@ private fun LectureSplitWorkspace(
     }
 
     val companionPane: @Composable (Modifier) -> Unit = { mod ->
+        val studio = LocalStudioColors.current
         Surface(
             modifier = mod.imePadding(),
             shape = RoundedCornerShape(16.dp),
