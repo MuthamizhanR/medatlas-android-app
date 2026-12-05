@@ -1014,7 +1014,7 @@ private fun StitchStudyStage(
                     }
                     val defaultBack = buildString {
                         if (currentQ.clinicalPearl.isNotBlank()) append("Pearl: ${currentQ.clinicalPearl}\n\n")
-                        append(parsedMedia.cleanText.take(420))
+                        append(currentQ.explanation.take(420))
                     }.trim()
                     SmartClozeCardDialog(
                         defaultDeck = "$subName — Cloze Pearls",
