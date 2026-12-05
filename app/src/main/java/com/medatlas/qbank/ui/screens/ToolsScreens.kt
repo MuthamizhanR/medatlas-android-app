@@ -102,6 +102,7 @@ import androidx.compose.ui.unit.sp
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.ErrorTagAutopsyRow
 import com.medatlas.qbank.data.FlashcardEntity
+import com.medatlas.qbank.data.GlobalProgressSummaryRow
 import com.medatlas.qbank.data.QuestionBuzzwordProjection
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.SavedArticleEntity
@@ -158,6 +159,7 @@ fun ToolsHubScreen(
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
     errorTagAutopsy: List<ErrorTagAutopsyRow> = emptyList(),
+    globalProgressSummary: GlobalProgressSummaryRow = GlobalProgressSummaryRow(),
     articles: List<SavedArticleEntity>,
     modules: List<StudyModuleEntity>,
     storageStats: StorageStats,
@@ -296,6 +298,7 @@ fun ToolsHubScreen(
                     progressList = progressList,
                     flashcards = flashcards,
                     errorTagAutopsy = errorTagAutopsy,
+                    globalProgressSummary = globalProgressSummary,
                     onOpenSubject = onOpenSubjectInStudy,
                     onOpenBuzzword = onOpenBuzzword,
                     onDrillWeakest = { onDrillWeakest(null) },

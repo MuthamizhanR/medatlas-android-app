@@ -65,6 +65,13 @@ data class ErrorTagAutopsyRow(
     val avgTimeSpentMs: Double
 )
 
+data class GlobalProgressSummaryRow(
+    val attemptedCount: Int = 0,
+    val correctCount: Int = 0,
+    val bookmarkedCount: Int = 0,
+    val avgTimeMs: Double = 0.0
+)
+
 @Dao
 interface MedAtlasDao {
 
@@ -250,6 +257,16 @@ interface MedAtlasDao {
 
     @Query("SELECT * FROM question_progress WHERE questionId IN (:ids)")
     fun observeProgressForIds(ids: List<String>): Flow<List<QuestionProgressEntity>>
+
+    @Query(
+        "SELECT " +
+            "COUNT(CASE WHEN selectedIndex >= 0 THEN 1 END) AS attemptedCount, " +
+            "COUNT(CASE WHEN selectedIndex >= 0 AND isCorrect = 1 THEN 1 END) AS correctCount, " +
+            "COUNT(CASE WHEN bookmarked = 1 THEN 1 END) AS bookmarkedCount, " +
+            "COALESCE(AVG(CASE WHEN selectedIndex >= 0 THEN timeSpentMs END), 0.0) AS avgTimeMs " +
+            "FROM question_progress"
+    )
+    fun observeGlobalProgressSummary(): Flow<GlobalProgressSummaryRow>
 
     @Query(
         "SELECT errorTag, COUNT(*) AS errorCount, AVG(timeSpentMs) AS avgTimeSpentMs " +

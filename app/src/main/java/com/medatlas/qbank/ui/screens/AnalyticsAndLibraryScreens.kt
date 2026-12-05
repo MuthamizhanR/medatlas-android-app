@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.data.ErrorTagAutopsyRow
 import com.medatlas.qbank.data.FlashcardEntity
+import com.medatlas.qbank.data.GlobalProgressSummaryRow
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.StorageStats
 import com.medatlas.qbank.data.StudyModuleEntity
@@ -98,6 +99,7 @@ fun AnalyticsLabPane(
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
     errorTagAutopsy: List<ErrorTagAutopsyRow> = emptyList(),
+    globalProgressSummary: GlobalProgressSummaryRow = GlobalProgressSummaryRow(),
     onOpenSubject: (String) -> Unit,
     onOpenBuzzword: (String) -> Unit,
     onDrillWeakest: () -> Unit,
@@ -105,19 +107,11 @@ fun AnalyticsLabPane(
     onLaunchAutopsyDrill: (errorTag: String, label: String) -> Unit = { _, _ -> }
 ) {
     val studio = LocalStudioColors.current
-    val attemptedProgress = remember(progressList) {
-        progressList.filter { it.selectedIndex >= 0 }
-    }
-    val correctCount = remember(attemptedProgress) {
-        attemptedProgress.count { it.isCorrect }
-    }
-    val incorrectCount = remember(attemptedProgress) {
-        attemptedProgress.count { !it.isCorrect }
-    }
-    val avgSec = remember(attemptedProgress) {
-        if (attemptedProgress.isEmpty()) 0
-        else (attemptedProgress.map { it.timeSpentMs / 1000.0 }.average()).roundToInt()
-    }
+    val attemptedCount = globalProgressSummary.attemptedCount
+    val correctCount = globalProgressSummary.correctCount
+    val incorrectCount = (attemptedCount - correctCount).coerceAtLeast(0)
+    val avgSec = (globalProgressSummary.avgTimeMs / 1000.0).roundToInt()
+    val bookmarkedCount = globalProgressSummary.bookmarkedCount
     val aggBySub = remember(subjectAggregates) { subjectAggregates.groupBy { it.subjectId } }
     val progBySub = remember(subjectProgressAggregates) { subjectProgressAggregates.groupBy { it.subjectId } }
 
@@ -159,19 +153,19 @@ fun AnalyticsLabPane(
             }
         }
 
-        // KPI Row
+        // KPI Row (100% Lifetime SQLite Aggregates — zero OOM!)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "Attempted",
-                value = attemptedProgress.size.toString(),
+                value = attemptedCount.toString(),
                 sub = "of $totalQuestionCount MCQs",
                 accent = studio.primary
             )
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "Accuracy",
-                value = if (attemptedProgress.isEmpty()) "—" else "${(correctCount * 100f / attemptedProgress.size).roundToInt()}%",
+                value = if (attemptedCount == 0) "—" else "${(correctCount * 100f / attemptedCount).roundToInt()}%",
                 sub = "$correctCount correct",
                 accent = studio.emerald
             )
@@ -185,7 +179,7 @@ fun AnalyticsLabPane(
             KpiMetricCard(
                 modifier = Modifier.weight(1f),
                 label = "Bookmarks",
-                value = progressList.count { it.bookmarked }.toString(),
+                value = bookmarkedCount.toString(),
                 sub = "High-yield saved",
                 accent = studio.primary
             )

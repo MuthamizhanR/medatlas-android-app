@@ -18,6 +18,7 @@ import com.medatlas.qbank.data.ErrorTagAutopsyRow
 import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.FocusAudioEngine
 import com.medatlas.qbank.data.FocusSessionEntity
+import com.medatlas.qbank.data.GlobalProgressSummaryRow
 import com.medatlas.qbank.data.ImportersAndCrypto
 import com.medatlas.qbank.data.LocalPdfEntity
 import com.medatlas.qbank.data.MedAtlasDatabase
@@ -37,8 +38,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +51,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -126,20 +130,32 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     val subjectProgressAggregates: StateFlow<List<SubjectProgressRow>> = dao.observeSubjectProgressAggregates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val dueClock = flow {
+        while (currentCoroutineContext().isActive) {
+            emit(System.currentTimeMillis() + 60_000L)
+            delay(60_000L)
+        }
+    }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+
     val totalFlashcardCount: StateFlow<Int> = dao.observeFlashcardTotalCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val dueFlashcardCount: StateFlow<Int> = dao.observeDueFlashcardCount(System.currentTimeMillis() + 60_000L)
+    val dueFlashcardCount: StateFlow<Int> = dueClock
+        .flatMapLatest { now -> dao.observeDueFlashcardCount(now) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val flashcardCountsBySubject: StateFlow<List<SubjectCardCountRow>> = dao.observeFlashcardCountsBySubject()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val deckSummaries: StateFlow<List<DeckSummaryRow>> = dao.observeDeckSummaries(System.currentTimeMillis() + 60_000L)
+    val deckSummaries: StateFlow<List<DeckSummaryRow>> = dueClock
+        .flatMapLatest { now -> dao.observeDeckSummaries(now) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val errorTagAutopsy: StateFlow<List<ErrorTagAutopsyRow>> = dao.observeErrorTagAutopsy()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val globalProgressSummary: StateFlow<GlobalProgressSummaryRow> = dao.observeGlobalProgressSummary()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GlobalProgressSummaryRow())
 
     val progressList: StateFlow<List<QuestionProgressEntity>> = dao.observeProgress()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -181,18 +197,20 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
         .distinctUntilChanged()
         .flatMapLatest { ids ->
             if (ids.isEmpty()) flow { emit(emptyList()) }
-            else dao.observeProgressForIds(ids.take(500))
+            else dao.observeProgressForIds(ids.take(900))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun observeFlashcardQueueFlow(deck: String, status: String, query: String, limit: Int = 250) =
-        dao.observeFlashcardQueue(
-            deck = deck,
-            status = status,
-            pattern = if (query.isBlank()) "" else "%${query.trim()}%",
-            nowMs = System.currentTimeMillis() + 60_000L,
-            limit = limit
-        )
+        dueClock.flatMapLatest { now ->
+            dao.observeFlashcardQueue(
+                deck = deck,
+                status = status,
+                pattern = if (query.isBlank()) "" else "%${query.trim()}%",
+                nowMs = now,
+                limit = limit
+            )
+        }
 
     val activeSessionQuestions: StateFlow<Map<String, QuestionEntity>> = _study
         .map { it.questionIds }

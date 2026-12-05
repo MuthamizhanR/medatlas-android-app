@@ -77,6 +77,7 @@ import com.medatlas.qbank.data.StudyModuleEntity
 import com.medatlas.qbank.data.SubjectAggregateRow
 import com.medatlas.qbank.data.SubjectCardCountRow
 import com.medatlas.qbank.data.SubjectProgressRow
+import com.medatlas.qbank.ui.components.AuroraHeroSpotlightCard
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
@@ -209,13 +210,26 @@ fun AtlasScreen(
         focusSessions.count { it.dateKey == todayKey }
     }
 
-    val activeSessionStats = remember(study, progressMap) {
-        if (study.questionIds.isEmpty()) null
+    val sessionIds = study.questionIds
+    val activeSessionCounts = remember(sessionIds, progressMap) {
+        if (sessionIds.isEmpty()) null
         else {
-            val att = study.questionIds.count { (progressMap[it]?.selectedIndex ?: -1) >= 0 }
-            val hit = study.questionIds.count { progressMap[it]?.isCorrect == true }
+            var att = 0
+            var hit = 0
+            for (qid in sessionIds) {
+                val p = progressMap[qid] ?: continue
+                if (p.selectedIndex >= 0) {
+                    att++
+                    if (p.isCorrect) hit++
+                }
+            }
             val acc = if (att == 0) 0 else ((hit * 100f) / att).toInt()
-            val remQs = (study.questionIds.size - study.currentIndex).coerceAtLeast(1)
+            att to acc
+        }
+    }
+    val activeSessionStats = remember(activeSessionCounts, sessionIds.size, study.currentIndex) {
+        activeSessionCounts?.let { (att, acc) ->
+            val remQs = (sessionIds.size - study.currentIndex).coerceAtLeast(1)
             val estMins = ((remQs * 54) / 60).coerceAtLeast(1)
             Triple(att, acc, estMins)
         }
@@ -231,29 +245,20 @@ fun AtlasScreen(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Calm Editorial Command Hero + Today's Rounds Launchpad
+        // 1. GPU-Accelerated Aurora Command Hero + Quick-Launch Bar
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "Clinical Atlas",
-                    fontFamily = NewsreaderFamily,
-                    fontSize = if (isTablet) 34.sp else 28.sp,
-                    lineHeight = if (isTablet) 40.sp else 34.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = studio.ink
+                AuroraHeroSpotlightCard(
+                    isTablet = isTablet,
+                    totalQuestionCount = totalQuestionCount,
+                    totalFlashcardCount = totalFlashcardCount,
+                    dueFlashcardCount = dueFlashcardCount,
+                    moduleCount = modules.size,
+                    overallAcc = overallAcc,
+                    totalAttempted = totalAttempted,
+                    onStartDailyRounds = onStartDailyRounds,
+                    onOpenImport = onOpenImport
                 )
-
-                Text(
-                    text = if (totalQuestionCount > 0) {
-                        "$totalQuestionCount offline MCQs · ${modules.size} modules · $totalFlashcardCount FSRS cards ready"
-                    } else {
-                        "Import QBanks, PYQs, or Anki decks to begin offline clinical practice with FSRS flashcards and paired lectures."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = studio.inkMuted
-                )
-
-                Spacer(Modifier.height(2.dp))
 
                 Row(
                     modifier = Modifier
@@ -262,58 +267,6 @@ fun AtlasScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (totalQuestionCount > 0) {
-                        Button(
-                            onClick = onStartDailyRounds,
-                            modifier = Modifier
-                                .height(46.dp)
-                                .testTag("hero_daily_rounds_button"),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = studio.primary,
-                                contentColor = studio.onPrimary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                "Today's Rounds",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onOpenImport,
-                            modifier = Modifier
-                                .height(46.dp)
-                                .testTag("hero_import_button"),
-                            border = BorderStroke(1.dp, studio.border),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, tint = studio.ink, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Import Files", style = MaterialTheme.typography.labelLarge, color = studio.ink)
-                        }
-                    } else {
-                        Button(
-                            onClick = onOpenImport,
-                            modifier = Modifier
-                                .height(46.dp)
-                                .testTag("hero_import_button"),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = studio.primary,
-                                contentColor = studio.onPrimary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
-                        ) {
-                            Icon(Icons.Outlined.AddCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text("Add Study Files", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
                     StitchLaunchChip("Lectures", Icons.Outlined.PlayCircleOutline, studio.primary, onNavigateVideos)
                     StitchLaunchChip("PDF Studio", Icons.Outlined.PictureAsPdf, studio.emerald, onNavigatePdf)
                     StitchLaunchChip("Flashcards", Icons.Outlined.Style, studio.gold, onNavigateCards)

@@ -135,31 +135,13 @@ fun MedAtlasApp(
     pdfVm: PdfStudioViewModel = viewModel()
 ) {
     val isPaperTheme by vm.isPaperTheme.collectAsStateWithLifecycle()
-    val modules by vm.modules.collectAsStateWithLifecycle()
     val totalQuestionCount by vm.totalQuestionCount.collectAsStateWithLifecycle()
-    val subjectAggregates by vm.subjectAggregates.collectAsStateWithLifecycle()
-    val subjectProgressAggregates by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
-    val totalFlashcardCount by vm.totalFlashcardCount.collectAsStateWithLifecycle()
-    val dueFlashcardCount by vm.dueFlashcardCount.collectAsStateWithLifecycle()
-    val flashcardCountsBySubject by vm.flashcardCountsBySubject.collectAsStateWithLifecycle()
-    val deckSummaries by vm.deckSummaries.collectAsStateWithLifecycle()
-    val errorTagAutopsy by vm.errorTagAutopsy.collectAsStateWithLifecycle()
-    val activeSubjectChapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
-    val activeSessionQuestions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
-    val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
-    val articles by vm.articles.collectAsStateWithLifecycle()
-    val videoNotes by vm.videoNotes.collectAsStateWithLifecycle()
-    val customVideos by vm.customVideos.collectAsStateWithLifecycle()
     val focusSessions by vm.focusSessions.collectAsStateWithLifecycle()
     val transfer by vm.transfer.collectAsStateWithLifecycle()
-    val study by vm.study.collectAsStateWithLifecycle()
     val focus by vm.focus.collectAsStateWithLifecycle()
-    val storageStats by vm.storageStats.collectAsStateWithLifecycle()
-    val activeVideo by vm.activeVideo.collectAsStateWithLifecycle()
     val buzzSheet by vm.buzzSheet.collectAsStateWithLifecycle()
     val lightboxUrl by vm.lightboxUrl.collectAsStateWithLifecycle()
     val toastMessage by vm.toastMessage.collectAsStateWithLifecycle()
-    val downloadHistory by vm.downloadHistory.collectAsStateWithLifecycle()
 
     var activeTab by remember { mutableStateOf(PrimaryTab.ATLAS) }
     var mediaSection by remember { mutableStateOf("videos") } // "videos" or "pdf"
@@ -314,158 +296,196 @@ fun MedAtlasApp(
                         label = "primary_tab_transition"
                     ) { currentTab ->
                     when (currentTab) {
-                        PrimaryTab.ATLAS -> AtlasScreen(
-                            isTablet = isTablet,
-                            study = study,
-                            modules = modules,
-                            totalQuestionCount = totalQuestionCount,
-                            totalFlashcardCount = totalFlashcardCount,
-                            dueFlashcardCount = dueFlashcardCount,
-                            flashcardCountsBySubject = flashcardCountsBySubject,
-                            subjectAggregates = subjectAggregates,
-                            subjectProgressAggregates = subjectProgressAggregates,
-                            activeSessionProgress = activeSessionProgress,
-                            focusSessions = focusSessions,
-                            onOpenSubject = { subId ->
-                                vm.openSubjectInStudy(subId)
-                                activeTab = PrimaryTab.STUDY
-                            },
-                            onResumeStudy = { activeTab = PrimaryTab.STUDY },
-                            onStartDailyRounds = {
-                                vm.launchAdaptiveDailyQueue { activeTab = PrimaryTab.STUDY }
-                            },
-                            onOpenImport = { showImportDialog = true },
-                            onNavigateCards = { activeTab = PrimaryTab.CARDS },
-                            onNavigateVideos = { mediaSection = "videos"; activeTab = PrimaryTab.MEDIA },
-                            onNavigatePdf = { mediaSection = "pdf"; activeTab = PrimaryTab.MEDIA },
-                            onNavigateArticles = { activeTool = ToolSection.ARTICLES; activeTab = PrimaryTab.TOOLS },
-                            onNavigateBuilder = { activeTool = ToolSection.BUILDER; activeTab = PrimaryTab.TOOLS },
-                            onNavigateGraph = { activeTool = ToolSection.GRAPH; activeTab = PrimaryTab.TOOLS },
-                            onNavigateLibrary = { activeTool = ToolSection.LIBRARY; activeTab = PrimaryTab.TOOLS }
-                        )
-
-                        PrimaryTab.STUDY -> StudyScreen(
-                            isTablet = isTablet,
-                            study = study,
-                            subjectChapters = activeSubjectChapters,
-                            sessionQuestionMap = activeSessionQuestions,
-                            progressList = activeSessionProgress,
-                            flashcards = emptyList(),
-                            onSelectSubject = { vm.openSubjectInStudy(it) },
-                            onSelectChapterById = { s, c, t, sub -> vm.openChapterById(s, c, t, sub) },
-                            onSelectIndex = { vm.setStudyIndex(it) },
-                            onAnswerQuestion = { q, opt -> vm.answerQuestion(q, opt) },
-                            onRetryQuestion = { vm.retryQuestion(it) },
-                            onSendToFlashcard = { vm.sendQuestionToFlashcard(it) },
-                            onCreateClozeCard = { deck, subId, front, back -> vm.addFlashcard(deck, subId, front, back) },
-                            onToggleBookmark = { vm.toggleBookmark(it) },
-                            onSetErrorTag = { qid, tag -> vm.setErrorTag(qid, tag) },
-                            onSetTimedMode = { vm.setTimedMode(it) },
-                            onSubmitExam = { vm.submitTimedExam() },
-                            onToggleRapid = { vm.toggleRapidRevision() },
-                            onToggleBuzzLinks = { vm.toggleBuzzLinks() },
-                            onOpenBuzzword = { vm.openBuzzword(it) },
-                            onOpenImage = { vm.openImageLightbox(it) },
-                            onOpenImport = { showImportDialog = true },
-                            onOpenVideoUrl = { title, url ->
-                                vm.selectVideo(
-                                    CoreBtrVideo(
-                                        id = "qvid_${url.hashCode()}",
-                                        title = title,
-                                        blockId = "",
-                                        subject = "QBank Explanation",
-                                        driveId = "",
-                                        size = "Explanation",
-                                        customUrl = url
-                                    )
-                                )
-                                mediaSection = "videos"
-                                activeTab = PrimaryTab.MEDIA
-                            }
-                        )
-
-                        PrimaryTab.CARDS -> FlashcardsScreen(
-                            isTablet = isTablet,
-                            totalFlashcardCount = totalFlashcardCount,
-                            dueFlashcardCount = dueFlashcardCount,
-                            deckSummaries = deckSummaries,
-                            observeQueue = { deck, status, query -> vm.observeFlashcardQueueFlow(deck, status, query) },
-                            onRateCard = { card, grade -> vm.rateFlashcard(card, grade) },
-                            onAddCard = { deck, sub, front, back -> vm.addFlashcard(deck, sub, front, back) },
-                            onDeleteCard = { vm.deleteFlashcard(it) },
-                            onResetDeck = { vm.resetFlashcardDeck(it) },
-                            onOpenImport = { showImportDialog = true }
-                        )
-
-                        PrimaryTab.MEDIA -> MediaScreen(
-                            isTablet = isTablet,
-                            initialSection = mediaSection,
-                            activeVideo = activeVideo,
-                            customVideos = customVideos,
-                            videoNotes = videoNotes,
-                            pdfViewModel = pdfVm,
-                            onSelectVideo = { vm.selectVideo(it) },
-                            onAddCustomVideo = { t, s, u -> vm.addCustomVideo(t, s, u) },
-                            onSaveVideoNote = { id, text -> vm.saveVideoNote(id, text) },
-                            onAddVideoBookmark = { id, ts, lbl -> vm.addVideoBookmark(id, ts, lbl) },
-                            onDownloadVideo = { vm.downloadVideoOffline(it) },
-                            onEnterPip = onEnterPip,
-                            onRecordLog = { vm.recordTransferLog(it) },
-                            onToast = { vm.showToast(it) }
-                        )
-
-                        PrimaryTab.TOOLS -> ToolsHubScreen(
-                            isTablet = isTablet,
-                            activeTool = activeTool,
-                            onSelectTool = { activeTool = it },
-                            totalQuestionCount = totalQuestionCount,
-                            subjectAggregates = subjectAggregates,
-                            subjectProgressAggregates = subjectProgressAggregates,
-                            progressList = activeSessionProgress,
-                            flashcards = emptyList(),
-                            errorTagAutopsy = errorTagAutopsy,
-                            articles = articles,
-                            modules = modules,
-                            storageStats = storageStats,
-                            downloadHistory = downloadHistory,
-                            onLoadBuzzwords = { vm.loadBuzzwordProjectionsAsync() },
-                            onCountCustomBlock = { s, i, v, st -> vm.countCustomBlockAsync(s, i, v, st) },
-                            onLaunchCustomBlockFiltered = { title, s, i, v, st, lim, timed ->
-                                vm.launchCustomBlockFiltered(title, s, i, v, st, lim, timed) {
+                        PrimaryTab.ATLAS -> {
+                            val study by vm.study.collectAsStateWithLifecycle()
+                            val modules by vm.modules.collectAsStateWithLifecycle()
+                            val totalFlashcardCount by vm.totalFlashcardCount.collectAsStateWithLifecycle()
+                            val dueFlashcardCount by vm.dueFlashcardCount.collectAsStateWithLifecycle()
+                            val flashcardCountsBySubject by vm.flashcardCountsBySubject.collectAsStateWithLifecycle()
+                            val subjectAggregates by vm.subjectAggregates.collectAsStateWithLifecycle()
+                            val subjectProgressAggregates by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
+                            val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
+                            AtlasScreen(
+                                isTablet = isTablet,
+                                study = study,
+                                modules = modules,
+                                totalQuestionCount = totalQuestionCount,
+                                totalFlashcardCount = totalFlashcardCount,
+                                dueFlashcardCount = dueFlashcardCount,
+                                flashcardCountsBySubject = flashcardCountsBySubject,
+                                subjectAggregates = subjectAggregates,
+                                subjectProgressAggregates = subjectProgressAggregates,
+                                activeSessionProgress = activeSessionProgress,
+                                focusSessions = focusSessions,
+                                onOpenSubject = { subId ->
+                                    vm.openSubjectInStudy(subId)
                                     activeTab = PrimaryTab.STUDY
+                                },
+                                onResumeStudy = { activeTab = PrimaryTab.STUDY },
+                                onStartDailyRounds = {
+                                    vm.launchAdaptiveDailyQueue { activeTab = PrimaryTab.STUDY }
+                                },
+                                onOpenImport = { showImportDialog = true },
+                                onNavigateCards = { activeTab = PrimaryTab.CARDS },
+                                onNavigateVideos = { mediaSection = "videos"; activeTab = PrimaryTab.MEDIA },
+                                onNavigatePdf = { mediaSection = "pdf"; activeTab = PrimaryTab.MEDIA },
+                                onNavigateArticles = { activeTool = ToolSection.ARTICLES; activeTab = PrimaryTab.TOOLS },
+                                onNavigateBuilder = { activeTool = ToolSection.BUILDER; activeTab = PrimaryTab.TOOLS },
+                                onNavigateGraph = { activeTool = ToolSection.GRAPH; activeTab = PrimaryTab.TOOLS },
+                                onNavigateLibrary = { activeTool = ToolSection.LIBRARY; activeTab = PrimaryTab.TOOLS }
+                            )
+                        }
+
+                        PrimaryTab.STUDY -> {
+                            val study by vm.study.collectAsStateWithLifecycle()
+                            val activeSubjectChapters by vm.activeSubjectChapters.collectAsStateWithLifecycle()
+                            val activeSessionQuestions by vm.activeSessionQuestions.collectAsStateWithLifecycle()
+                            val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
+                            StudyScreen(
+                                isTablet = isTablet,
+                                study = study,
+                                subjectChapters = activeSubjectChapters,
+                                sessionQuestionMap = activeSessionQuestions,
+                                progressList = activeSessionProgress,
+                                flashcards = emptyList(),
+                                onSelectSubject = { vm.openSubjectInStudy(it) },
+                                onSelectChapterById = { s, c, t, sub -> vm.openChapterById(s, c, t, sub) },
+                                onSelectIndex = { vm.setStudyIndex(it) },
+                                onAnswerQuestion = { q, opt -> vm.answerQuestion(q, opt) },
+                                onRetryQuestion = { vm.retryQuestion(it) },
+                                onSendToFlashcard = { vm.sendQuestionToFlashcard(it) },
+                                onCreateClozeCard = { deck, subId, front, back -> vm.addFlashcard(deck, subId, front, back) },
+                                onToggleBookmark = { vm.toggleBookmark(it) },
+                                onSetErrorTag = { qid, tag -> vm.setErrorTag(qid, tag) },
+                                onSetTimedMode = { vm.setTimedMode(it) },
+                                onSubmitExam = { vm.submitTimedExam() },
+                                onToggleRapid = { vm.toggleRapidRevision() },
+                                onToggleBuzzLinks = { vm.toggleBuzzLinks() },
+                                onOpenBuzzword = { vm.openBuzzword(it) },
+                                onOpenImage = { vm.openImageLightbox(it) },
+                                onOpenImport = { showImportDialog = true },
+                                onOpenVideoUrl = { title, url ->
+                                    vm.selectVideo(
+                                        CoreBtrVideo(
+                                            id = "qvid_${url.hashCode()}",
+                                            title = title,
+                                            blockId = "",
+                                            subject = "QBank Explanation",
+                                            driveId = "",
+                                            size = "Explanation",
+                                            customUrl = url
+                                        )
+                                    )
+                                    mediaSection = "videos"
+                                    activeTab = PrimaryTab.MEDIA
                                 }
-                            },
-                            onDrillWeakest = { subId ->
-                                vm.launchWeakestDrill(subId) { activeTab = PrimaryTab.STUDY }
-                            },
-                            onLaunchAutopsyDrill = { tag, label ->
-                                vm.launchErrorTagAutopsyDrill(tag, label) { activeTab = PrimaryTab.STUDY }
-                            },
-                            onFetchArticle = { vm.fetchArticleFromUrl(it) },
-                            onPasteArticle = { t, u, b -> vm.savePastedArticle(t, u, b) },
-                            onTogglePinArticle = { vm.toggleArticlePin(it) },
-                            onDeleteArticle = { vm.deleteArticle(it) },
-                            onCreateCardFromArticle = { f, b -> vm.addFlashcard("Medical Articles", "medicine", f, b) },
-                            onPushConceptToFlashcard = { label, pearl -> vm.pushConceptToFlashcard(label, pearl) },
-                            onLaunchCustomBlock = { title, ids, timed ->
-                                vm.launchCustomBlock(title, ids, timed)
-                                activeTab = PrimaryTab.STUDY
-                            },
-                            onOpenSubjectInStudy = { subId ->
-                                vm.openSubjectInStudy(subId)
-                                activeTab = PrimaryTab.STUDY
-                            },
-                            onOpenBuzzword = { vm.openBuzzword(it) },
-                            onOpenImport = { showImportDialog = true },
-                            onUpdateModuleMeta = { id, t, i, s, v -> vm.updateModuleMetadata(id, t, i, s, v) },
-                            onDeleteModule = { vm.deleteModule(it) },
-                            onDeduplicate = { vm.deduplicateQuestions() },
-                            onExportVault = { uri, pin -> vm.exportEncryptedVault(uri, pin) },
-                            onRestoreVault = { uri, pin -> vm.restoreEncryptedVault(uri, pin) },
-                            onOptimizeMemory = { vm.optimizeMemoryCache() },
-                            onResetProgress = { vm.resetProgressOnly() },
-                            onWipeAll = { vm.wipeAllImportedData() }
-                        )
+                            )
+                        }
+
+                        PrimaryTab.CARDS -> {
+                            val totalFlashcardCount by vm.totalFlashcardCount.collectAsStateWithLifecycle()
+                            val dueFlashcardCount by vm.dueFlashcardCount.collectAsStateWithLifecycle()
+                            val deckSummaries by vm.deckSummaries.collectAsStateWithLifecycle()
+                            FlashcardsScreen(
+                                isTablet = isTablet,
+                                totalFlashcardCount = totalFlashcardCount,
+                                dueFlashcardCount = dueFlashcardCount,
+                                deckSummaries = deckSummaries,
+                                observeQueue = { deck, status, query -> vm.observeFlashcardQueueFlow(deck, status, query) },
+                                onRateCard = { card, grade -> vm.rateFlashcard(card, grade) },
+                                onAddCard = { deck, sub, front, back -> vm.addFlashcard(deck, sub, front, back) },
+                                onDeleteCard = { vm.deleteFlashcard(it) },
+                                onResetDeck = { vm.resetFlashcardDeck(it) },
+                                onOpenImport = { showImportDialog = true }
+                            )
+                        }
+
+                        PrimaryTab.MEDIA -> {
+                            val activeVideo by vm.activeVideo.collectAsStateWithLifecycle()
+                            val customVideos by vm.customVideos.collectAsStateWithLifecycle()
+                            val videoNotes by vm.videoNotes.collectAsStateWithLifecycle()
+                            MediaScreen(
+                                isTablet = isTablet,
+                                initialSection = mediaSection,
+                                activeVideo = activeVideo,
+                                customVideos = customVideos,
+                                videoNotes = videoNotes,
+                                pdfViewModel = pdfVm,
+                                onSelectVideo = { vm.selectVideo(it) },
+                                onAddCustomVideo = { t, s, u -> vm.addCustomVideo(t, s, u) },
+                                onSaveVideoNote = { id, text -> vm.saveVideoNote(id, text) },
+                                onAddVideoBookmark = { id, ts, lbl -> vm.addVideoBookmark(id, ts, lbl) },
+                                onDownloadVideo = { vm.downloadVideoOffline(it) },
+                                onEnterPip = onEnterPip,
+                                onRecordLog = { vm.recordTransferLog(it) },
+                                onToast = { vm.showToast(it) }
+                            )
+                        }
+
+                        PrimaryTab.TOOLS -> {
+                            val subjectAggregates by vm.subjectAggregates.collectAsStateWithLifecycle()
+                            val subjectProgressAggregates by vm.subjectProgressAggregates.collectAsStateWithLifecycle()
+                            val activeSessionProgress by vm.activeSessionProgress.collectAsStateWithLifecycle()
+                            val errorTagAutopsy by vm.errorTagAutopsy.collectAsStateWithLifecycle()
+                            val globalProgressSummary by vm.globalProgressSummary.collectAsStateWithLifecycle()
+                            val articles by vm.articles.collectAsStateWithLifecycle()
+                            val modules by vm.modules.collectAsStateWithLifecycle()
+                            val storageStats by vm.storageStats.collectAsStateWithLifecycle()
+                            val downloadHistory by vm.downloadHistory.collectAsStateWithLifecycle()
+                            ToolsHubScreen(
+                                isTablet = isTablet,
+                                activeTool = activeTool,
+                                onSelectTool = { activeTool = it },
+                                totalQuestionCount = totalQuestionCount,
+                                subjectAggregates = subjectAggregates,
+                                subjectProgressAggregates = subjectProgressAggregates,
+                                progressList = activeSessionProgress,
+                                flashcards = emptyList(),
+                                errorTagAutopsy = errorTagAutopsy,
+                                globalProgressSummary = globalProgressSummary,
+                                articles = articles,
+                                modules = modules,
+                                storageStats = storageStats,
+                                downloadHistory = downloadHistory,
+                                onLoadBuzzwords = { vm.loadBuzzwordProjectionsAsync() },
+                                onCountCustomBlock = { s, i, v, st -> vm.countCustomBlockAsync(s, i, v, st) },
+                                onLaunchCustomBlockFiltered = { title, s, i, v, st, lim, timed ->
+                                    vm.launchCustomBlockFiltered(title, s, i, v, st, lim, timed) {
+                                        activeTab = PrimaryTab.STUDY
+                                    }
+                                },
+                                onDrillWeakest = { subId ->
+                                    vm.launchWeakestDrill(subId) { activeTab = PrimaryTab.STUDY }
+                                },
+                                onLaunchAutopsyDrill = { tag, label ->
+                                    vm.launchErrorTagAutopsyDrill(tag, label) { activeTab = PrimaryTab.STUDY }
+                                },
+                                onFetchArticle = { vm.fetchArticleFromUrl(it) },
+                                onPasteArticle = { t, u, b -> vm.savePastedArticle(t, u, b) },
+                                onTogglePinArticle = { vm.toggleArticlePin(it) },
+                                onDeleteArticle = { vm.deleteArticle(it) },
+                                onCreateCardFromArticle = { f, b -> vm.addFlashcard("Medical Articles", "medicine", f, b) },
+                                onPushConceptToFlashcard = { label, pearl -> vm.pushConceptToFlashcard(label, pearl) },
+                                onLaunchCustomBlock = { title, ids, timed ->
+                                    vm.launchCustomBlock(title, ids, timed)
+                                    activeTab = PrimaryTab.STUDY
+                                },
+                                onOpenSubjectInStudy = { subId ->
+                                    vm.openSubjectInStudy(subId)
+                                    activeTab = PrimaryTab.STUDY
+                                },
+                                onOpenBuzzword = { vm.openBuzzword(it) },
+                                onOpenImport = { showImportDialog = true },
+                                onUpdateModuleMeta = { id, t, i, s, v -> vm.updateModuleMetadata(id, t, i, s, v) },
+                                onDeleteModule = { vm.deleteModule(it) },
+                                onDeduplicate = { vm.deduplicateQuestions() },
+                                onExportVault = { uri, pin -> vm.exportEncryptedVault(uri, pin) },
+                                onRestoreVault = { uri, pin -> vm.restoreEncryptedVault(uri, pin) },
+                                onOptimizeMemory = { vm.optimizeMemoryCache() },
+                                onResetProgress = { vm.resetProgressOnly() },
+                                onWipeAll = { vm.wipeAllImportedData() }
+                            )
+                        }
                     }
                     }
 
