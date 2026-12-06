@@ -251,39 +251,18 @@ fun FocusForestDialog(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(236.dp)
-                                .spatialTilt3D(maxDegrees = 6f),
+                            modifier = Modifier.size(216.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            // Photorealistic 3D Bioluminescent Bonsai Terrarium Render
-                            androidx.compose.foundation.Image(
-                                painter = androidx.compose.ui.res.painterResource(id = com.medatlas.qbank.R.drawable.render_focus_bonsai_3d),
-                                contentDescription = "3D Bioluminescent Focus Bonsai Terrarium",
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(196.dp)
-                                    .clip(CircleShape)
-                                    .border(
-                                        1.dp,
-                                        Brush.linearGradient(
-                                            listOf(
-                                                Color.White.copy(alpha = 0.32f),
-                                                sp.leafPrimary.copy(alpha = 0.55f),
-                                                Color.White.copy(alpha = 0.06f)
-                                            )
-                                        ),
-                                        CircleShape
-                                    )
-                            )
-
-                            // Sleek Optical Progress Halo Ring around the 3D Crystal Terrarium
                             Canvas(modifier = Modifier.fillMaxSize()) {
+                                val cx = size.width / 2f
+                                val cy = size.height / 2f
                                 val stroke = 6.dp.toPx()
                                 val pad = stroke + 6.dp.toPx()
                                 val arcSize = Size(size.width - pad * 2, size.height - pad * 2)
+
                                 drawArc(
-                                    color = studio.track.copy(alpha = 0.55f),
+                                    color = studio.track,
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
@@ -293,7 +272,7 @@ fun FocusForestDialog(
                                 )
                                 val sweep = if (focus.isRunning) (360f * progress).coerceAtLeast(14f) else 270f
                                 drawArc(
-                                    brush = Brush.sweepGradient(listOf(sp.leafSecondary, sp.leafPrimary, studio.primary)),
+                                    color = sp.leafPrimary,
                                     startAngle = -90f,
                                     sweepAngle = sweep,
                                     useCenter = false,
@@ -301,6 +280,18 @@ fun FocusForestDialog(
                                     size = arcSize,
                                     style = Stroke(width = stroke, cap = StrokeCap.Round)
                                 )
+
+                                // Crisp Architectural Vector Bonsai Silhouette (0ms decode, zero blur)
+                                val lineStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                                val g = if (focus.isRunning) (0.45f + progress * 0.55f) else 0.90f
+                                val baseY = size.height * 0.72f
+                                val topY = baseY - (56f * g).dp.toPx()
+                                drawLine(studio.border, Offset(cx - 28.dp.toPx(), baseY), Offset(cx + 28.dp.toPx(), baseY), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                                drawLine(sp.leafSecondary, Offset(cx, baseY), Offset(cx, topY), strokeWidth = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                                drawCircle(sp.leafPrimary.copy(alpha = 0.16f), radius = (32f * g).dp.toPx(), center = Offset(cx, topY - 4.dp.toPx()))
+                                drawCircle(sp.leafPrimary, radius = (32f * g).dp.toPx(), center = Offset(cx, topY - 4.dp.toPx()), style = lineStroke)
+                                drawCircle(studio.primary, radius = (18f * g).dp.toPx(), center = Offset(cx - 18.dp.toPx(), topY + 12.dp.toPx()), style = lineStroke)
+                                drawCircle(sp.blossomColor, radius = (16f * g).dp.toPx(), center = Offset(cx + 20.dp.toPx(), topY + 10.dp.toPx()), style = lineStroke)
                             }
 
                             Text(

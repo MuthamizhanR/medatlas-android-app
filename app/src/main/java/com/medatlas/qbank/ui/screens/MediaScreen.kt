@@ -185,36 +185,14 @@ fun MediaScreen(
 
         if (section == "pdf") {
             Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                com.medatlas.qbank.ui.components.Spatial3DHeroStage(
-                    drawableRes = com.medatlas.qbank.R.drawable.render_spen_folio_3d,
-                    contentDescription = "3D Titanium S-Pen & Frosted Glass Anatomy Folio",
-                    height = if (isTablet) 118.dp else 98.dp,
-                    accentColor = studio.gold,
-                    cornerRadius = 20.dp,
+                com.medatlas.qbank.ui.components.VectorSectionHeaderCard(
+                    eyebrow = "S-PEN VECTOR PDF FOLIO",
+                    title = "Stylus Ink & Offline PDF Library",
+                    subtitle = "Zero-lag S-Pen annotations, highlighters & local textbook vault",
+                    accent = studio.gold,
+                    motif = "stylus",
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                ) { _ ->
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        Text(
-                            text = "S-PEN SPATIAL PDF FOLIO",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            color = studio.gold
-                        )
-                        Text(
-                            text = "Zero-Lag Stylus Ink & Offline PDF Library",
-                            fontFamily = NewsreaderFamily,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
-                        )
-                    }
-                }
+                )
                 PdfStudioPane(
                     pdfViewModel = pdfViewModel,
                     onRecordLog = onRecordLog,
@@ -239,7 +217,7 @@ fun MediaScreen(
                 modifier = Modifier.weight(1f)
             )
         } else {
-            // CoreBTR Catalog & 6-Week Schedule with 3D Cinema Theater Hero Stage
+            // CoreBTR Catalog & 6-Week Schedule with Pure-Vector Cinema Header
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -247,46 +225,13 @@ fun MediaScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                com.medatlas.qbank.ui.components.Spatial3DHeroStage(
-                    drawableRes = com.medatlas.qbank.R.drawable.render_cinema_hall_3d,
-                    contentDescription = "3D Surgical Cinema & Spatial Lecture Hall",
-                    height = if (isTablet) 162.dp else 132.dp,
-                    accentColor = studio.primary,
-                    cornerRadius = 24.dp
-                ) { _ ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(if (isTablet) 20.dp else 16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "MEDIA3 SPATIAL LECTURE CINEMA",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            color = studio.primary
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Clinical Video Theater & Live Notes",
-                                fontFamily = NewsreaderFamily,
-                                fontSize = if (isTablet) 24.sp else 20.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White
-                            )
-                            Text(
-                                text = "${allVideos.size} lectures · Split View, Theater, Full Notes Focus & S-Pen PDF",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 10.sp,
-                                color = Color.White.copy(alpha = 0.78f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
+                com.medatlas.qbank.ui.components.VectorSectionHeaderCard(
+                    eyebrow = "MEDIA3 LECTURE CINEMA",
+                    title = "Clinical Video Theater & Live Notes",
+                    subtitle = "${allVideos.size} lectures · Split View, Theater, Full Notes Focus & S-Pen PDF",
+                    accent = studio.primary,
+                    motif = "cinema"
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

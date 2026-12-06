@@ -71,8 +71,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.medatlas.qbank.data.CurriculumCatalog
-import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.FocusSessionEntity
+import com.medatlas.qbank.data.JarvisOrchestratorState
 import com.medatlas.qbank.data.MedicalSubject
 import com.medatlas.qbank.data.QuestionProgressEntity
 import com.medatlas.qbank.data.RetentionSnapshot
@@ -82,13 +82,11 @@ import com.medatlas.qbank.data.SubjectCardCountRow
 import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.ui.components.AppleMusicSubjectCoverCard
 import com.medatlas.qbank.ui.components.AuroraBentoSubjectCard
-import com.medatlas.qbank.ui.components.AuroraHeroSpotlightCard
-import com.medatlas.qbank.ui.components.DopamineHeaderStrip
 import com.medatlas.qbank.ui.components.FluidSegmentDock
+import com.medatlas.qbank.ui.components.JarvisHomePulseCard
 import com.medatlas.qbank.ui.components.ManhattanMedicalCitySection
 import com.medatlas.qbank.ui.components.OxygenBentoCard
 import com.medatlas.qbank.ui.components.OxygenControlTile
-import com.medatlas.qbank.ui.components.OxygenPopButton
 import com.medatlas.qbank.ui.components.OxygenPopOutlinedButton
 import com.medatlas.qbank.ui.components.SkylineBuildingModel
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
@@ -127,6 +125,10 @@ fun AtlasScreen(
     activeSessionProgress: List<QuestionProgressEntity>,
     focusSessions: List<FocusSessionEntity>,
     retention: RetentionSnapshot = RetentionSnapshot(),
+    jarvis: JarvisOrchestratorState = JarvisOrchestratorState(),
+    onOpenJarvis: () -> Unit = {},
+    onRunSentinelAudit: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onOpenSubject: (String) -> Unit,
     onResumeStudy: () -> Unit,
     onStartDailyRounds: () -> Unit = {},
@@ -173,7 +175,8 @@ fun AtlasScreen(
         if (cityTrack == "usmle") CurriculumCatalog.USMLE_SUBJECTS else CurriculumCatalog.SUBJECTS
     }
 
-    val subjectRows = remember(filteredAggs, filteredProgAggs, cardsBySubject, loadedOnly, sortKey, activeTrackSubjects) {
+    val focusSubId = jarvis.layout.focusSubjectId
+    val subjectRows = remember(filteredAggs, filteredProgAggs, cardsBySubject, loadedOnly, sortKey, activeTrackSubjects, focusSubId) {
         val bySub = filteredAggs.groupBy { it.subjectId }
         val progBySub = filteredProgAggs.groupBy { it.subjectId }
         val base = activeTrackSubjects.map { sub ->
@@ -197,13 +200,16 @@ fun AtlasScreen(
         }.let { rows ->
             if (loadedOnly) rows.filter { it.total > 0 } else rows
         }
-        when (sortKey) {
+        val sorted = when (sortKey) {
             "questions_desc" -> base.sortedByDescending { it.total }
             "accuracy_asc" -> base.sortedWith(compareBy<SubjectStats> { it.attempted == 0 }.thenBy { it.accuracy })
             "accuracy_desc" -> base.sortedByDescending { it.accuracy }
             "name_asc" -> base.sortedBy { it.subject.name }
             else -> base
         }
+        if (!focusSubId.isNullOrBlank() && sortKey == "curriculum") {
+            sorted.sortedByDescending { it.subject.id == focusSubId }
+        } else sorted
     }
 
     val skylineBuildings = remember(subjectRows) {
@@ -261,683 +267,701 @@ fun AtlasScreen(
         (if (loaded.isNotEmpty()) loaded else subjectRows).take(8)
     }
 
+    val isCompact = jarvis.layout.layoutDensity == "compact"
+    val sectionSpacing = when (jarvis.layout.layoutDensity) {
+        "compact" -> 12.dp
+        "zen" -> 22.dp
+        else -> 16.dp
+    }
+    val orderedSections = remember(jarvis.layout.sectionOrder) {
+        val valid = jarvis.layout.sectionOrder.distinct()
+        if (valid.isEmpty()) listOf("jarvis_pulse", "vector_skyline", "quick_launch", "metrics_strip", "subject_catalog")
+        else valid
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = if (isTablet) 280.dp else 300.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Transparent)
+            .background(studio.canvas)
             .testTag("atlas_grid"),
         contentPadding = PaddingValues(
-            start = if (isTablet) 24.dp else 16.dp,
-            end = if (isTablet) 24.dp else 16.dp,
-            top = 18.dp,
+            start = if (isTablet) 24.dp else 14.dp,
+            end = if (isTablet) 24.dp else 14.dp,
+            top = if (isCompact) 12.dp else 16.dp,
             bottom = 96.dp
         ),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (isCompact) 12.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(sectionSpacing)
     ) {
-        // 0. Dr. Atlas — Photorealistic 3D Attending Physician Mentor + Streak/XP/Quests
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            DopamineHeaderStrip(
-                retention = retention,
-                isTablet = isTablet,
-                totalQuestions = totalQuestionCount,
-                dueFlashcards = dueFlashcardCount,
-                onQuickRounds = onStartDailyRounds
-            )
-        }
-
-        // 0B. Photorealistic 3D Manhattan Medical City (INI-CET 19 Towers) <-> USMLE Biomedical Campus (14 Towers)
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            ManhattanMedicalCitySection(
-                isTablet = isTablet,
-                track = cityTrack,
-                onTrackChange = { next ->
-                    cityTrack = next
-                    selectedBuildingId = null
-                },
-                buildings = skylineBuildings,
-                selectedBuildingId = selectedBuildingId,
-                onSelectBuilding = { selectedBuildingId = it },
-                onEnterBuilding = { subId -> onOpenSubject(subId) },
-                onOpenImport = onOpenImport
-            )
-        }
-
-        // 1. Clean Swiss-Aligned Spatial Studio Quick-Launch Grid
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                // Spatial Frosted Glass Quick-Action Bento Tiles (strict equal widths & heights)
-                if (isTablet) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        OxygenControlTile(
-                            title = "Video Theater",
-                            subtitle = "Split Notes + Media3",
-                            icon = Icons.Outlined.PlayCircleOutline,
-                            accentColor = studio.primary,
-                            badge = "HD",
-                            onClick = onNavigateVideos,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OxygenControlTile(
-                            title = "S-Pen PDF Studio",
-                            subtitle = "Annotate & Ink",
-                            icon = Icons.Outlined.PictureAsPdf,
-                            accentColor = studio.emerald,
-                            badge = "INK",
-                            onClick = onNavigatePdf,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OxygenControlTile(
-                            title = "FSRS Flashcards",
-                            subtitle = "$dueFlashcardCount due today",
-                            icon = Icons.Outlined.Style,
-                            accentColor = studio.gold,
-                            badge = if (dueFlashcardCount > 0) "$dueFlashcardCount" else "ALL",
-                            onClick = onNavigateCards,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OxygenControlTile(
-                            title = "Exam Builder",
-                            subtitle = "NEET-PG / INI-CET",
-                            icon = Icons.Outlined.Tune,
-                            accentColor = studio.rose,
-                            badge = "SIM",
-                            onClick = onNavigateBuilder,
-                            modifier = Modifier.weight(1f)
+        // Dynamically ordered Home layout sections controlled in real time by JARVIS UI Remodeler
+        orderedSections.forEach { sectionKey ->
+            when (sectionKey) {
+                "jarvis_pulse" -> {
+                    item(key = "sec_jarvis_pulse", span = { GridItemSpan(maxLineSpan) }) {
+                        JarvisHomePulseCard(
+                            jarvis = jarvis,
+                            retention = retention,
+                            isTablet = isTablet,
+                            onOpenJarvis = onOpenJarvis,
+                            onRunSentinelAudit = onRunSentinelAudit,
+                            onOpenSettings = onOpenSettings,
+                            onQuickRounds = onStartDailyRounds
                         )
                     }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OxygenControlTile(
-                                title = "Video Theater",
-                                subtitle = "Split Notes",
-                                icon = Icons.Outlined.PlayCircleOutline,
-                                accentColor = studio.primary,
-                                onClick = onNavigateVideos,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OxygenControlTile(
-                                title = "PDF Studio",
-                                subtitle = "S-Pen Ink",
-                                icon = Icons.Outlined.PictureAsPdf,
-                                accentColor = studio.emerald,
-                                onClick = onNavigatePdf,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OxygenControlTile(
-                                title = "Flashcards",
-                                subtitle = "$dueFlashcardCount due",
-                                icon = Icons.Outlined.Style,
-                                accentColor = studio.gold,
-                                onClick = onNavigateCards,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OxygenControlTile(
-                                title = "Exam Builder",
-                                subtitle = "Timed Sim",
-                                icon = Icons.Outlined.Tune,
-                                accentColor = studio.rose,
-                                onClick = onNavigateBuilder,
-                                modifier = Modifier.weight(1f)
+                }
+
+                "vector_skyline" -> {
+                    if (jarvis.layout.showSkyline) {
+                        item(key = "sec_vector_skyline", span = { GridItemSpan(maxLineSpan) }) {
+                            ManhattanMedicalCitySection(
+                                isTablet = isTablet,
+                                track = cityTrack,
+                                buildings = skylineBuildings,
+                                selectedBuildingId = selectedBuildingId,
+                                focusSubjectId = jarvis.layout.focusSubjectId,
+                                compact = isCompact,
+                                onTrackChange = { next ->
+                                    cityTrack = next
+                                    selectedBuildingId = null
+                                },
+                                onSelectBuilding = { selectedBuildingId = it },
+                                onEnterBuilding = { subId -> onOpenSubject(subId) },
+                                onOpenImport = onOpenImport
                             )
                         }
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OxygenPopOutlinedButton("Analytics", onNavigateGraph, icon = Icons.Outlined.Hub, accentColor = studio.primary, compact = true)
-                    OxygenPopOutlinedButton("High-Yield Articles", onNavigateArticles, icon = Icons.Outlined.Article, accentColor = studio.gold, compact = true)
-                    OxygenPopOutlinedButton("Vault & Library", onNavigateLibrary, icon = Icons.Outlined.FolderOpen, accentColor = studio.emerald, compact = true)
-                }
-            }
-        }
-
-        // 1B. Apple Music "Jump Back In" Album-Cover Subject Carousel
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "JUMP BACK IN",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.4.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = studio.inkMuted
-                    )
-                    Text(
-                        text = "SPATIAL COVERS · ${spotlightSubjects.size}",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        color = studio.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    lazyRowItems(spotlightSubjects, key = { "cover_${it.subject.id}" }) { row ->
-                        AppleMusicSubjectCoverCard(
-                            code = row.subject.code,
-                            name = row.subject.name,
-                            questionCount = row.total,
-                            accuracy = row.accuracy,
-                            coverage = row.coverage,
-                            accent = row.subject.color,
-                            onClick = { onOpenSubject(row.subject.id) }
-                        )
-                    }
-                }
-            }
-        }
-
-        // 2. Clean Editorial Metric Strip (Zero Telemetry Clutter)
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            if (isTablet) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    StitchTelemetryCard(
-                        modifier = Modifier.weight(1f),
-                        label = "Questions",
-                        value = filteredQuestionTotal.toString(),
-                        sub = "$chapterCountTotal chapters · ${modules.size} modules",
-                        accent = studio.primary,
-                        progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.06f, 1f)
-                    )
-                    StitchTelemetryCard(
-                        modifier = Modifier.weight(1f),
-                        label = "Accuracy",
-                        value = if (totalAttempted > 0) "$overallAcc%" else "—",
-                        sub = "$totalAttempted attempted · $totalCorrect correct",
-                        accent = studio.emerald,
-                        progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
-                    )
-                    StitchTelemetryCard(
-                        modifier = Modifier.weight(1f),
-                        label = "Due Flashcards",
-                        value = dueFlashcardCount.toString(),
-                        sub = "$totalFlashcardCount total cards",
-                        accent = studio.gold,
-                        progress = if (totalFlashcardCount == 0) 0f else (dueFlashcardCount.toFloat() / totalFlashcardCount).coerceIn(0.06f, 1f),
-                        onClick = onNavigateCards
-                    )
-                    StitchTelemetryCard(
-                        modifier = Modifier.weight(1f),
-                        label = "Focus Today",
-                        value = "${todayFocusMins}m",
-                        sub = "$todayTrees sessions logged",
-                        accent = studio.primary,
-                        progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    StitchTelemetryCard(
-                        modifier = Modifier.width(168.dp),
-                        label = "Questions",
-                        value = filteredQuestionTotal.toString(),
-                        sub = "$chapterCountTotal chapters",
-                        accent = studio.primary,
-                        progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.06f, 1f)
-                    )
-                    StitchTelemetryCard(
-                        modifier = Modifier.width(168.dp),
-                        label = "Accuracy",
-                        value = if (totalAttempted > 0) "$overallAcc%" else "—",
-                        sub = "$totalAttempted attempted",
-                        accent = studio.emerald,
-                        progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
-                    )
-                    StitchTelemetryCard(
-                        modifier = Modifier.width(162.dp),
-                        label = "Due Cards",
-                        value = dueFlashcardCount.toString(),
-                        sub = "$totalFlashcardCount total",
-                        accent = studio.gold,
-                        progress = if (totalFlashcardCount == 0) 0f else (dueFlashcardCount.toFloat() / totalFlashcardCount).coerceIn(0.06f, 1f),
-                        onClick = onNavigateCards
-                    )
-                    StitchTelemetryCard(
-                        modifier = Modifier.width(162.dp),
-                        label = "Focus Today",
-                        value = "${todayFocusMins}m",
-                        sub = "$todayTrees sessions",
-                        accent = studio.primary,
-                        progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
-                    )
-                }
-            }
-        }
-
-        // 3. Active Session in Memory Spotlight (or Clean Real-State Onboarding Card when empty)
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            if (activeSessionStats != null) {
-                val (att, acc, estMins) = activeSessionStats
-                val subMeta = CurriculumCatalog.SUBJECT_BY_ID[study.subjectId]
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = studio.card,
-                    border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.30f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        studio.primary.copy(alpha = if (studio.isLight) 0.05f else 0.08f),
-                                        Color.Transparent,
-                                        studio.emerald.copy(alpha = if (studio.isLight) 0.04f else 0.06f)
-                                    )
-                                )
-                            )
-                            .padding(18.dp)
-                    ) {
+                "quick_launch" -> {
+                    item(key = "sec_quick_launch", span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            if (isTablet) {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Box(
-                                        Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(studio.primary)
+                                    OxygenControlTile(
+                                        title = "Video Theater",
+                                        subtitle = "Split Notes + Media3",
+                                        icon = Icons.Outlined.PlayCircleOutline,
+                                        accentColor = studio.primary,
+                                        badge = "HD",
+                                        onClick = onNavigateVideos,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    Text(
-                                        text = "ACTIVE SESSION IN MEMORY",
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontSize = 10.5.sp,
-                                        letterSpacing = 1.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = studio.primary
+                                    OxygenControlTile(
+                                        title = "S-Pen PDF Studio",
+                                        subtitle = "Annotate & Ink",
+                                        icon = Icons.Outlined.PictureAsPdf,
+                                        accentColor = studio.emerald,
+                                        badge = "INK",
+                                        onClick = onNavigatePdf,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OxygenControlTile(
+                                        title = "FSRS Flashcards",
+                                        subtitle = "$dueFlashcardCount due today",
+                                        icon = Icons.Outlined.Style,
+                                        accentColor = studio.gold,
+                                        badge = if (dueFlashcardCount > 0) "$dueFlashcardCount" else "ALL",
+                                        onClick = onNavigateCards,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OxygenControlTile(
+                                        title = "Exam Builder",
+                                        subtitle = "NEET-PG / INI-CET",
+                                        icon = Icons.Outlined.Tune,
+                                        accentColor = studio.rose,
+                                        badge = "SIM",
+                                        onClick = onNavigateBuilder,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = studio.elevated
-                                ) {
-                                    Text(
-                                        text = subMeta?.code ?: "BLOCK",
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontSize = 10.sp,
-                                        color = studio.inkMuted,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        OxygenControlTile(
+                                            title = "Video Theater",
+                                            subtitle = "Split Notes",
+                                            icon = Icons.Outlined.PlayCircleOutline,
+                                            accentColor = studio.primary,
+                                            onClick = onNavigateVideos,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OxygenControlTile(
+                                            title = "PDF Studio",
+                                            subtitle = "S-Pen Ink",
+                                            icon = Icons.Outlined.PictureAsPdf,
+                                            accentColor = studio.emerald,
+                                            onClick = onNavigatePdf,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        OxygenControlTile(
+                                            title = "Flashcards",
+                                            subtitle = "$dueFlashcardCount due",
+                                            icon = Icons.Outlined.Style,
+                                            accentColor = studio.gold,
+                                            onClick = onNavigateCards,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OxygenControlTile(
+                                            title = "Exam Builder",
+                                            subtitle = "Timed Sim",
+                                            icon = Icons.Outlined.Tune,
+                                            accentColor = studio.rose,
+                                            onClick = onNavigateBuilder,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
 
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    text = "${subMeta?.name ?: "Study"} · ${study.subtitle}",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 11.5.sp,
-                                    color = studio.inkMuted
-                                )
-                                Text(
-                                    text = study.title,
-                                    fontFamily = NewsreaderFamily,
-                                    fontSize = 23.sp,
-                                    lineHeight = 29.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = studio.ink,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                SessionSubTile(
-                                    modifier = Modifier.weight(1f),
-                                    label = "Progress",
-                                    value = "Q ${study.currentIndex + 1} / ${study.questionIds.size}",
-                                    valueColor = studio.ink
-                                )
-                                SessionSubTile(
-                                    modifier = Modifier.weight(1f),
-                                    label = "Block Acc.",
-                                    value = if (att > 0) "$acc%" else "—",
-                                    valueColor = if (acc >= 70) studio.emerald else studio.gold
-                                )
-                                SessionSubTile(
-                                    modifier = Modifier.weight(1f),
-                                    label = "Est. Time",
-                                    value = "${estMins}m left",
-                                    valueColor = studio.ink
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                OxygenPopOutlinedButton("Analytics", onNavigateGraph, icon = Icons.Outlined.Hub, accentColor = studio.primary, compact = true)
+                                OxygenPopOutlinedButton("High-Yield Articles", onNavigateArticles, icon = Icons.Outlined.Article, accentColor = studio.gold, compact = true)
+                                OxygenPopOutlinedButton("Vault & Library", onNavigateLibrary, icon = Icons.Outlined.FolderOpen, accentColor = studio.emerald, compact = true)
+                            }
+                        }
+                    }
+
+                    // Active Session in Memory Spotlight (or Clean Onboarding Card)
+                    item(key = "sec_active_session", span = { GridItemSpan(maxLineSpan) }) {
+                        if (activeSessionStats != null) {
+                            val (att, acc, estMins) = activeSessionStats
+                            val subMeta = CurriculumCatalog.SUBJECT_BY_ID[study.subjectId]
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = studio.card,
+                                border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Outlined.Bolt,
-                                        contentDescription = null,
-                                        tint = studio.inkMuted,
-                                        modifier = Modifier.size(15.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                        ) {
+                                            Box(
+                                                Modifier
+                                                    .size(8.dp)
+                                                    .clip(CircleShape)
+                                                    .background(studio.primary)
+                                            )
+                                            Text(
+                                                text = "ACTIVE SESSION IN MEMORY",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 10.5.sp,
+                                                letterSpacing = 1.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = studio.primary
+                                            )
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = studio.elevated
+                                        ) {
+                                            Text(
+                                                text = subMeta?.code ?: "BLOCK",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 10.sp,
+                                                color = studio.inkMuted,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(
+                                            text = "${subMeta?.name ?: "Study"} · ${study.subtitle}",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 11.5.sp,
+                                            color = studio.inkMuted
+                                        )
+                                        Text(
+                                            text = study.title,
+                                            fontFamily = NewsreaderFamily,
+                                            fontSize = 22.sp,
+                                            lineHeight = 28.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = studio.ink,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        SessionSubTile(
+                                            modifier = Modifier.weight(1f),
+                                            label = "Progress",
+                                            value = "Q ${study.currentIndex + 1} / ${study.questionIds.size}",
+                                            valueColor = studio.ink
+                                        )
+                                        SessionSubTile(
+                                            modifier = Modifier.weight(1f),
+                                            label = "Block Acc.",
+                                            value = if (att > 0) "$acc%" else "—",
+                                            valueColor = if (acc >= 70) studio.emerald else studio.gold
+                                        )
+                                        SessionSubTile(
+                                            modifier = Modifier.weight(1f),
+                                            label = "Est. Time",
+                                            value = "${estMins}m left",
+                                            valueColor = studio.ink
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Bolt,
+                                                contentDescription = null,
+                                                tint = studio.inkMuted,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Text(
+                                                text = "Saved state pinned offline",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 11.sp,
+                                                color = studio.inkMuted
+                                            )
+                                        }
+                                        Button(
+                                            onClick = onResumeStudy,
+                                            modifier = Modifier.testTag("atlas_resume_study_button"),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = studio.primary,
+                                                contentColor = studio.onPrimary
+                                            ),
+                                            shape = RoundedCornerShape(14.dp),
+                                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
+                                        ) {
+                                            Text(
+                                                "Resume Practice",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 13.sp
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = studio.card,
+                                border = BorderStroke(1.dp, studio.border),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(18.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(
+                                                Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(studio.primary)
+                                            )
+                                            Text(
+                                                text = if (totalQuestionCount == 0) "READY FOR OFFLINE STUDY VAULTS" else "START A PRACTICE BLOCK",
+                                                fontFamily = JetBrainsMonoFamily,
+                                                fontSize = 10.sp,
+                                                letterSpacing = 1.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = studio.primary
+                                            )
+                                        }
+                                        Text(
+                                            text = if (totalQuestionCount == 0) "Import QBank HTML, JSON, TSV, or Anki .apkg"
+                                            else "Tap any specialty tower to launch Tutor or Timed (+4/-1) mode",
+                                            fontFamily = NewsreaderFamily,
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = studio.ink
+                                        )
+                                        Text(
+                                            text = "Files parse locally in Room SQLite, or jump straight into your 37 CoreBTR lectures, S-Pen PDFs, and starter FSRS cards.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = studio.inkMuted
+                                        )
+                                    }
+                                    Spacer(Modifier.width(14.dp))
+                                    OutlinedButton(
+                                        onClick = onNavigateLibrary,
+                                        modifier = Modifier.testTag("empty_restore_button"),
+                                        border = BorderStroke(1.dp, studio.border),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp), tint = studio.primary)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Vault", color = studio.ink)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Pure-Vector "Jump Back In" Subject Deck Carousel
+                    if (!isCompact) {
+                        item(key = "sec_jump_back_in", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
-                                        text = "Saved state pinned offline",
+                                        text = "JUMP BACK IN",
                                         fontFamily = JetBrainsMonoFamily,
                                         fontSize = 11.sp,
+                                        letterSpacing = 1.4.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = studio.inkMuted
+                                    )
+                                    Text(
+                                        text = "VECTOR COVERS · ${spotlightSubjects.size}",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 10.sp,
+                                        color = studio.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    lazyRowItems(spotlightSubjects, key = { "cover_${it.subject.id}" }) { row ->
+                                        AppleMusicSubjectCoverCard(
+                                            code = row.subject.code,
+                                            name = row.subject.name,
+                                            questionCount = row.total,
+                                            accuracy = row.accuracy,
+                                            coverage = row.coverage,
+                                            accent = row.subject.color,
+                                            subjectId = row.subject.id,
+                                            onClick = { onOpenSubject(row.subject.id) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                "metrics_strip" -> {
+                    if (jarvis.layout.showMetrics) {
+                        item(key = "sec_metrics_strip", span = { GridItemSpan(maxLineSpan) }) {
+                            if (isTablet) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.weight(1f),
+                                        label = "Questions",
+                                        value = filteredQuestionTotal.toString(),
+                                        sub = "$chapterCountTotal chapters · ${modules.size} modules",
+                                        accent = studio.primary,
+                                        progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.06f, 1f)
+                                    )
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.weight(1f),
+                                        label = "Accuracy",
+                                        value = if (totalAttempted > 0) "$overallAcc%" else "—",
+                                        sub = "$totalAttempted attempted · $totalCorrect correct",
+                                        accent = studio.emerald,
+                                        progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
+                                    )
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.weight(1f),
+                                        label = "Due Flashcards",
+                                        value = dueFlashcardCount.toString(),
+                                        sub = "$totalFlashcardCount total cards",
+                                        accent = studio.gold,
+                                        progress = if (totalFlashcardCount == 0) 0f else (dueFlashcardCount.toFloat() / totalFlashcardCount).coerceIn(0.06f, 1f),
+                                        onClick = onNavigateCards
+                                    )
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.weight(1f),
+                                        label = "Focus Today",
+                                        value = "${todayFocusMins}m",
+                                        sub = "$todayTrees sessions logged",
+                                        accent = studio.primary,
+                                        progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.width(168.dp),
+                                        label = "Questions",
+                                        value = filteredQuestionTotal.toString(),
+                                        sub = "$chapterCountTotal chapters",
+                                        accent = studio.primary,
+                                        progress = if (filteredQuestionTotal == 0) 0f else (totalAttempted.toFloat() / filteredQuestionTotal).coerceIn(0.06f, 1f)
+                                    )
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.width(168.dp),
+                                        label = "Accuracy",
+                                        value = if (totalAttempted > 0) "$overallAcc%" else "—",
+                                        sub = "$totalAttempted attempted",
+                                        accent = studio.emerald,
+                                        progress = if (totalAttempted == 0) 0f else (overallAcc / 100f).coerceIn(0f, 1f)
+                                    )
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.width(162.dp),
+                                        label = "Due Cards",
+                                        value = dueFlashcardCount.toString(),
+                                        sub = "$totalFlashcardCount total",
+                                        accent = studio.gold,
+                                        progress = if (totalFlashcardCount == 0) 0f else (dueFlashcardCount.toFloat() / totalFlashcardCount).coerceIn(0.06f, 1f),
+                                        onClick = onNavigateCards
+                                    )
+                                    StitchTelemetryCard(
+                                        modifier = Modifier.width(162.dp),
+                                        label = "Focus Today",
+                                        value = "${todayFocusMins}m",
+                                        sub = "$todayTrees sessions",
+                                        accent = studio.primary,
+                                        progress = (todayFocusMins / 120f).coerceIn(0f, 1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                "subject_catalog" -> {
+                    item(key = "sec_catalog_header", span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (cityTrack == "usmle") "USMLE ORGAN SYSTEMS" else "CURRICULAR VAULTS",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 11.sp,
+                                    letterSpacing = 1.2.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = studio.inkMuted
+                                )
+                                Box {
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable { sortMenuExpanded = true }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(Icons.Outlined.Sort, contentDescription = null, tint = studio.primary, modifier = Modifier.size(16.dp))
+                                        Text(
+                                            text = when (sortKey) {
+                                                "questions_desc" -> "Most Qs"
+                                                "accuracy_asc" -> "Weakest"
+                                                "accuracy_desc" -> "Strongest"
+                                                "name_asc" -> "A–Z"
+                                                else -> "Curriculum"
+                                            },
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 11.sp,
+                                            color = studio.primary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = sortMenuExpanded,
+                                        onDismissRequest = { sortMenuExpanded = false }
+                                    ) {
+                                        listOf(
+                                            "curriculum" to "Curriculum Order",
+                                            "questions_desc" to "Most Questions",
+                                            "accuracy_asc" -> "Weakest Accuracy",
+                                            "accuracy_desc" -> "Highest Accuracy",
+                                            "name_asc" to "Subject A–Z"
+                                        ).forEach { (k, lbl) ->
+                                            DropdownMenuItem(
+                                                text = { Text(lbl) },
+                                                onClick = { sortKey = k; sortMenuExpanded = false }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                FluidSegmentDock(
+                                    items = listOf(
+                                        "all" to "All (${subjectRows.size})",
+                                        "qbank" to "QBank",
+                                        "pyq" to "PYQ Vault",
+                                        "exam" to "GT / SWT"
+                                    ),
+                                    selectedKey = selectedVault,
+                                    onSelect = { selectedVault = it }
+                                )
+
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (loadedOnly) studio.primary.copy(alpha = 0.16f) else studio.card,
+                                    border = BorderStroke(1.dp, if (loadedOnly) studio.primary else studio.border),
+                                    modifier = Modifier.clickable { loadedOnly = !loadedOnly }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        if (loadedOnly) {
+                                            Icon(Icons.Outlined.Check, contentDescription = null, tint = studio.primary, modifier = Modifier.size(14.dp))
+                                        }
+                                        Text(
+                                            text = "Loaded Only",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 11.5.sp,
+                                            color = if (loadedOnly) studio.primary else studio.inkMuted
+                                        )
+                                    }
+                                }
+
+                                Box {
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = if (selectedInstitute != "all") studio.primary.copy(alpha = 0.16f) else studio.card,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (selectedInstitute != "all") studio.primary else studio.border
+                                        ),
+                                        modifier = Modifier.clickable { instMenuExpanded = true }
+                                    ) {
+                                        Text(
+                                            text = if (selectedInstitute == "all") "Institute: All ▾" else "$selectedInstitute ▾",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 11.5.sp,
+                                            color = if (selectedInstitute != "all") studio.primary else studio.inkMuted,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = instMenuExpanded,
+                                        onDismissRequest = { instMenuExpanded = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("All Institutes") },
+                                            onClick = { selectedInstitute = "all"; instMenuExpanded = false }
+                                        )
+                                        institutes.forEach { inst ->
+                                            DropdownMenuItem(
+                                                text = { Text(inst) },
+                                                onClick = { selectedInstitute = inst; instMenuExpanded = false }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (subjectRows.isEmpty()) {
+                        item(key = "sec_catalog_empty", span = { GridItemSpan(maxLineSpan) }) {
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = studio.card,
+                                border = BorderStroke(1.dp, studio.border)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(28.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text("No loaded subjects match this filter", style = MaterialTheme.typography.titleMedium, color = studio.ink)
+                                    Text(
+                                        "Disable 'Loaded Only' or import HTML / JSON / .apkg modules via Add Study Files.",
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = studio.inkMuted
                                     )
                                 }
-                                Button(
-                                    onClick = onResumeStudy,
-                                    modifier = Modifier.testTag("atlas_resume_study_button"),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = studio.primary,
-                                        contentColor = studio.onPrimary
-                                    ),
-                                    shape = RoundedCornerShape(14.dp),
-                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
-                                ) {
-                                    Text(
-                                        "Resume Practice",
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
-                                }
                             }
+                        }
+                    } else {
+                        items(subjectRows, key = { it.subject.id }) { row ->
+                            AuroraBentoSubjectCard(
+                                code = row.subject.code,
+                                name = row.subject.name,
+                                phase = row.subject.phase,
+                                questionCount = row.total,
+                                chapterCount = row.chapters,
+                                attemptedCount = row.attempted,
+                                accuracy = row.accuracy,
+                                cardCount = row.cardCount,
+                                coverage = row.coverage,
+                                accent = row.subject.color,
+                                onClick = { onOpenSubject(row.subject.id) },
+                                modifier = Modifier.testTag("subject_card_${row.subject.id}")
+                            )
                         }
                     }
                 }
-            } else {
-                // Clean Zero-State Spotlight when no session is currently active in memory
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = studio.card,
-                    border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.28f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(studio.primary)
-                                )
-                                Text(
-                                    text = if (totalQuestionCount == 0) "READY FOR OFFLINE STUDY VAULTS" else "START A PRACTICE BLOCK",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 1.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = studio.primary
-                                )
-                            }
-                            Text(
-                                text = if (totalQuestionCount == 0) "Import QBank HTML, JSON, TSV, or Anki .apkg"
-                                else "Tap any subject below to launch Tutor or Timed (+4/-1) mode",
-                                fontFamily = NewsreaderFamily,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = studio.ink
-                            )
-                            Text(
-                                text = "Files parse locally in the background via Room SQLite, or jump straight into your 37 CoreBTR lectures, S-Pen PDFs, and starter FSRS cards.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = studio.inkMuted
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        OutlinedButton(
-                            onClick = onNavigateLibrary,
-                            modifier = Modifier.testTag("empty_restore_button"),
-                            border = BorderStroke(1.dp, studio.border),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp), tint = studio.primary)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Vault", color = studio.ink)
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Curricular Vaults Header + Fluid Segment Dock Filter Strip
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "CURRICULAR VAULTS",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.2.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = studio.inkMuted
-                    )
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { sortMenuExpanded = true }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(Icons.Outlined.Sort, contentDescription = null, tint = studio.primary, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = when (sortKey) {
-                                    "questions_desc" -> "Most Qs"
-                                    "accuracy_asc" -> "Weakest"
-                                    "accuracy_desc" -> "Strongest"
-                                    "name_asc" -> "A–Z"
-                                    else -> "Curriculum (1–19)"
-                                },
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.sp,
-                                color = studio.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = sortMenuExpanded,
-                            onDismissRequest = { sortMenuExpanded = false }
-                        ) {
-                            listOf(
-                                "curriculum" to "Curriculum (1–19)",
-                                "questions_desc" to "Most Questions",
-                                "accuracy_asc" to "Weakest Accuracy",
-                                "accuracy_desc" to "Highest Accuracy",
-                                "name_asc" to "Subject A–Z"
-                            ).forEach { (k, lbl) ->
-                                DropdownMenuItem(
-                                    text = { Text(lbl) },
-                                    onClick = { sortKey = k; sortMenuExpanded = false }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FluidSegmentDock(
-                        items = listOf(
-                            "all" to "All (${subjectRows.size})",
-                            "qbank" to "QBank",
-                            "pyq" to "PYQ Vault",
-                            "exam" to "GT / SWT"
-                        ),
-                        selectedKey = selectedVault,
-                        onSelect = { selectedVault = it }
-                    )
-
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (loadedOnly) studio.primary.copy(alpha = 0.16f) else studio.card,
-                        border = BorderStroke(1.dp, if (loadedOnly) studio.primary else studio.border),
-                        modifier = Modifier.clickable { loadedOnly = !loadedOnly }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            if (loadedOnly) {
-                                Icon(Icons.Outlined.Check, contentDescription = null, tint = studio.primary, modifier = Modifier.size(14.dp))
-                            }
-                            Text(
-                                text = "Loaded Only",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.5.sp,
-                                color = if (loadedOnly) studio.primary else studio.inkMuted
-                            )
-                        }
-                    }
-
-                    Box {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (selectedInstitute != "all") studio.primary.copy(alpha = 0.16f) else studio.card,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selectedInstitute != "all") studio.primary else studio.border
-                            ),
-                            modifier = Modifier.clickable { instMenuExpanded = true }
-                        ) {
-                            Text(
-                                text = if (selectedInstitute == "all") "Institute: All ▾" else "$selectedInstitute ▾",
-                                fontFamily = JetBrainsMonoFamily,
-                                fontSize = 11.5.sp,
-                                color = if (selectedInstitute != "all") studio.primary else studio.inkMuted,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = instMenuExpanded,
-                            onDismissRequest = { instMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("All Institutes") },
-                                onClick = { selectedInstitute = "all"; instMenuExpanded = false }
-                            )
-                            institutes.forEach { inst ->
-                                DropdownMenuItem(
-                                    text = { Text(inst) },
-                                    onClick = { selectedInstitute = inst; instMenuExpanded = false }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 5. 19-Subject GPU Bento Curricular Grid
-        if (subjectRows.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = studio.card,
-                    border = BorderStroke(1.dp, studio.border)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("No loaded subjects match this filter", style = MaterialTheme.typography.titleMedium, color = studio.ink)
-                        Text(
-                            "Disable 'Loaded Only' or import HTML / JSON / .apkg modules via Add Study Files.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = studio.inkMuted
-                        )
-                    }
-                }
-            }
-        } else {
-            items(subjectRows, key = { it.subject.id }) { row ->
-                AuroraBentoSubjectCard(
-                    code = row.subject.code,
-                    name = row.subject.name,
-                    phase = row.subject.phase,
-                    questionCount = row.total,
-                    chapterCount = row.chapters,
-                    attemptedCount = row.attempted,
-                    accuracy = row.accuracy,
-                    cardCount = row.cardCount,
-                    coverage = row.coverage,
-                    accent = row.subject.color,
-                    onClick = { onOpenSubject(row.subject.id) },
-                    modifier = Modifier.testTag("subject_card_${row.subject.id}")
-                )
             }
         }
 

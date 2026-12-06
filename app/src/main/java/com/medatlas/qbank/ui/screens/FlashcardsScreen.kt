@@ -8,7 +8,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import com.medatlas.qbank.ui.components.spatialTilt3D
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -452,49 +451,13 @@ fun FlashcardsScreen(
                 .padding(if (isTablet) 24.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Photorealistic 3D Neural Memory Prism Hero Banner
-            com.medatlas.qbank.ui.components.Spatial3DHeroStage(
-                drawableRes = com.medatlas.qbank.R.drawable.render_neural_prism_3d,
-                contentDescription = "3D Neural Memory Prism — FSRS Spaced Repetition",
-                height = if (isTablet) 164.dp else 138.dp,
-                accentColor = studio.emerald,
-                cornerRadius = 24.dp
-            ) { _ ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(if (isTablet) 20.dp else 16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "FSRS v4 NEURAL RETENTION PRISM",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.9.sp,
-                        color = studio.emerald
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = if (selectedDeck == "all") "All Memory Decks" else formatCleanDeckPath(selectedDeck).substringAfterLast(" › "),
-                            fontFamily = NewsreaderFamily,
-                            fontSize = if (isTablet) 24.sp else 20.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "$dueFlashcardCount due today · $totalFlashcardCount total clinical cards · Clean APKG index",
-                            fontFamily = JetBrainsMonoFamily,
-                            fontSize = 10.sp,
-                            color = Color.White.copy(alpha = 0.78f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+            com.medatlas.qbank.ui.components.VectorSectionHeaderCard(
+                eyebrow = "FSRS v4 NEURAL RETENTION PRISM",
+                title = if (selectedDeck == "all") "All Memory Decks" else formatCleanDeckPath(selectedDeck).substringAfterLast(" › "),
+                subtitle = "$dueFlashcardCount due today · $totalFlashcardCount total clinical cards · Clean APKG index",
+                accent = studio.emerald,
+                motif = "prism"
+            )
 
             // VisionOS Frosted Controls Bar
             Row(
@@ -722,13 +685,12 @@ fun FlashcardsScreen(
                             }
                         }
 
-                        // GPU 3D Flip + Live Gyroscope Tilt Card Surface
+                        // Crisp Zero-Lag 3D Flip Card Surface
                         val showingBackFace = flipRotation > 90f
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 290.dp)
-                                .spatialTilt3D(maxDegrees = 4f)
                                 .graphicsLayer {
                                     rotationY = flipRotation
                                     cameraDistance = 16f * density
@@ -738,11 +700,11 @@ fun FlashcardsScreen(
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     revealed = !revealed
                                 },
-                            shape = RoundedCornerShape(24.dp),
-                            color = if (studio.isLight) Color.White.copy(alpha = 0.86f) else Color(0xFF111621).copy(alpha = 0.88f),
+                            shape = RoundedCornerShape(22.dp),
+                            color = studio.card,
                             border = BorderStroke(
-                                0.85.dp,
-                                if (showingBackFace) studio.primary.copy(alpha = 0.65f) else Color.White.copy(alpha = if (studio.isLight) 0.7f else 0.16f)
+                                1.dp,
+                                if (showingBackFace) studio.primary.copy(alpha = 0.7f) else studio.border
                             )
                         ) {
                             Box(

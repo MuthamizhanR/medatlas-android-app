@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -147,6 +148,8 @@ fun StudyScreen(
     sessionQuestionMap: Map<String, QuestionEntity>,
     progressList: List<QuestionProgressEntity>,
     flashcards: List<FlashcardEntity>,
+    jarvisBusy: Boolean = false,
+    onAskJarvisQuestion: ((QuestionEntity, Int, (String) -> Unit) -> Unit)? = null,
     onSelectSubject: (String) -> Unit,
     onSelectChapterById: (subjectId: String, chapterId: String, title: String, subtitle: String) -> Unit,
     onSelectIndex: (Int) -> Unit,
@@ -942,42 +945,20 @@ private fun StitchStudyStage(
                         modifier = Modifier.widthIn(max = 580.dp).fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
-                            drawableRes = com.medatlas.qbank.R.drawable.render_diagnostic_chamber_3d,
-                            contentDescription = "3D Clinical Diagnostic Command Chamber",
-                            height = if (isTablet) 240.dp else 200.dp,
-                            accentColor = studio.primary
-                        ) { _ ->
-                            Column(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(20.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "DIAGNOSTIC COMMAND CHAMBER",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = studio.primary,
-                                    letterSpacing = 0.8.sp
-                                )
-                                Text(
-                                    text = "Clinical Study Workspace",
-                                    fontFamily = NewsreaderFamily,
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                        com.medatlas.qbank.ui.components.OpticalFrostedGlassCard(
+                        com.medatlas.qbank.ui.components.VectorSectionHeaderCard(
+                            eyebrow = "DIAGNOSTIC COMMAND CHAMBER",
+                            title = "Clinical Study Workspace",
+                            subtitle = "Zero-lag pure-vector QBank studio with Tutor, Serious Timed Exam & JARVIS Dissector",
+                            accent = studio.primary,
+                            motif = "ecg"
+                        )
+                        com.medatlas.qbank.ui.components.CrispVectorCard(
                             accentColor = studio.primary,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
-                                    text = "Choose any skyscraper floor from Manhattan City or import INI-CET / USMLE QBank files to launch a focused clinical module.",
+                                    text = "Choose any specialty tower from Manhattan City or import INI-CET / USMLE QBank files to launch a focused clinical module.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = studio.inkMuted
                                 )
@@ -1008,76 +989,17 @@ private fun StitchStudyStage(
                         modifier = Modifier.widthIn(max = 660.dp).fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        // Photorealistic 3D Crystal Heart & Frosted Glass Diagnostic Stage
-                        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
-                            drawableRes = com.medatlas.qbank.R.drawable.render_diagnostic_chamber_3d,
-                            contentDescription = "3D Clinical Exam Briefing Chamber",
-                            height = if (isTablet) 210.dp else 176.dp,
-                            accentColor = buildingColor,
-                            cornerRadius = 24.dp
-                        ) { _ ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(18.dp),
-                                verticalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = Color(0xFF0B101B).copy(alpha = 0.72f),
-                                        border = BorderStroke(0.75.dp, buildingColor.copy(alpha = 0.65f))
-                                    ) {
-                                        Text(
-                                            text = if (subMeta?.track == "usmle") "USMLE STEP BRIEFING" else "CLINICAL EXAM BRIEFING",
-                                            fontFamily = JetBrainsMonoFamily,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = buildingColor,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = Color(0xFF0B101B).copy(alpha = 0.72f),
-                                        border = BorderStroke(0.75.dp, studio.gold.copy(alpha = 0.55f))
-                                    ) {
-                                        Text(
-                                            text = "🔥 ${retention.streakDays}d · Lv.${retention.level} ${retention.rankTitle}",
-                                            fontFamily = JetBrainsMonoFamily,
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = studio.gold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
-                                    }
-                                }
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        text = study.title.ifBlank { subMeta?.name ?: "Clinical Block" },
-                                        fontFamily = NewsreaderFamily,
-                                        fontSize = if (isTablet) 26.sp else 22.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color.White,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${subMeta?.name ?: "Clinical"} Tower · ${study.subtitle.ifBlank { "High-Yield Module" }}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.80f)
-                                    )
-                                }
-                            }
-                        }
+                        com.medatlas.qbank.ui.components.VectorSectionHeaderCard(
+                            eyebrow = "${if (subMeta?.track == "usmle") "USMLE STEP BRIEFING" else "CLINICAL EXAM BRIEFING"} · 🔥 ${retention.streakDays}d · Lv.${retention.level} ${retention.rankTitle}",
+                            title = study.title.ifBlank { subMeta?.name ?: "Clinical Block" },
+                            subtitle = "${subMeta?.name ?: "Clinical"} Tower · ${study.subtitle.ifBlank { "High-Yield Module" }}",
+                            accent = buildingColor,
+                            motif = "ecg"
+                        )
 
-                        com.medatlas.qbank.ui.components.OpticalFrostedGlassCard(
+                        com.medatlas.qbank.ui.components.CrispVectorCard(
                             accentColor = buildingColor,
-                            cornerRadius = 24.dp,
+                            cornerRadius = 22.dp,
                             contentPadding = PaddingValues(20.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1721,6 +1643,111 @@ private fun StitchStudyStage(
                                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                                         )
                                                     }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Inline Personal Medical JARVIS Vignette Dissector (1-Tap NVIDIA NIM Multi-Agent Attending)
+                        if (onAskJarvisQuestion != null) {
+                            var jarvisDissection by remember(currentQ.id) { mutableStateOf<String?>(null) }
+                            var askingThisQuestion by remember(currentQ.id) { mutableStateOf(false) }
+
+                            com.medatlas.qbank.ui.components.CrispVectorCard(
+                                accentColor = studio.primary,
+                                cornerRadius = 18.dp,
+                                contentPadding = PaddingValues(14.dp),
+                                highlighted = jarvisDissection != null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.AutoAwesome,
+                                                contentDescription = null,
+                                                tint = studio.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Column {
+                                                Text(
+                                                    text = "JARVIS CLINICAL DISSECTOR",
+                                                    fontFamily = JetBrainsMonoFamily,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = studio.primary
+                                                )
+                                                Text(
+                                                    text = if (askingThisQuestion) "Reasoning across NIM failover pool…" else "Dissect distractors, mechanism & 1-line clinical pearl",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = studio.inkMuted,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        OxygenPopButton(
+                                            text = if (askingThisQuestion) "Thinking…" else if (jarvisDissection == null) "Ask JARVIS" else "Re-Ask",
+                                            onClick = {
+                                                askingThisQuestion = true
+                                                onAskJarvisQuestion(currentQ, selectedIdx) { replyText ->
+                                                    jarvisDissection = replyText
+                                                    askingThisQuestion = false
+                                                }
+                                            },
+                                            icon = Icons.Outlined.AutoAwesome,
+                                            accentColor = studio.primary,
+                                            enabled = !askingThisQuestion && !jarvisBusy,
+                                            compact = true
+                                        )
+                                    }
+
+                                    jarvisDissection?.let { answer ->
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = studio.elevated,
+                                            border = BorderStroke(1.dp, studio.primary.copy(alpha = 0.35f)),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Text(
+                                                    text = answer,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = studio.ink
+                                                )
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.End
+                                                ) {
+                                                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                                                        text = "Save Pearl to FSRS",
+                                                        onClick = {
+                                                            val subName = CurriculumCatalog.SUBJECT_BY_ID[currentQ.subjectId]?.name ?: "Clinical"
+                                                            onCreateClozeCard(
+                                                                "$subName — JARVIS Pearls",
+                                                                currentQ.subjectId,
+                                                                currentQ.stem.take(260),
+                                                                answer.take(600)
+                                                            )
+                                                        },
+                                                        icon = Icons.Outlined.Style,
+                                                        accentColor = studio.emerald,
+                                                        compact = true
+                                                    )
                                                 }
                                             }
                                         }

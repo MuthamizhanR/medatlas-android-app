@@ -326,6 +326,7 @@ val LocalIsPaperTheme = staticCompositionLocalOf { false }
 @Composable
 fun MedAtlasTheme(
     isPaperTheme: Boolean = false,
+    accentPreset: String = "cyan",
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current
@@ -340,13 +341,26 @@ fun MedAtlasTheme(
         }
     }
 
+    val resolvedPrimary = when (accentPreset.lowercase()) {
+        "emerald" -> if (isPaperTheme) Color(0xFF00A86B) else Color(0xFF00E599)
+        "amber" -> if (isPaperTheme) Color(0xFFD48800) else Color(0xFFFFB800)
+        "crimson" -> if (isPaperTheme) Color(0xFFE60023) else Color(0xFFFF2E4D)
+        "violet" -> if (isPaperTheme) Color(0xFF6D28D9) else Color(0xFF8B5CF6)
+        else -> if (isPaperTheme) SpatialLightPrimary else SpatialDarkPrimary
+    }
+
+    val baseStudio = if (isPaperTheme) LightPaperStudioColors else DarkStudioColors
+    val activeStudio = baseStudio.copy(primary = resolvedPrimary)
+    val baseScheme = if (isPaperTheme) LightSpatialColorScheme else DarkSpatialColorScheme
+    val activeScheme = baseScheme.copy(primary = resolvedPrimary)
+
     CompositionLocalProvider(
         LocalPaperColors provides PaperColors(),
-        LocalStudioColors provides if (isPaperTheme) LightPaperStudioColors else DarkStudioColors,
+        LocalStudioColors provides activeStudio,
         LocalIsPaperTheme provides isPaperTheme
     ) {
         MaterialTheme(
-            colorScheme = if (isPaperTheme) LightSpatialColorScheme else DarkSpatialColorScheme,
+            colorScheme = activeScheme,
             typography = MedAtlasTypography,
             shapes = MedAtlasShapes,
             content = content

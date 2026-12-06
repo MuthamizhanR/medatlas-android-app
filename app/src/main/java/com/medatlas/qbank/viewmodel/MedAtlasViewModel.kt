@@ -109,11 +109,238 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     private val dao = db.dao()
     private val uiPrefs = application.getSharedPreferences("medatlas_ui_prefs", Context.MODE_PRIVATE)
     private val retentionEngine = RetentionEngine(application)
+    private val jarvisEngine = com.medatlas.qbank.data.JarvisNimOrchestrator(application)
     val mediaManager = OfflineMediaManager(application)
     private val focusAudio = FocusAudioEngine(viewModelScope)
 
     private val _retention = MutableStateFlow(retentionEngine.snapshot())
     val retention: StateFlow<RetentionSnapshot> = _retention.asStateFlow()
+
+    private val _jarvis = MutableStateFlow(jarvisEngine.loadInitialState())
+    val jarvis: StateFlow<com.medatlas.qbank.data.JarvisOrchestratorState> = _jarvis.asStateFlow()
+    private var mcqSinceLastSentinel = 0
+
+    private fun buildJarvisTelemetry(): com.medatlas.qbank.data.JarvisTelemetryContext {
+        val summary = globalProgressSummary.value
+        val progBySub = subjectProgressAggregates.value.groupBy { it.subjectId }
+        val weakest = CurriculumCatalog.ALL_SUBJECTS.mapNotNull { sub ->
+            val rows = progBySub[sub.id].orEmpty()
+            val att = rows.sumOf { it.attemptedCount }
+            if (att == 0) null else {
+                val hit = rows.sumOf { it.correctCount }
+                Triple(sub.id, sub.name, ((hit * 100f) / att).toInt())
+            }
+        }.sortedBy { it.third }.take(3)
+        val errTags = errorTagAutopsy.value.map { it.errorTag to it.count }.take(4)
+        val acc = if (summary.attemptedCount == 0) 0 else ((summary.correctCount * 100f) / summary.attemptedCount).toInt()
+        return com.medatlas.qbank.data.JarvisTelemetryContext(
+            totalQuestions = totalQuestionCount.value,
+            attempted = summary.attemptedCount,
+            accuracyPercent = acc,
+            dueFlashcards = dueFlashcardCount.value,
+            totalFlashcards = totalFlashcardCount.value,
+            streakDays = _retention.value.streakDays,
+            totalXp = _retention.value.totalXp,
+            weakestSubjects = weakest,
+            topErrorTags = errTags
+        )
+    }
+
+    fun saveJarvisApiKeys(k1: String, k2: String, k3: String) {
+        val slots = jarvisEngine.saveApiKeys(k1, k2, k3)
+        _jarvis.update { it.copy(keySlots = slots) }
+        val count = slots.count { it.isConfigured }
+        showToast("Saved $count/3 NVIDIA NIM API keys to failover pool")
+    }
+
+    fun testJarvisApiKeys() {
+        viewModelScope.launch {
+            _jarvis.update { it.copy(isBusy = true, activeAgentBanner = "Pinging all 3 NVIDIA NIM API keys…") }
+            val tested = jarvisEngine.testAllKeys(_jarvis.value.keySlots)
+            val online = tested.count { it.status == "ONLINE" }
+            _jarvis.update {
+                it.copy(
+                    keySlots = tested,
+                    isBusy = false,
+                    activeAgentBanner = "Key pool diagnostic complete: $online/${tested.count { s -> s.isConfigured }} keys ONLINE"
+                )
+            }
+            showToast("NIM Pool: $online key(s) verified ONLINE")
+        }
+    }
+
+    fun applyJarvisDirectLayout(next: com.medatlas.qbank.data.JarvisLiveLayoutState) {
+        jarvisEngine.saveLayoutState(next)
+        _jarvis.update { it.copy(layout = next) }
+    }
+
+    fun runJarvisSentinelAudit(silent: Boolean = false) {
+        if (_jarvis.value.isBusy) return
+        viewModelScope.launch {
+            _jarvis.update { it.copy(isBusy = true, activeAgentBanner = "Sentinel Agent monitoring telemetry & recalibrating FSRS…") }
+            val (nextLayout, presc, traces) = jarvisEngine.runSentinelAudit(
+                keys = _jarvis.value.keySlots,
+                currentLayout = _jarvis.value.layout,
+                telemetry = buildJarvisTelemetry()
+            )
+            _jarvis.update { cur ->
+                cur.copy(
+                    layout = nextLayout,
+                    lastPrescription = presc,
+                    recommendedSubjectId = nextLayout.focusSubjectId,
+                    traces = (traces + cur.traces).take(40),
+                    totalNimCalls = cur.totalNimCalls + traces.size,
+                    isBusy = false,
+                    activeAgentBanner = ""
+                )
+            }
+            if (!silent) showToast("JARVIS Sentinel recalibrated your study algorithm")
+        }
+    }
+
+    fun runJarvisLiveRemodel(command: String) {
+        viewModelScope.launch {
+            val userMsg = com.medatlas.qbank.data.JarvisChatMessage(
+                id = "ju_${System.currentTimeMillis()}",
+                isUser = true,
+                agentName = "You",
+                text = "Remodel App: $command",
+                timestampLabel = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            )
+            _jarvis.update { it.copy(isBusy = true, activeAgentBanner = "UI Remodeler Agent restructuring MedAtlas live…", messages = it.messages + userMsg) }
+            val (nextLayout, summary, traces) = jarvisEngine.runLiveUiRemodel(
+                keys = _jarvis.value.keySlots,
+                currentLayout = _jarvis.value.layout,
+                userCommand = command,
+                telemetry = buildJarvisTelemetry()
+            )
+            val botMsg = com.medatlas.qbank.data.JarvisChatMessage(
+                id = "jr_${System.currentTimeMillis()}",
+                isUser = false,
+                agentName = "JARVIS UI Remodeler",
+                text = summary,
+                modelUsed = traces.lastOrNull()?.model.orEmpty(),
+                latencyMs = traces.lastOrNull()?.latencyMs ?: 0L,
+                timestampLabel = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            )
+            _jarvis.update { cur ->
+                cur.copy(
+                    layout = nextLayout,
+                    messages = (cur.messages + botMsg).takeLast(50),
+                    traces = (traces + cur.traces).take(40),
+                    totalNimCalls = cur.totalNimCalls + traces.size,
+                    isBusy = false,
+                    activeAgentBanner = ""
+                )
+            }
+            showToast(summary)
+        }
+    }
+
+    fun askJarvisChat(question: String, activeMcqContext: String? = null) {
+        viewModelScope.launch {
+            val userMsg = com.medatlas.qbank.data.JarvisChatMessage(
+                id = "ju_${System.currentTimeMillis()}",
+                isUser = true,
+                agentName = "You",
+                text = question,
+                timestampLabel = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            )
+            _jarvis.update { it.copy(isBusy = true, activeAgentBanner = "Clinical Attending Agent reasoning via NIM…", messages = it.messages + userMsg) }
+            val (reply, traces) = jarvisEngine.askClinicalAttending(
+                keys = _jarvis.value.keySlots,
+                userQuestion = question,
+                telemetry = buildJarvisTelemetry(),
+                activeMcqContext = activeMcqContext
+            )
+            _jarvis.update { cur ->
+                cur.copy(
+                    messages = (cur.messages + reply).takeLast(50),
+                    traces = (traces + cur.traces).take(40),
+                    totalNimCalls = cur.totalNimCalls + traces.size,
+                    isBusy = false,
+                    activeAgentBanner = ""
+                )
+            }
+        }
+    }
+
+    fun askJarvisAboutQuestion(q: QuestionEntity, selectedIdx: Int, onReply: (String) -> Unit) {
+        viewModelScope.launch {
+            val options = runCatching { ImportersAndCrypto.json.decodeFromString<List<String>>(q.optionsJson) }.getOrDefault(emptyList())
+            val ctx = buildString {
+                append("Stem: ").append(q.stem).append("\n")
+                options.forEachIndexed { i, opt -> append("${('A' + i)}) $opt\n") }
+                append("Correct: ").append(options.getOrNull(q.correctIndex) ?: "#${q.correctIndex + 1}").append("\n")
+                if (selectedIdx >= 0) append("Student selected: ").append(options.getOrNull(selectedIdx) ?: "#${selectedIdx + 1}").append("\n")
+                if (q.clinicalPearl.isNotBlank()) append("Pearl: ").append(q.clinicalPearl)
+            }
+            _jarvis.update { it.copy(isBusy = true, activeAgentBanner = "JARVIS dissecting clinical vignette…") }
+            val (reply, traces) = jarvisEngine.askClinicalAttending(
+                keys = _jarvis.value.keySlots,
+                userQuestion = "Dissect this vignette crisply: explain why the correct option wins, why the other distractors fail, and give 1 memorable 1-line clinical pearl.",
+                telemetry = buildJarvisTelemetry(),
+                activeMcqContext = ctx
+            )
+            _jarvis.update { cur ->
+                cur.copy(
+                    messages = (cur.messages + reply).takeLast(50),
+                    traces = (traces + cur.traces).take(40),
+                    totalNimCalls = cur.totalNimCalls + traces.size,
+                    isBusy = false,
+                    activeAgentBanner = ""
+                )
+            }
+            onReply(reply.text)
+        }
+    }
+
+    fun generateJarvisFlashcards(subjectId: String, topicHint: String) {
+        viewModelScope.launch {
+            _jarvis.update { it.copy(isBusy = true, activeAgentBanner = "Auto-Populator Agent synthesizing FSRS Cloze cards…") }
+            val (cards, summary, traces) = jarvisEngine.generateTargetedFlashcards(
+                keys = _jarvis.value.keySlots,
+                subjectId = subjectId,
+                topicHint = topicHint,
+                count = 5
+            )
+            if (cards.isNotEmpty()) {
+                withContext(Dispatchers.IO) {
+                    val entities = cards.map { c ->
+                        FlashcardEntity(
+                            id = "jfc_${UUID.randomUUID().toString().take(8)}",
+                            moduleId = "jarvis_ai",
+                            deckName = c.deckName,
+                            subjectId = c.subjectId,
+                            institute = "JARVIS AI",
+                            front = c.front,
+                            back = c.back
+                        )
+                    }
+                    dao.upsertFlashcards(entities)
+                }
+            }
+            val botMsg = com.medatlas.qbank.data.JarvisChatMessage(
+                id = "jp_${System.currentTimeMillis()}",
+                isUser = false,
+                agentName = "JARVIS Auto-Populator",
+                text = summary,
+                modelUsed = traces.lastOrNull()?.model.orEmpty(),
+                latencyMs = traces.lastOrNull()?.latencyMs ?: 0L,
+                timestampLabel = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            )
+            _jarvis.update { cur ->
+                cur.copy(
+                    messages = (cur.messages + botMsg).takeLast(50),
+                    traces = (traces + cur.traces).take(40),
+                    totalNimCalls = cur.totalNimCalls + traces.size,
+                    isBusy = false,
+                    activeAgentBanner = ""
+                )
+            }
+            showToast(summary)
+        }
+    }
 
     fun signInFirebaseCloud(apiKey: String, email: String, password: String, createAccount: Boolean) {
         viewModelScope.launch {
@@ -624,6 +851,11 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                 )
             )
             _retention.value = retentionEngine.recordMcqAttempt(correct)
+            mcqSinceLastSentinel += 1
+            if (mcqSinceLastSentinel >= 5 && _jarvis.value.layout.autoMonitorEnabled && _jarvis.value.configuredKeyCount > 0) {
+                mcqSinceLastSentinel = 0
+                runJarvisSentinelAudit(silent = true)
+            }
         }
     }
 

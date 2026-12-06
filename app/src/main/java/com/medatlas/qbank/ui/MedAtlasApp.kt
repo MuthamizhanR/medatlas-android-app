@@ -9,12 +9,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import com.medatlas.qbank.data.CoreBtrVideo
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Brush
-import dev.chrisbanes.haze.haze
-import dev.chrisbanes.haze.hazeChild
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,28 +34,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoAwesomeMosaic
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Forest
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,16 +71,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.medatlas.qbank.R
 import com.medatlas.qbank.data.CurriculumCatalog
 import com.medatlas.qbank.ui.components.AppleMusicNowStudyingBar
 import com.medatlas.qbank.ui.components.BuzzwordCrossLinkDialog
@@ -97,10 +90,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.medatlas.qbank.ui.components.MedAtlasPulsePrismLogo
-import com.medatlas.qbank.ui.components.SpatialAmbientMeshBackdrop
 import com.medatlas.qbank.ui.components.oxygenSpringPress
 import com.medatlas.qbank.ui.screens.AtlasScreen
 import com.medatlas.qbank.ui.screens.FlashcardsScreen
+import com.medatlas.qbank.ui.screens.JarvisScreen
+import com.medatlas.qbank.ui.screens.JarvisSettingsModalDialog
 import com.medatlas.qbank.ui.screens.MediaScreen
 import com.medatlas.qbank.ui.screens.StudyScreen
 import com.medatlas.qbank.ui.screens.ToolSection
@@ -110,7 +104,6 @@ import androidx.compose.material.icons.outlined.LightMode
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.MedAtlasTheme
-import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.viewmodel.BackgroundTransferState
 import com.medatlas.qbank.viewmodel.MedAtlasViewModel
 import com.medatlas.qbank.viewmodel.PdfStudioViewModel
@@ -123,6 +116,7 @@ enum class PrimaryTab(
 ) {
     ATLAS("atlas", "Atlas", Icons.Filled.AccountBalance, Icons.Outlined.AccountBalance),
     STUDY("study", "Study", Icons.Filled.MenuBook, Icons.Outlined.MenuBook),
+    JARVIS("jarvis", "JARVIS", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
     CARDS("cards", "Cards", Icons.Filled.Style, Icons.Outlined.Style),
     MEDIA("media", "Media", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircleOutline),
     TOOLS("tools", "Tools", Icons.Filled.AutoAwesomeMosaic, Icons.Outlined.AutoAwesomeMosaic)
@@ -135,6 +129,7 @@ fun MedAtlasApp(
     pdfVm: PdfStudioViewModel = viewModel()
 ) {
     val isPaperTheme by vm.isPaperTheme.collectAsStateWithLifecycle()
+    val jarvis by vm.jarvis.collectAsStateWithLifecycle()
     val totalQuestionCount by vm.totalQuestionCount.collectAsStateWithLifecycle()
     val focusSessions by vm.focusSessions.collectAsStateWithLifecycle()
     val transfer by vm.transfer.collectAsStateWithLifecycle()
@@ -150,6 +145,7 @@ fun MedAtlasApp(
     var showFocusDialog by remember { mutableStateOf(false) }
     var showSearchDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
+    var showJarvisSettings by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -164,6 +160,7 @@ fun MedAtlasApp(
     BackHandler(
         enabled = lightboxUrl != null ||
             buzzSheet != null ||
+            showJarvisSettings ||
             showFocusDialog ||
             showSearchDialog ||
             showImportDialog ||
@@ -173,6 +170,7 @@ fun MedAtlasApp(
         when {
             lightboxUrl != null -> vm.closeImageLightbox()
             buzzSheet != null -> vm.closeBuzzword()
+            showJarvisSettings -> showJarvisSettings = false
             showImportDialog -> showImportDialog = false
             showSearchDialog -> showSearchDialog = false
             showFocusDialog -> showFocusDialog = false
@@ -181,14 +179,11 @@ fun MedAtlasApp(
         }
     }
 
-    MedAtlasTheme(isPaperTheme = isPaperTheme) {
-    val studio = LocalStudioColors.current
-    val rootHazeState = remember { dev.chrisbanes.haze.HazeState() }
-    val hardwareTilt = com.medatlas.qbank.ui.components.rememberHardwareSpatialTilt()
-    androidx.compose.runtime.CompositionLocalProvider(
-        com.medatlas.qbank.ui.components.LocalHazeState provides rootHazeState,
-        com.medatlas.qbank.ui.components.LocalSpatialTilt provides hardwareTilt
+    MedAtlasTheme(
+        isPaperTheme = isPaperTheme,
+        accentPreset = jarvis.layout.accentPreset
     ) {
+    val studio = LocalStudioColors.current
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -207,11 +202,14 @@ fun MedAtlasApp(
                     activeTab = activeTab,
                     activeTool = activeTool,
                     questionCount = totalQuestionCount,
+                    jarvisKeysArmed = jarvis.configuredKeyCount,
+                    jarvisBusy = jarvis.isBusy,
                     focusRunning = focus.isRunning,
                     focusRemainingSec = focus.remainingSec,
                     transfer = transfer,
                     onGoHome = { activeTab = PrimaryTab.ATLAS },
                     onToggleTheme = { vm.toggleGlobalTheme() },
+                    onOpenSettings = { showJarvisSettings = true },
                     onOpenSearch = { showSearchDialog = true },
                     onOpenFocus = { showFocusDialog = true },
                     onOpenImport = { showImportDialog = true }
@@ -219,46 +217,27 @@ fun MedAtlasApp(
             },
             bottomBar = {
                 if (!isTablet) {
-                    val dockShape = RoundedCornerShape(26.dp)
-                    val dockTint = if (studio.isLight) Color.White.copy(alpha = 0.80f) else Color(0xFF101520).copy(alpha = 0.72f)
+                    val dockShape = RoundedCornerShape(22.dp)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color.Transparent)
+                            .background(studio.canvas)
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(dockShape)
-                                .hazeChild(
-                                    state = rootHazeState,
-                                    shape = dockShape,
-                                    style = dev.chrisbanes.haze.HazeDefaults.style(
-                                        backgroundColor = studio.canvas,
-                                        tint = dockTint,
-                                        blurRadius = 26.dp,
-                                        noiseFactor = 0.08f
-                                    )
-                                )
-                                .border(
-                                    0.75.dp,
-                                    Brush.linearGradient(
-                                        listOf(
-                                            Color.White.copy(alpha = if (studio.isLight) 0.85f else 0.22f),
-                                            Color.White.copy(alpha = 0.05f)
-                                        )
-                                    ),
-                                    dockShape
-                                )
+                        Surface(
+                            shape = dockShape,
+                            color = studio.card,
+                            border = BorderStroke(1.dp, studio.border),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             val navHaptics = LocalHapticFeedback.current
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                    .padding(horizontal = 4.dp, vertical = 5.dp),
                                 horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -269,12 +248,12 @@ fun MedAtlasApp(
                                         modifier = Modifier
                                             .weight(1f)
                                             .oxygenSpringPress(tabInteraction, pressedScale = 0.93f)
-                                            .clip(RoundedCornerShape(20.dp))
-                                            .background(if (selected) studio.primary.copy(alpha = 0.18f) else Color.Transparent)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(if (selected) studio.primary.copy(alpha = 0.16f) else Color.Transparent)
                                             .border(
-                                                width = if (selected) 0.75.dp else 0.dp,
+                                                width = if (selected) 0.85.dp else 0.dp,
                                                 color = if (selected) studio.primary.copy(alpha = 0.45f) else Color.Transparent,
-                                                shape = RoundedCornerShape(20.dp)
+                                                shape = RoundedCornerShape(16.dp)
                                             )
                                             .clickable(
                                                 interactionSource = tabInteraction,
@@ -286,20 +265,21 @@ fun MedAtlasApp(
                                                 }
                                                 activeTab = tab
                                             }
-                                            .padding(vertical = 8.dp)
+                                            .padding(vertical = 7.dp)
                                             .testTag("nav_bar_${tab.route}"),
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Icon(
                                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                             contentDescription = tab.label,
                                             tint = if (selected) studio.primary else studio.inkMuted,
-                                            modifier = Modifier.size(21.dp)
+                                            modifier = Modifier.size(19.dp)
                                         )
                                         Text(
                                             text = tab.label,
                                             style = MaterialTheme.typography.labelSmall,
+                                            fontSize = 9.5.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             color = if (selected) studio.primary else studio.inkMuted,
                                             maxLines = 1
@@ -343,20 +323,10 @@ fun MedAtlasApp(
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .haze(state = rootHazeState)
-                    ) {
-                    SpatialAmbientMeshBackdrop(
-                        primaryBlob = studio.primary,
-                        secondaryBlob = Color(0xFF6366F1)
-                    )
                     AnimatedContent(
                         targetState = activeTab,
                         transitionSpec = {
-                            (androidx.compose.animation.scaleIn(initialScale = 0.96f, animationSpec = tween(200)) + fadeIn(tween(180))) togetherWith
-                                fadeOut(tween(110))
+                            fadeIn(tween(150)) togetherWith fadeOut(tween(90))
                         },
                         label = "primary_tab_transition"
                     ) { currentTab ->
@@ -384,6 +354,10 @@ fun MedAtlasApp(
                                 activeSessionProgress = activeSessionProgress,
                                 focusSessions = focusSessions,
                                 retention = retention,
+                                jarvis = jarvis,
+                                onOpenJarvis = { activeTab = PrimaryTab.JARVIS },
+                                onRunSentinelAudit = { vm.runJarvisSentinelAudit(silent = false) },
+                                onOpenSettings = { showJarvisSettings = true },
                                 onOpenSubject = { subId ->
                                     vm.openSubjectInStudy(subId)
                                     activeTab = PrimaryTab.STUDY
@@ -416,6 +390,8 @@ fun MedAtlasApp(
                                 sessionQuestionMap = activeSessionQuestions,
                                 progressList = activeSessionProgress,
                                 flashcards = emptyList(),
+                                jarvisBusy = jarvis.isBusy,
+                                onAskJarvisQuestion = { q, idx, cb -> vm.askJarvisAboutQuestion(q, idx, cb) },
                                 onSelectSubject = { vm.openSubjectInStudy(it) },
                                 onSelectChapterById = { s, c, t, sub -> vm.openChapterById(s, c, t, sub) },
                                 onSelectIndex = { vm.setStudyIndex(it) },
@@ -446,6 +422,28 @@ fun MedAtlasApp(
                                     )
                                     mediaSection = "videos"
                                     activeTab = PrimaryTab.MEDIA
+                                }
+                            )
+                        }
+
+                        PrimaryTab.JARVIS -> {
+                            JarvisScreen(
+                                isTablet = isTablet,
+                                jarvis = jarvis,
+                                onAskJarvis = { vm.askJarvisChat(it) },
+                                onRunSentinelAudit = { vm.runJarvisSentinelAudit(silent = false) },
+                                onRunLiveRemodel = { vm.runJarvisLiveRemodel(it) },
+                                onApplyDirectLayout = { vm.applyJarvisDirectLayout(it) },
+                                onGenerateFlashcards = { subId, topic -> vm.generateJarvisFlashcards(subId, topic) },
+                                onSaveKeys = { k1, k2, k3 -> vm.saveJarvisApiKeys(k1, k2, k3) },
+                                onTestAllKeys = { vm.testJarvisApiKeys() },
+                                onLaunchWeakestDrill = {
+                                    val target = jarvis.layout.focusSubjectId ?: jarvis.recommendedSubjectId
+                                    if (!target.isNullOrBlank()) {
+                                        vm.launchWeakestDrill(target) { activeTab = PrimaryTab.STUDY }
+                                    } else {
+                                        vm.launchAdaptiveDailyQueue { activeTab = PrimaryTab.STUDY }
+                                    }
                                 }
                             )
                         }
@@ -561,7 +559,6 @@ fun MedAtlasApp(
                         }
                     }
                     }
-                    }
 
                     // Non-Blocking Background Transfer Progress Pill (with Cancel button & bottom clearance)
                     androidx.compose.animation.AnimatedVisibility(
@@ -634,7 +631,7 @@ fun MedAtlasApp(
                         }
                     }
 
-                    // Dismissible Liquid Glass Floating "Now Studying" Pill
+                    // Dismissible Floating "Now Studying" Pill
                     var resumeIslandDismissed by remember { mutableStateOf(false) }
                     if (activeTab == PrimaryTab.STUDY) {
                         resumeIslandDismissed = false
@@ -655,6 +652,17 @@ fun MedAtlasApp(
         }
 
         // Global Overlays
+        if (showJarvisSettings) {
+            JarvisSettingsModalDialog(
+                jarvis = jarvis,
+                onDismiss = { showJarvisSettings = false },
+                onSaveKeys = { k1, k2, k3 -> vm.saveJarvisApiKeys(k1, k2, k3) },
+                onTestAllKeys = { vm.testJarvisApiKeys() },
+                onApplyDirectLayout = { vm.applyJarvisDirectLayout(it) },
+                onOpenFullJarvis = { activeTab = PrimaryTab.JARVIS }
+            )
+        }
+
         if (showFocusDialog) {
             FocusForestDialog(
                 focus = focus,
@@ -711,7 +719,6 @@ fun MedAtlasApp(
         lightboxUrl?.let { url ->
             ImageLightboxOverlay(url = url, onDismiss = { vm.closeImageLightbox() })
         }
-    }
     }
     }
 }
@@ -936,18 +943,21 @@ private fun MedAtlasTopCommandBar(
     activeTab: PrimaryTab,
     activeTool: ToolSection,
     questionCount: Int,
+    jarvisKeysArmed: Int,
+    jarvisBusy: Boolean,
     focusRunning: Boolean,
     focusRemainingSec: Int,
     transfer: BackgroundTransferState,
     onGoHome: () -> Unit,
     onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenFocus: () -> Unit,
     onOpenImport: () -> Unit
 ) {
     val studio = LocalStudioColors.current
     Surface(
-        color = studio.rail.copy(alpha = 0.94f),
+        color = studio.rail,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
@@ -963,24 +973,21 @@ private fun MedAtlasTopCommandBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = com.medatlas.qbank.R.drawable.render_dr_atlas_3d),
-                        contentDescription = "Dr. Atlas — MedAtlas Home",
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    Box(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .border(
-                                0.85.dp,
-                                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.42f), studio.primary.copy(alpha = 0.75f))),
-                                CircleShape
-                            )
-                    )
+                            .background(studio.elevated)
+                            .border(1.dp, studio.primary.copy(alpha = 0.5f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MedAtlasPulsePrismLogo(size = 28.dp)
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(
                             text = "MedAtlas",
                             style = MaterialTheme.typography.titleLarge,
-                            fontSize = if (isTablet) 20.sp else 19.sp,
+                            fontSize = if (isTablet) 20.sp else 18.sp,
                             color = studio.ink,
                             fontWeight = FontWeight.Bold
                         )
@@ -1015,7 +1022,7 @@ private fun MedAtlasTopCommandBar(
                             .testTag("topbar_search_button")
                             .clickable(onClick = onOpenSearch),
                         shape = RoundedCornerShape(999.dp),
-                        color = studio.card.copy(alpha = 0.85f),
+                        color = studio.card,
                         border = BorderStroke(1.dp, studio.border)
                     ) {
                         Row(
@@ -1081,7 +1088,43 @@ private fun MedAtlasTopCommandBar(
                         }
                     }
 
-                    // 1-Tap Global Obsidian Studio Dark / Warm Archival Paper Light Switcher
+                    // JARVIS & 3-Key NIM API Settings Trigger (accessible from any screen)
+                    Surface(
+                        modifier = Modifier
+                            .height(36.dp)
+                            .testTag("topbar_jarvis_settings")
+                            .clickable(onClick = onOpenSettings),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (jarvisBusy) studio.primary.copy(alpha = 0.18f) else studio.card,
+                        border = BorderStroke(
+                            1.dp,
+                            if (jarvisKeysArmed > 0) studio.emerald.copy(alpha = 0.6f) else studio.border
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = if (isTablet) 10.dp else 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = "JARVIS & 3-Key NIM Settings",
+                                tint = if (jarvisKeysArmed > 0) studio.emerald else studio.inkMuted,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            if (isTablet) {
+                                Text(
+                                    text = if (jarvisBusy) "NIM…" else "NIM $jarvisKeysArmed/3",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (jarvisKeysArmed > 0) studio.emerald else studio.inkMuted
+                                )
+                            }
+                        }
+                    }
+
+                    // 1-Tap Global Dark / Light Theme Switcher
                     Surface(
                         modifier = Modifier
                             .size(36.dp)
@@ -1094,7 +1137,7 @@ private fun MedAtlasTopCommandBar(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (isPaperTheme) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
-                                contentDescription = if (isPaperTheme) "Switch to Obsidian Dark" else "Switch to Archival Paper",
+                                contentDescription = if (isPaperTheme) "Switch to Dark" else "Switch to Light",
                                 tint = if (isPaperTheme) studio.primary else studio.gold,
                                 modifier = Modifier.size(18.dp)
                             )

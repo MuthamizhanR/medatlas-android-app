@@ -116,45 +116,14 @@ fun AnalyticsLabPane(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
-            drawableRes = com.medatlas.qbank.R.drawable.render_vault_core_3d,
-            contentDescription = "3D Clinical Telemetry & Mistake Autopsy Core",
-            height = 152.dp,
-            accentColor = studio.primary,
-            cornerRadius = 22.dp
-        ) { _ ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        "PERFORMANCE TELEMETRY & AUTOPSY",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        color = studio.primary
-                    )
-                    Text(
-                        "Analytics & Mistake Autopsy",
-                        fontFamily = NewsreaderFamily,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        "Cognitive error patterns & mastery matrix",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.78f)
-                    )
-                }
-                if (incorrectCount > 0) {
+        com.medatlas.qbank.ui.components.VectorSectionHeaderCard(
+            eyebrow = "PERFORMANCE TELEMETRY & AUTOPSY",
+            title = "Analytics & Mistake Autopsy",
+            subtitle = "Cognitive error patterns, weak-tower diagnosis & mastery matrix",
+            accent = studio.primary,
+            motif = "vault",
+            trailingAction = if (incorrectCount > 0) {
+                {
                     com.medatlas.qbank.ui.components.OxygenPopButton(
                         text = "Drill Weakest",
                         onClick = onDrillWeakest,
@@ -163,8 +132,8 @@ fun AnalyticsLabPane(
                         compact = true
                     )
                 }
-            }
-        }
+            } else null
+        )
 
         // KPI Row (100% Lifetime SQLite Aggregates — zero OOM!)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -550,39 +519,13 @@ fun LibraryVaultPane(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
-            drawableRes = com.medatlas.qbank.R.drawable.render_vault_core_3d,
-            contentDescription = "3D AES-256 Encrypted Medical Vault Core",
-            height = 150.dp,
-            accentColor = studio.emerald,
-            cornerRadius = 22.dp
-        ) { _ ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        "AES-256-GCM VAULT & FIREBASE CLOUD",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        color = studio.emerald
-                    )
-                    Text(
-                        "Library & Vault Manager",
-                        fontFamily = NewsreaderFamily,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+        com.medatlas.qbank.ui.components.VectorSectionHeaderCard(
+            eyebrow = "AES-256-GCM VAULT & FIREBASE CLOUD",
+            title = "Library & Vault Manager",
+            subtitle = "Offline QBank modules, deduplication & encrypted backups",
+            accent = studio.emerald,
+            motif = "vault",
+            trailingAction = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
                         text = "Dedup",
@@ -601,7 +544,7 @@ fun LibraryVaultPane(
                     )
                 }
             }
-        }
+        )
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KpiMetricCard(

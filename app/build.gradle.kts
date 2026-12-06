@@ -13,8 +13,8 @@ android {
         applicationId = "com.medatlas.qbank"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "15.0.0"
+        versionCode = 34
+        versionName = "16.0.0"
     }
 
     signingConfigs {
@@ -82,7 +82,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jsoup:jsoup:1.18.1")
-    implementation("dev.chrisbanes.haze:haze:0.7.3")
 
     testImplementation("junit:junit:4.13.2")
 }

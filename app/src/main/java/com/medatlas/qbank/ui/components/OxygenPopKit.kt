@@ -245,11 +245,11 @@ fun OxygenControlTile(
     badge: String? = null
 ) {
     val studio = LocalStudioColors.current
-    OpticalFrostedGlassCard(
+    CrispVectorCard(
         modifier = modifier,
         accentColor = accentColor,
-        cornerRadius = 20.dp,
-        contentPadding = PaddingValues(15.dp),
+        cornerRadius = 18.dp,
+        contentPadding = PaddingValues(14.dp),
         onClick = onClick
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -260,17 +260,17 @@ fun OxygenControlTile(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(accentColor.copy(alpha = 0.14f))
-                        .border(0.75.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+                        .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
                         tint = accentColor,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 if (!badge.isNullOrBlank()) {
@@ -315,18 +315,18 @@ fun OxygenControlTile(
 }
 
 /**
- * Real Optical Frosted Glass Bento Card Container (delegates to OpticalFrostedGlassCard with 0.75dp rim).
+ * Crisp Solid-Ink Vector Bento Card Container (Zero blur lag, 100% readable).
  */
 @Composable
 fun OxygenBentoCard(
     modifier: Modifier = Modifier,
     accentColor: Color = LocalStudioColors.current.primary,
-    cornerRadius: Dp = 22.dp,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    cornerRadius: Dp = 18.dp,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    OpticalFrostedGlassCard(
+    CrispVectorCard(
         modifier = modifier,
         accentColor = accentColor,
         cornerRadius = cornerRadius,
