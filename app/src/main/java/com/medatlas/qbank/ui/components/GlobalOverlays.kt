@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -249,25 +250,40 @@ fun FocusForestDialog(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(modifier = Modifier.size(216.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(236.dp)
+                                .spatialTilt3D(maxDegrees = 6f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Photorealistic 3D Bioluminescent Bonsai Terrarium Render
+                            androidx.compose.foundation.Image(
+                                painter = androidx.compose.ui.res.painterResource(id = com.medatlas.qbank.R.drawable.render_focus_bonsai_3d),
+                                contentDescription = "3D Bioluminescent Focus Bonsai Terrarium",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(196.dp)
+                                    .clip(CircleShape)
+                                    .border(
+                                        1.dp,
+                                        Brush.linearGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = 0.32f),
+                                                sp.leafPrimary.copy(alpha = 0.55f),
+                                                Color.White.copy(alpha = 0.06f)
+                                            )
+                                        ),
+                                        CircleShape
+                                    )
+                            )
+
+                            // Sleek Optical Progress Halo Ring around the 3D Crystal Terrarium
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val cx = size.width / 2f
-                                val cy = size.height / 2f
-                                val stroke = 8.dp.toPx()
+                                val stroke = 6.dp.toPx()
                                 val pad = stroke + 6.dp.toPx()
                                 val arcSize = Size(size.width - pad * 2, size.height - pad * 2)
-
-                                // Soft emerald radial aura
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(sp.leafPrimary.copy(alpha = 0.18f), Color.Transparent),
-                                        center = Offset(cx, cy),
-                                        radius = size.minDimension * 0.5f
-                                    )
-                                )
-                                // Ring track
                                 drawArc(
-                                    color = studio.track,
+                                    color = studio.track.copy(alpha = 0.55f),
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
@@ -275,8 +291,7 @@ fun FocusForestDialog(
                                     size = arcSize,
                                     style = Stroke(width = stroke, cap = StrokeCap.Round)
                                 )
-                                // Progress sweep
-                                val sweep = if (focus.isRunning) (360f * progress).coerceAtLeast(18f) else 255f
+                                val sweep = if (focus.isRunning) (360f * progress).coerceAtLeast(14f) else 270f
                                 drawArc(
                                     brush = Brush.sweepGradient(listOf(sp.leafSecondary, sp.leafPrimary, studio.primary)),
                                     startAngle = -90f,
@@ -286,56 +301,6 @@ fun FocusForestDialog(
                                     size = arcSize,
                                     style = Stroke(width = stroke, cap = StrokeCap.Round)
                                 )
-
-                                // Layered 3-Tier Stitch Botanical Tree + Roots + Glowing Spores
-                                val g = if (focus.isRunning) (0.35f + progress * 0.65f) else 0.85f
-                                val baseY = size.height * 0.72f
-                                val trunkH = (26f * g).dp.toPx()
-
-                                // Subtle root tendrils
-                                drawLine(
-                                    color = studio.border.copy(alpha = 0.65f),
-                                    start = Offset(cx, baseY),
-                                    end = Offset(cx - 22.dp.toPx(), baseY + 14.dp.toPx()),
-                                    strokeWidth = 1.6.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = studio.border.copy(alpha = 0.65f),
-                                    start = Offset(cx, baseY),
-                                    end = Offset(cx + 22.dp.toPx(), baseY + 14.dp.toPx()),
-                                    strokeWidth = 1.6.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = Color(0xFF8D6E63),
-                                    start = Offset(cx, baseY),
-                                    end = Offset(cx, baseY - trunkH),
-                                    strokeWidth = 6.dp.toPx(),
-                                    cap = StrokeCap.Round
-                                )
-
-                                // 3-tier layered evergreen / cultivar crown
-                                val tiers = listOf(
-                                    Triple(baseY - trunkH + 4.dp.toPx(), 42.dp.toPx() * g, sp.leafSecondary),
-                                    Triple(baseY - trunkH - 22.dp.toPx() * g, 34.dp.toPx() * g, sp.leafPrimary),
-                                    Triple(baseY - trunkH - 46.dp.toPx() * g, 24.dp.toPx() * g, studio.primary.copy(alpha = 0.9f))
-                                )
-                                tiers.forEach { (yBottom, halfW, col) ->
-                                    val tierH = halfW * 1.15f
-                                    val path = Path().apply {
-                                        moveTo(cx, yBottom - tierH)
-                                        lineTo(cx - halfW, yBottom)
-                                        lineTo(cx + halfW, yBottom)
-                                        close()
-                                    }
-                                    drawPath(path, color = col)
-                                }
-
-                                // Floating botanical spores
-                                drawCircle(sp.blossomColor, radius = 2.6.dp.toPx(), center = Offset(cx - 40.dp.toPx(), cy - 16.dp.toPx()))
-                                drawCircle(studio.primary, radius = 2.2.dp.toPx(), center = Offset(cx + 42.dp.toPx(), cy - 4.dp.toPx()))
-                                drawCircle(sp.leafPrimary, radius = 2.dp.toPx(), center = Offset(cx + 26.dp.toPx(), cy - 44.dp.toPx()))
                             }
 
                             Text(

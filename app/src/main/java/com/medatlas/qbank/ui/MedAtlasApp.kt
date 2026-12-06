@@ -12,6 +12,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -180,6 +182,12 @@ fun MedAtlasApp(
 
     MedAtlasTheme(isPaperTheme = isPaperTheme) {
     val studio = LocalStudioColors.current
+    val rootHazeState = remember { dev.chrisbanes.haze.HazeState() }
+    val hardwareTilt = com.medatlas.qbank.ui.components.rememberHardwareSpatialTilt()
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.medatlas.qbank.ui.components.LocalHazeState provides rootHazeState,
+        com.medatlas.qbank.ui.components.LocalSpatialTilt provides hardwareTilt
+    ) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -210,20 +218,40 @@ fun MedAtlasApp(
             },
             bottomBar = {
                 if (!isTablet) {
+                    val dockShape = RoundedCornerShape(26.dp)
+                    val dockTint = if (studio.isLight) Color.White.copy(alpha = 0.80f) else Color(0xFF101520).copy(alpha = 0.72f)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(studio.canvas)
+                            .background(Color.Transparent)
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(26.dp),
-                            color = studio.card,
-                            border = BorderStroke(1.dp, studio.border),
-                            shadowElevation = if (studio.isLight) 6.dp else 0.dp,
-                            modifier = Modifier.fillMaxWidth()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(dockShape)
+                                .hazeChild(
+                                    state = rootHazeState,
+                                    shape = dockShape,
+                                    style = dev.chrisbanes.haze.HazeDefaults.style(
+                                        backgroundColor = studio.canvas,
+                                        tint = dockTint,
+                                        blurRadius = 26.dp,
+                                        noiseFactor = 0.08f
+                                    )
+                                )
+                                .border(
+                                    0.75.dp,
+                                    Brush.linearGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = if (studio.isLight) 0.85f else 0.22f),
+                                            Color.White.copy(alpha = 0.05f)
+                                        )
+                                    ),
+                                    dockShape
+                                )
                         ) {
                             val navHaptics = LocalHapticFeedback.current
                             Row(
@@ -239,11 +267,11 @@ fun MedAtlasApp(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .oxygenSpringPress(tabInteraction, pressedScale = 0.92f)
+                                            .oxygenSpringPress(tabInteraction, pressedScale = 0.93f)
                                             .clip(RoundedCornerShape(20.dp))
                                             .background(if (selected) studio.primary.copy(alpha = 0.18f) else Color.Transparent)
                                             .border(
-                                                width = if (selected) 1.dp else 0.dp,
+                                                width = if (selected) 0.75.dp else 0.dp,
                                                 color = if (selected) studio.primary.copy(alpha = 0.45f) else Color.Transparent,
                                                 shape = RoundedCornerShape(20.dp)
                                             )
@@ -307,13 +335,18 @@ fun MedAtlasApp(
                     )
                     Box(
                         Modifier
-                            .width(1.dp)
+                            .width(0.75.dp)
                             .fillMaxHeight()
-                            .background(studio.border)
+                            .background(studio.border.copy(alpha = 0.6f))
                     )
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .haze(state = rootHazeState)
+                    ) {
                     SpatialAmbientMeshBackdrop(
                         primaryBlob = studio.primary,
                         secondaryBlob = Color(0xFF6366F1)
@@ -527,6 +560,7 @@ fun MedAtlasApp(
                         }
                     }
                     }
+                    }
 
                     // Non-Blocking Background Transfer Progress Pill (with Cancel button & bottom clearance)
                     androidx.compose.animation.AnimatedVisibility(
@@ -676,6 +710,7 @@ fun MedAtlasApp(
         lightboxUrl?.let { url ->
             ImageLightboxOverlay(url = url, onDismiss = { vm.closeImageLightbox() })
         }
+    }
     }
     }
 }
@@ -927,7 +962,19 @@ private fun MedAtlasTopCommandBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    MedAtlasPulsePrismLogo(size = 30.dp)
+                    Image(
+                        painter = painterResource(id = com.medatlas.qbank.R.drawable.render_dr_atlas_3d),
+                        contentDescription = "Dr. Atlas — MedAtlas Home",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .border(
+                                0.85.dp,
+                                Brush.linearGradient(listOf(Color.White.copy(alpha = 0.42f), studio.primary.copy(alpha = 0.75f))),
+                                CircleShape
+                            )
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(
                             text = "MedAtlas",

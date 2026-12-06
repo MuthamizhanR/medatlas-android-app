@@ -363,37 +363,64 @@ private fun ClinicalToolsHubLanding(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(if (isTablet) 22.dp else 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(if (isTablet) 24.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Header Row
+        // Photorealistic 3D Clinical Telemetry & AES-256 Titanium Vault Core Stage
+        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
+            drawableRes = com.medatlas.qbank.R.drawable.render_vault_core_3d,
+            contentDescription = "3D Clinical Telemetry & AES-256 Titanium Vault Core",
+            height = if (isTablet) 186.dp else 156.dp,
+            accentColor = studio.primary,
+            cornerRadius = 24.dp
+        ) { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(if (isTablet) 22.dp else 16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(studio.emerald))
+                    Text(
+                        text = "DIAGNOSTIC MISSION CONTROL · AES-256 VAULT",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 9.5.sp,
+                        letterSpacing = 0.9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = studio.emerald
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "Clinical Tools Hub",
+                        fontFamily = NewsreaderFamily,
+                        fontSize = if (isTablet) 30.sp else 24.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "Custom Exam Builder · Mistake Autopsy · High-Yield Articles · Encrypted Vault & Firebase Cloud",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.80f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // Compact Status Summary Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(studio.primary))
-                    Text(
-                        text = "DIAGNOSTIC MISSION CONTROL",
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        letterSpacing = 1.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = studio.primary
-                    )
-                }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Clinical Tools Hub",
-                    fontFamily = NewsreaderFamily,
-                    fontSize = if (isTablet) 34.sp else 28.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = studio.ink
-                )
-                Text(
-                    text = "Custom exam builder, Mistake Autopsy analytics, clinical articles & encrypted offline vault",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "$totalQuestionCount MCQs · ${modules.size} Modules · ${articles.size} Saved Articles · ${if (totalAttempted > 0) "$overallAcc% Acc" else "Ready"}",
+                    fontFamily = JetBrainsMonoFamily,
+                    fontSize = 10.5.sp,
                     color = studio.inkMuted
                 )
             }

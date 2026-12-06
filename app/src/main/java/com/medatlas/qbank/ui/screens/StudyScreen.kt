@@ -934,45 +934,61 @@ private fun StitchStudyStage(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(if (isTablet) 28.dp else 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Surface(
-                        modifier = Modifier.widthIn(max = 480.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        color = cardBg,
-                        border = BorderStroke(1.dp, borderCol)
+                    Column(
+                        modifier = Modifier.widthIn(max = 580.dp).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(26.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
+                            drawableRes = com.medatlas.qbank.R.drawable.render_diagnostic_chamber_3d,
+                            contentDescription = "3D Clinical Diagnostic Command Chamber",
+                            height = if (isTablet) 240.dp else 200.dp,
+                            accentColor = studio.primary
+                        ) { _ ->
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "DIAGNOSTIC COMMAND CHAMBER",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = studio.primary,
+                                    letterSpacing = 0.8.sp
+                                )
+                                Text(
+                                    text = "Clinical Study Workspace",
+                                    fontFamily = NewsreaderFamily,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                        com.medatlas.qbank.ui.components.OpticalFrostedGlassCard(
+                            accentColor = studio.primary,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                Icons.Outlined.MenuBook,
-                                contentDescription = null,
-                                tint = if (usePaperMode) paper.pearlBorder else studio.primary,
-                                modifier = Modifier.size(42.dp)
-                            )
-                            Text(
-                                text = "Clinical Study Workspace",
-                                fontFamily = NewsreaderFamily,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = inkMain
-                            )
-                            Text(
-                                text = "Choose a skyscraper floor from Manhattan City or import INI-CET / USMLE QBank files to launch a focused clinical module.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = inkMuted
-                            )
-                            OxygenPopButton(
-                                text = "Import QBank Files",
-                                onClick = onOpenImport,
-                                icon = Icons.Outlined.Add,
-                                accentColor = studio.primary,
-                                compact = true
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = "Choose any skyscraper floor from Manhattan City or import INI-CET / USMLE QBank files to launch a focused clinical module.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = studio.inkMuted
+                                )
+                                OxygenPopButton(
+                                    text = "Import QBank Files",
+                                    onClick = onOpenImport,
+                                    icon = Icons.Outlined.Add,
+                                    accentColor = studio.primary,
+                                    compact = true
+                                )
+                            }
                         }
                     }
                 }
@@ -985,60 +1001,89 @@ private fun StitchStudyStage(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = if (isTablet) 32.dp else 16.dp, vertical = 22.dp),
+                        .padding(horizontal = if (isTablet) 32.dp else 16.dp, vertical = 20.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    com.medatlas.qbank.ui.components.LiquidGlassCard(
-                        accentColor = buildingColor,
-                        cornerRadius = 26.dp,
-                        modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth()
+                    Column(
+                        modifier = Modifier.widthIn(max = 660.dp).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(22.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                        // Photorealistic 3D Crystal Heart & Frosted Glass Diagnostic Stage
+                        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
+                            drawableRes = com.medatlas.qbank.R.drawable.render_diagnostic_chamber_3d,
+                            contentDescription = "3D Clinical Exam Briefing Chamber",
+                            height = if (isTablet) 210.dp else 176.dp,
+                            accentColor = buildingColor,
+                            cornerRadius = 24.dp
+                        ) { _ ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(18.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = buildingColor.copy(alpha = 0.18f),
-                                    border = BorderStroke(1.dp, buildingColor.copy(alpha = 0.55f))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = Color(0xFF0B101B).copy(alpha = 0.72f),
+                                        border = BorderStroke(0.75.dp, buildingColor.copy(alpha = 0.65f))
+                                    ) {
+                                        Text(
+                                            text = if (subMeta?.track == "usmle") "USMLE STEP BRIEFING" else "CLINICAL EXAM BRIEFING",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = buildingColor,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = Color(0xFF0B101B).copy(alpha = 0.72f),
+                                        border = BorderStroke(0.75.dp, studio.gold.copy(alpha = 0.55f))
+                                    ) {
+                                        Text(
+                                            text = "🔥 ${retention.streakDays}d · Lv.${retention.level} ${retention.rankTitle}",
+                                            fontFamily = JetBrainsMonoFamily,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = studio.gold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
-                                        text = if (subMeta?.track == "usmle") "USMLE STEP BRIEFING" else "CLINICAL EXAM BRIEFING",
-                                        fontFamily = JetBrainsMonoFamily,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = buildingColor,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        text = study.title.ifBlank { subMeta?.name ?: "Clinical Block" },
+                                        fontFamily = NewsreaderFamily,
+                                        fontSize = if (isTablet) 26.sp else 22.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${subMeta?.name ?: "Clinical"} Tower · ${study.subtitle.ifBlank { "High-Yield Module" }}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.80f)
                                     )
                                 }
-                                Text(
-                                    text = "🔥 ${retention.streakDays}d · Lv.${retention.level} ${retention.rankTitle}",
-                                    fontFamily = JetBrainsMonoFamily,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = studio.gold
-                                )
                             }
+                        }
 
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = study.title.ifBlank { subMeta?.name ?: "Clinical Block" },
-                                    fontFamily = NewsreaderFamily,
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = studio.ink
-                                )
-                                Text(
-                                    text = "${subMeta?.name ?: "Clinical"} Tower · ${study.subtitle.ifBlank { "High-Yield Module" }}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = studio.inkMuted
-                                )
-                            }
+                        com.medatlas.qbank.ui.components.OpticalFrostedGlassCard(
+                            accentColor = buildingColor,
+                            cornerRadius = 24.dp,
+                            contentPadding = PaddingValues(20.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1161,6 +1206,7 @@ private fun StitchStudyStage(
                                 }
                             }
                         }
+                    }
                     }
                 }
             } else {

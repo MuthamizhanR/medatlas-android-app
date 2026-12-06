@@ -114,33 +114,55 @@ fun AnalyticsLabPane(
             .background(studio.canvas)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Analytics & Mistake Autopsy",
-                    fontFamily = NewsreaderFamily,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = studio.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text("Performance telemetry, cognitive error patterns & mastery matrix", style = MaterialTheme.typography.bodySmall, color = studio.inkMuted)
-            }
-            if (incorrectCount > 0) {
-                com.medatlas.qbank.ui.components.OxygenPopButton(
-                    text = "Drill Weakest",
-                    onClick = onDrillWeakest,
-                    icon = Icons.Outlined.PlayArrow,
-                    accentColor = studio.primary,
-                    compact = true
-                )
+        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
+            drawableRes = com.medatlas.qbank.R.drawable.render_vault_core_3d,
+            contentDescription = "3D Clinical Telemetry & Mistake Autopsy Core",
+            height = 152.dp,
+            accentColor = studio.primary,
+            cornerRadius = 22.dp
+        ) { _ ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(18.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "PERFORMANCE TELEMETRY & AUTOPSY",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        color = studio.primary
+                    )
+                    Text(
+                        "Analytics & Mistake Autopsy",
+                        fontFamily = NewsreaderFamily,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "Cognitive error patterns & mastery matrix",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.78f)
+                    )
+                }
+                if (incorrectCount > 0) {
+                    com.medatlas.qbank.ui.components.OxygenPopButton(
+                        text = "Drill Weakest",
+                        onClick = onDrillWeakest,
+                        icon = Icons.Outlined.PlayArrow,
+                        accentColor = studio.primary,
+                        compact = true
+                    )
+                }
             }
         }
 
@@ -526,39 +548,58 @@ fun LibraryVaultPane(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "Library & Vault Manager",
-                fontFamily = NewsreaderFamily,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = studio.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
-                    text = "Dedup",
-                    onClick = onDeduplicate,
-                    icon = Icons.Outlined.CleaningServices,
-                    accentColor = studio.gold,
-                    compact = true
-                )
-                com.medatlas.qbank.ui.components.OxygenPopButton(
-                    text = "Upload",
-                    onClick = onOpenImport,
-                    icon = Icons.Outlined.Add,
-                    accentColor = studio.primary,
-                    compact = true,
-                    modifier = Modifier.testTag("library_import_button")
-                )
+        com.medatlas.qbank.ui.components.Spatial3DHeroStage(
+            drawableRes = com.medatlas.qbank.R.drawable.render_vault_core_3d,
+            contentDescription = "3D AES-256 Encrypted Medical Vault Core",
+            height = 150.dp,
+            accentColor = studio.emerald,
+            cornerRadius = 22.dp
+        ) { _ ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(18.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "AES-256-GCM VAULT & FIREBASE CLOUD",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        color = studio.emerald
+                    )
+                    Text(
+                        "Library & Vault Manager",
+                        fontFamily = NewsreaderFamily,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                        text = "Dedup",
+                        onClick = onDeduplicate,
+                        icon = Icons.Outlined.CleaningServices,
+                        accentColor = studio.gold,
+                        compact = true
+                    )
+                    com.medatlas.qbank.ui.components.OxygenPopButton(
+                        text = "Upload",
+                        onClick = onOpenImport,
+                        icon = Icons.Outlined.Add,
+                        accentColor = studio.primary,
+                        compact = true,
+                        modifier = Modifier.testTag("library_import_button")
+                    )
+                }
             }
         }
 

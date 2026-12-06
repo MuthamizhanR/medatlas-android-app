@@ -271,65 +271,47 @@ fun AtlasScreen(
             start = if (isTablet) 24.dp else 16.dp,
             end = if (isTablet) 24.dp else 16.dp,
             top = 18.dp,
-            bottom = 92.dp
+            bottom = 96.dp
         ),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // 0. Duolingo + Instagram Habit Retention Strip (Streak, Rank XP, Daily Quests)
+        // 0. Dr. Atlas — Photorealistic 3D Attending Physician Mentor + Streak/XP/Quests
         item(span = { GridItemSpan(maxLineSpan) }) {
             DopamineHeaderStrip(
                 retention = retention,
                 isTablet = isTablet,
-                onQuestTap = { qId ->
-                    when (qId) {
-                        "q_fc" -> onNavigateCards()
-                        "q_mcq", "q_combo" -> onStartDailyRounds()
-                        else -> onStartDailyRounds()
-                    }
-                }
+                totalQuestions = totalQuestionCount,
+                dueFlashcards = dueFlashcardCount,
+                onQuickRounds = onStartDailyRounds
             )
         }
 
-        // 0B. Interactive Twilight Manhattan Medical City Skyline (INI-CET 19 Towers <-> USMLE 14 Organ Towers)
+        // 0B. Photorealistic 3D Manhattan Medical City (INI-CET 19 Towers) <-> USMLE Biomedical Campus (14 Towers)
         item(span = { GridItemSpan(maxLineSpan) }) {
             ManhattanMedicalCitySection(
                 isTablet = isTablet,
-                cityTrack = cityTrack,
-                onChangeTrack = { next ->
+                track = cityTrack,
+                onTrackChange = { next ->
                     cityTrack = next
                     selectedBuildingId = null
                 },
                 buildings = skylineBuildings,
                 selectedBuildingId = selectedBuildingId,
                 onSelectBuilding = { selectedBuildingId = it },
-                onEnterBuildingFloor = { subId, _ ->
-                    onOpenSubject(subId)
-                },
+                onEnterBuilding = { subId -> onOpenSubject(subId) },
                 onOpenImport = onOpenImport
             )
         }
 
-        // 1. Spatial Glass Command Hero + Quick-Launch Bar
+        // 1. Clean Swiss-Aligned Spatial Studio Quick-Launch Grid
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                AuroraHeroSpotlightCard(
-                    isTablet = isTablet,
-                    totalQuestionCount = totalQuestionCount,
-                    totalFlashcardCount = totalFlashcardCount,
-                    dueFlashcardCount = dueFlashcardCount,
-                    moduleCount = modules.size,
-                    overallAcc = overallAcc,
-                    totalAttempted = totalAttempted,
-                    onStartDailyRounds = onStartDailyRounds,
-                    onOpenImport = onOpenImport
-                )
-
-                // OnePlus OxygenOS 15 Control Center Quick-Action Bento Tiles
+                // Spatial Frosted Glass Quick-Action Bento Tiles (strict equal widths & heights)
                 if (isTablet) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         OxygenControlTile(
                             title = "Video Theater",

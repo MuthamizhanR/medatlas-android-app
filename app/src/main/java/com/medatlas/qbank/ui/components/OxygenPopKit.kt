@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,9 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,21 +48,21 @@ import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 
 /**
- * 60fps Hardware-Layer OnePlus OxygenOS 15 Spring Press Bounce.
+ * 60fps Hardware-Layer Spring Press Physics.
  * Reads animation state strictly inside Modifier.graphicsLayer {} (zero layout recomposition).
  */
 fun Modifier.oxygenSpringPress(
     interactionSource: MutableInteractionSource,
-    pressedScale: Float = 0.95f
+    pressedScale: Float = 0.96f
 ): Modifier = composed {
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = 0.72f,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "oxygenSpringScale"
+        label = "opticalSpringScale"
     )
     this.graphicsLayer {
         scaleX = scale
@@ -75,9 +71,7 @@ fun Modifier.oxygenSpringPress(
 }
 
 /**
- * OnePlus OxygenOS 15 Luminous Pop Button.
- * Features vertical luminous gradient fill, 1dp specular top-rim highlight,
- * ambient radial glow behind the capsule, 60fps spring press bounce, and tactile haptics.
+ * VisionOS Architectural Primary Action Pill (Zero cartoon plastic gloss; refined 0.75dp frosted edge).
  */
 @Composable
 fun OxygenPopButton(
@@ -94,42 +88,32 @@ fun OxygenPopButton(
     val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(999.dp)
     val effectiveAccent = if (enabled) accentColor else accentColor.copy(alpha = 0.35f)
-    val gradTop = effectiveAccent
-    val gradBottom = Color(
-        red = (effectiveAccent.red * 0.78f).coerceIn(0f, 1f),
-        green = (effectiveAccent.green * 0.78f).coerceIn(0f, 1f),
-        blue = (effectiveAccent.blue * 0.88f).coerceIn(0f, 1f),
-        alpha = effectiveAccent.alpha
-    )
     val verticalPad = if (compact) 9.dp else 13.dp
     val horizontalPad = if (compact) 15.dp else 20.dp
 
     Box(
         modifier = modifier
-            .oxygenSpringPress(interactionSource, pressedScale = 0.94f)
-            .drawBehind {
-                if (enabled) {
-                    drawRoundRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                effectiveAccent.copy(alpha = 0.34f),
-                                Color.Transparent
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.62f),
-                            radius = size.maxDimension * 0.72f
-                        ),
-                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
-                    )
-                }
-            }
+            .oxygenSpringPress(interactionSource, pressedScale = 0.96f)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(gradTop, gradBottom)))
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
+            .background(
+                Brush.linearGradient(
                     listOf(
-                        Color.White.copy(alpha = if (enabled) 0.42f else 0.12f),
-                        Color.White.copy(alpha = 0.06f)
+                        effectiveAccent.copy(alpha = 0.94f),
+                        Color(
+                            red = (effectiveAccent.red * 0.76f).coerceIn(0f, 1f),
+                            green = (effectiveAccent.green * 0.78f).coerceIn(0f, 1f),
+                            blue = (effectiveAccent.blue * 0.86f).coerceIn(0f, 1f),
+                            alpha = effectiveAccent.alpha
+                        )
+                    )
+                )
+            )
+            .border(
+                width = 0.75.dp,
+                brush = Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (enabled) 0.28f else 0.08f),
+                        Color.White.copy(alpha = 0.05f)
                     )
                 ),
                 shape = shape
@@ -173,7 +157,7 @@ fun OxygenPopButton(
 }
 
 /**
- * OnePlus OxygenOS 15 Frosted Glass Outlined Pop Pill.
+ * VisionOS Matte Optical Frosted Outlined Pill.
  */
 @Composable
 fun OxygenPopOutlinedButton(
@@ -191,15 +175,19 @@ fun OxygenPopOutlinedButton(
 
     Box(
         modifier = modifier
-            .oxygenSpringPress(interactionSource, pressedScale = 0.94f)
+            .oxygenSpringPress(interactionSource, pressedScale = 0.96f)
             .clip(shape)
-            .background(studio.card.copy(alpha = 0.92f))
+            .background(
+                if (studio.isLight) Color.White.copy(alpha = 0.78f)
+                else Color(0xFF141923).copy(alpha = 0.82f)
+            )
             .border(
-                width = 1.15.dp,
-                brush = Brush.verticalGradient(
+                width = 0.75.dp,
+                brush = Brush.linearGradient(
                     listOf(
-                        accentColor.copy(alpha = 0.65f),
-                        accentColor.copy(alpha = 0.22f)
+                        Color.White.copy(alpha = if (studio.isLight) 0.8f else 0.20f),
+                        accentColor.copy(alpha = 0.36f),
+                        Color.White.copy(alpha = 0.05f)
                     )
                 ),
                 shape = shape
@@ -234,7 +222,7 @@ fun OxygenPopOutlinedButton(
                 text = text,
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = if (compact) 11.sp else 12.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = studio.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -244,7 +232,7 @@ fun OxygenPopOutlinedButton(
 }
 
 /**
- * OnePlus OxygenOS 15 Control Center / Shelf Squircle Quick-Action Tile.
+ * Spatial Frosted Glass Quick-Action Control Tile (Uniform Grid Aligned, Zero Plastic Gloss).
  */
 @Composable
 fun OxygenControlTile(
@@ -257,55 +245,12 @@ fun OxygenControlTile(
     badge: String? = null
 ) {
     val studio = LocalStudioColors.current
-    val haptics = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(24.dp)
-
-    Box(
-        modifier = modifier
-            .oxygenSpringPress(interactionSource, pressedScale = 0.95f)
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        studio.elevated.copy(alpha = 0.96f),
-                        studio.card.copy(alpha = 0.96f)
-                    )
-                )
-            )
-            .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.22f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.18f, size.height * 0.24f),
-                        radius = size.maxDimension * 0.65f
-                    ),
-                    radius = size.maxDimension * 0.65f,
-                    center = Offset(size.width * 0.18f, size.height * 0.24f)
-                )
-            }
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.24f),
-                        accentColor.copy(alpha = 0.26f),
-                        studio.border.copy(alpha = 0.45f)
-                    )
-                ),
-                shape = shape
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            }
-            .padding(16.dp)
+    OpticalFrostedGlassCard(
+        modifier = modifier,
+        accentColor = accentColor,
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(15.dp),
+        onClick = onClick
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -313,35 +258,26 @@ fun OxygenControlTile(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Luminous circular OxygenOS icon orb
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    accentColor,
-                                    accentColor.copy(alpha = 0.72f)
-                                )
-                            )
-                        )
-                        .border(1.dp, Color.White.copy(alpha = 0.38f), CircleShape),
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accentColor.copy(alpha = 0.14f))
+                        .border(0.75.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        contentDescription = title,
+                        tint = accentColor,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
-
                 if (!badge.isNullOrBlank()) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = accentColor.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f))
+                        color = accentColor.copy(alpha = 0.14f),
+                        border = BorderStroke(0.75.dp, accentColor.copy(alpha = 0.32f))
                     ) {
                         Text(
                             text = badge,
@@ -349,7 +285,7 @@ fun OxygenControlTile(
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = accentColor,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             maxLines = 1
                         )
                     }
@@ -360,7 +296,7 @@ fun OxygenControlTile(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = studio.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -368,7 +304,7 @@ fun OxygenControlTile(
                 Text(
                     text = subtitle,
                     fontFamily = JetBrainsMonoFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = studio.inkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -379,61 +315,29 @@ fun OxygenControlTile(
 }
 
 /**
- * OnePlus OxygenOS 15 Shelf Bento Card Container with specular top-lit border.
+ * Real Optical Frosted Glass Bento Card Container (delegates to OpticalFrostedGlassCard with 0.75dp rim).
  */
 @Composable
 fun OxygenBentoCard(
     modifier: Modifier = Modifier,
     accentColor: Color = LocalStudioColors.current.primary,
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = 22.dp,
     contentPadding: PaddingValues = PaddingValues(18.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val studio = LocalStudioColors.current
-    val haptics = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(cornerRadius)
-
-    val clickableMod = if (onClick != null) {
-        Modifier
-            .oxygenSpringPress(interactionSource, pressedScale = 0.97f)
-            .clickable(interactionSource = interactionSource, indication = null) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            }
-    } else Modifier
-
-    Column(
-        modifier = modifier
-            .then(clickableMod)
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        studio.card.copy(alpha = 0.98f),
-                        studio.cardAlt.copy(alpha = 0.94f)
-                    )
-                )
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.22f),
-                        accentColor.copy(alpha = 0.22f),
-                        studio.border.copy(alpha = 0.45f)
-                    )
-                ),
-                shape = shape
-            )
-            .padding(contentPadding),
+    OpticalFrostedGlassCard(
+        modifier = modifier,
+        accentColor = accentColor,
+        cornerRadius = cornerRadius,
+        contentPadding = contentPadding,
+        onClick = onClick,
         content = content
     )
 }
 
 /**
- * Compact OnePlus OxygenOS Telemetry Pill (live exam score, offline cache progress, streaks).
+ * Compact Architectural Telemetry Pill (live exam score, offline cache progress, streaks).
  */
 @Composable
 fun OxygenStatPill(
@@ -451,7 +355,7 @@ fun OxygenStatPill(
 
     val clickMod = if (onClick != null) {
         Modifier
-            .oxygenSpringPress(interactionSource, pressedScale = 0.94f)
+            .oxygenSpringPress(interactionSource, pressedScale = 0.95f)
             .clickable(interactionSource = interactionSource, indication = null) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -462,8 +366,8 @@ fun OxygenStatPill(
         modifier = modifier
             .then(clickMod)
             .clip(shape)
-            .background(accentColor.copy(alpha = 0.15f))
-            .border(1.dp, accentColor.copy(alpha = 0.45f), shape)
+            .background(accentColor.copy(alpha = 0.14f))
+            .border(0.75.dp, accentColor.copy(alpha = 0.36f), shape)
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -497,8 +401,7 @@ fun OxygenStatPill(
 }
 
 /**
- * OnePlus OxygenOS 15 Luminous Segment / Filter Pill.
- * Replaces flat M3 FilterChip, SegmentedButton, and StudyModePill across all secondary pages.
+ * VisionOS Matte Optical Segment / Filter Pill (Zero plastic glare).
  */
 @Composable
 fun OxygenSegmentPill(
@@ -514,46 +417,24 @@ fun OxygenSegmentPill(
     val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(999.dp)
 
-    val bgBrush = if (selected) {
-        Brush.verticalGradient(
-            listOf(
-                accentColor,
-                Color(
-                    red = (accentColor.red * 0.78f).coerceIn(0f, 1f),
-                    green = (accentColor.green * 0.78f).coerceIn(0f, 1f),
-                    blue = (accentColor.blue * 0.88f).coerceIn(0f, 1f),
-                    alpha = accentColor.alpha
-                )
-            )
-        )
-    } else {
-        Brush.verticalGradient(listOf(studio.elevated.copy(alpha = 0.9f), studio.card.copy(alpha = 0.9f)))
+    val bgColor = when {
+        selected -> accentColor.copy(alpha = 0.22f)
+        studio.isLight -> Color.White.copy(alpha = 0.72f)
+        else -> Color(0xFF141923).copy(alpha = 0.78f)
     }
 
     val borderBrush = if (selected) {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.08f)))
+        Brush.linearGradient(listOf(accentColor.copy(alpha = 0.75f), accentColor.copy(alpha = 0.28f)))
     } else {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), studio.border.copy(alpha = 0.55f)))
+        Brush.linearGradient(listOf(Color.White.copy(alpha = if (studio.isLight) 0.75f else 0.14f), Color.White.copy(alpha = 0.04f)))
     }
 
     Box(
         modifier = modifier
-            .oxygenSpringPress(interactionSource, pressedScale = 0.93f)
-            .drawBehind {
-                if (selected) {
-                    drawRoundRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accentColor.copy(alpha = 0.32f), Color.Transparent),
-                            center = Offset(size.width * 0.5f, size.height * 0.6f),
-                            radius = size.maxDimension * 0.72f
-                        ),
-                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
-                    )
-                }
-            }
+            .oxygenSpringPress(interactionSource, pressedScale = 0.95f)
             .clip(shape)
-            .background(bgBrush)
-            .border(1.dp, borderBrush, shape)
+            .background(bgColor)
+            .border(0.75.dp, borderBrush, shape)
             .clickable(interactionSource = interactionSource, indication = null) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
@@ -569,16 +450,16 @@ fun OxygenSegmentPill(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) Color.White else accentColor,
-                    modifier = Modifier.size(15.dp)
+                    tint = if (selected) accentColor else studio.inkMuted,
+                    modifier = Modifier.size(14.dp)
                 )
             }
             Text(
                 text = label,
                 fontFamily = JetBrainsMonoFamily,
                 fontSize = 11.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (selected) Color.White else studio.ink,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) (if (studio.isLight) accentColor else Color.White) else studio.inkMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -587,7 +468,7 @@ fun OxygenSegmentPill(
 }
 
 /**
- * OnePlus OxygenOS 15 Circular Tactile Glass Orb Icon Button.
+ * VisionOS Frosted Circular Icon Button.
  */
 @Composable
 fun OxygenIconOrbButton(
@@ -607,15 +488,18 @@ fun OxygenIconOrbButton(
     Box(
         modifier = modifier
             .size(size)
-            .oxygenSpringPress(interactionSource, pressedScale = 0.90f)
+            .oxygenSpringPress(interactionSource, pressedScale = 0.92f)
             .clip(CircleShape)
             .background(
-                if (active) Brush.verticalGradient(listOf(accentColor, accentColor.copy(alpha = 0.76f)))
-                else Brush.verticalGradient(listOf(studio.elevated, studio.card))
+                when {
+                    active -> accentColor.copy(alpha = 0.24f)
+                    studio.isLight -> Color.White.copy(alpha = 0.78f)
+                    else -> Color(0xFF141923).copy(alpha = 0.82f)
+                }
             )
             .border(
-                1.dp,
-                if (active) Color.White.copy(alpha = 0.42f) else studio.border.copy(alpha = 0.7f),
+                0.75.dp,
+                if (active) accentColor.copy(alpha = 0.65f) else Color.White.copy(alpha = if (studio.isLight) 0.7f else 0.14f),
                 CircleShape
             )
             .clickable(enabled = enabled, interactionSource = interactionSource, indication = null) {
@@ -629,11 +513,10 @@ fun OxygenIconOrbButton(
             contentDescription = contentDescription,
             tint = when {
                 !enabled -> studio.inkMuted.copy(alpha = 0.4f)
-                active -> Color.White
+                active -> accentColor
                 else -> studio.ink
             },
-            modifier = Modifier.size(size * 0.48f)
+            modifier = Modifier.size(size * 0.46f)
         )
     }
 }
-

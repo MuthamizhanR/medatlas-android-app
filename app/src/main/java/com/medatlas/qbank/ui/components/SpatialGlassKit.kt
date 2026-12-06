@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import dev.chrisbanes.haze.hazeChild
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -411,46 +412,67 @@ fun AppleMusicSubjectCoverCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val studio = LocalStudioColors.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.95f else 1f,
+        targetValue = if (pressed) 0.96f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "album_cover_press"
     )
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(22.dp)
 
     Box(
         modifier = modifier
+            .spatialTilt3D(maxDegrees = 4f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .width(172.dp)
-            .height(188.dp)
+            .width(178.dp)
+            .height(196.dp)
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        accent.copy(alpha = if (studio.isLight) 0.92f else 0.72f),
-                        accent.copy(alpha = if (studio.isLight) 0.68f else 0.28f),
-                        if (studio.isLight) studio.card else Color(0xFF0E101A)
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(340f, 420f)
-                )
-            )
+            .background(Color(0xFF090D16))
             .border(
-                1.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.08f))),
+                0.75.dp,
+                Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.24f),
+                        accent.copy(alpha = 0.42f),
+                        Color.White.copy(alpha = 0.05f)
+                    )
+                ),
                 shape
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(16.dp)
     ) {
+        // Photorealistic 3D Smoked-Glass Spire Render Backdrop
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.medatlas.qbank.R.drawable.render_tower_spire_3d),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = 0.62f }
+        )
+        // Refined architectural obsidian + subtle specialty rim atmosphere (ZERO glossy plastic!)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.22f),
+                            Color(0xFF090D16).copy(alpha = 0.56f),
+                            Color(0xFF070A12).copy(alpha = 0.94f)
+                        )
+                    )
+                )
+        )
+
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -461,63 +483,64 @@ fun AppleMusicSubjectCoverCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color.Black.copy(alpha = 0.30f))
-                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                        .background(Color(0xFF0D121D).copy(alpha = 0.74f))
+                        .border(0.75.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = code,
                         fontFamily = JetBrainsMonoFamily,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = accent
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
+                        .background(Color(0xFF0D121D).copy(alpha = 0.72f))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.20f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = "Start $name",
                         tint = Color.White,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = name,
                     fontFamily = PlusJakartaFamily,
-                    fontSize = 18.sp,
-                    lineHeight = 22.sp,
+                    fontSize = 16.5.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (questionCount > 0) "$questionCount MCQs · ${if (accuracy > 0) "$accuracy% acc" else "Ready"}" else "Tap to load vault",
+                    text = if (questionCount > 0) "$questionCount MCQs · ${if (accuracy > 0) "$accuracy% acc" else "Ready"}" else "Tap to import",
                     fontFamily = JetBrainsMonoFamily,
-                    fontSize = 10.5.sp,
-                    color = Color.White.copy(alpha = 0.82f),
+                    fontSize = 10.sp,
+                    color = Color.White.copy(alpha = 0.76f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                // Glass progress bar
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(3.5.dp)
                 ) {
                     val cr = CornerRadius(size.height / 2f, size.height / 2f)
-                    drawRoundRect(Color.White.copy(alpha = 0.24f), cornerRadius = cr)
+                    drawRoundRect(Color.White.copy(alpha = 0.16f), cornerRadius = cr)
                     val frac = coverage.coerceIn(0f, 1f)
                     if (frac > 0.01f) {
-                        drawRoundRect(Color.White, size = Size(size.width * frac, size.height), cornerRadius = cr)
+                        drawRoundRect(accent, size = Size(size.width * frac, size.height), cornerRadius = cr)
                     }
                 }
             }
@@ -526,8 +549,7 @@ fun AppleMusicSubjectCoverCard(
 }
 
 /**
- * Apple Music-Style Floating "Now Studying" Mini-Player Bar
- * Sits cleanly above the floating dock/bottom whenever an active QBank session exists in memory.
+ * VisionOS Real Optical Frosted Glass Floating "Now Studying" Pill (GPU Haze Backdrop Blur + Dismiss X).
  */
 @Composable
 fun AppleMusicNowStudyingBar(
@@ -540,48 +562,63 @@ fun AppleMusicNowStudyingBar(
     modifier: Modifier = Modifier
 ) {
     val studio = LocalStudioColors.current
+    val hazeState = LocalHazeState.current
     val shape = RoundedCornerShape(999.dp)
+    val tintColor = if (studio.isLight) Color.White.copy(alpha = 0.80f) else Color(0xFF101520).copy(alpha = 0.68f)
 
-    Surface(
+    val blurMod = if (hazeState != null) {
+        Modifier.hazeChild(
+            state = hazeState,
+            shape = shape,
+            style = dev.chrisbanes.haze.HazeDefaults.style(
+                backgroundColor = studio.canvas,
+                tint = tintColor,
+                blurRadius = 26.dp,
+                noiseFactor = 0.08f
+            )
+        )
+    } else {
+        Modifier.background(tintColor, shape)
+    }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
+            .then(blurMod)
             .border(
-                1.dp,
-                Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.28f), accent.copy(alpha = 0.55f), Color.White.copy(alpha = 0.16f))),
+                0.75.dp,
+                Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (studio.isLight) 0.85f else 0.24f),
+                        accent.copy(alpha = 0.45f),
+                        Color.White.copy(alpha = 0.06f)
+                    )
+                ),
                 shape
             )
-            .clickable(onClick = onResume),
-        shape = shape,
-        color = if (studio.isLight) studio.card.copy(alpha = 0.94f) else studio.card.copy(alpha = 0.90f),
-        shadowElevation = if (studio.isLight) 8.dp else 0.dp
+            .clickable(onClick = onResume)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .drawBehind {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = if (studio.isLight) 0.10f else 0.22f), Color.Transparent)
-                        )
-                    )
-                }
                 .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(accent, studio.primary))),
+                    .background(accent.copy(alpha = 0.22f))
+                    .border(0.75.dp, accent.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = "Resume",
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
@@ -590,7 +627,7 @@ fun AppleMusicNowStudyingBar(
                     text = title,
                     fontFamily = PlusJakartaFamily,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = studio.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -608,7 +645,8 @@ fun AppleMusicNowStudyingBar(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Brush.verticalGradient(listOf(studio.primary, studio.primary.copy(alpha = 0.78f))))
+                    .background(studio.primary.copy(alpha = 0.22f))
+                    .border(0.75.dp, studio.primary.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Row(
@@ -617,16 +655,16 @@ fun AppleMusicNowStudyingBar(
                 ) {
                     Text(
                         text = "Resume",
-                        fontFamily = PlusJakartaFamily,
-                        fontSize = 11.sp,
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = if (studio.isLight) studio.primary else Color.White
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(13.dp)
+                        tint = if (studio.isLight) studio.primary else Color.White,
+                        modifier = Modifier.size(12.dp)
                     )
                 }
             }
@@ -636,8 +674,8 @@ fun AppleMusicNowStudyingBar(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(studio.elevated.copy(alpha = 0.9f))
-                        .border(1.dp, studio.border, CircleShape)
+                        .background(studio.elevated.copy(alpha = 0.72f))
+                        .border(0.75.dp, studio.border.copy(alpha = 0.65f), CircleShape)
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
@@ -645,7 +683,7 @@ fun AppleMusicNowStudyingBar(
                         imageVector = androidx.compose.material.icons.Icons.Outlined.Close,
                         contentDescription = "Dismiss resume bar",
                         tint = studio.inkMuted,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
