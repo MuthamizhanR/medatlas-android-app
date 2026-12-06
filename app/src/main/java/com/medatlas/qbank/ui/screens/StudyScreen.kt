@@ -989,7 +989,7 @@ private fun StitchStudyStage(
                     contentAlignment = Alignment.Center
                 ) {
                     com.medatlas.qbank.ui.components.LiquidGlassCard(
-                        accent = buildingColor,
+                        accentColor = buildingColor,
                         cornerRadius = 26.dp,
                         modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth()
                     ) {
