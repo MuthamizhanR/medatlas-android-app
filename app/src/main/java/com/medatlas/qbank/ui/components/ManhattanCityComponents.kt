@@ -150,7 +150,7 @@ fun ManhattanMedicalCitySection(
 ) {
     val studio = LocalStudioColors.current
     val haptics = LocalHapticFeedback.current
-    val maxQs = remember(buildings) { buildings.maxOfOrNull { it.questionCount }.coerceAtLeast(1) }
+    val maxQs = remember(buildings) { (buildings.maxOfOrNull { it.questionCount } ?: 1).coerceAtLeast(1) }
     val selectedBuilding = remember(buildings, selectedBuildingId) {
         buildings.firstOrNull { it.subject.id == selectedBuildingId }
     }

@@ -113,6 +113,7 @@ import com.medatlas.qbank.ui.components.normalizeVideoEmbedUrl
 import com.medatlas.qbank.ui.components.openExternalUrl
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
+import com.medatlas.qbank.ui.theme.NewsreaderFamily
 import com.medatlas.qbank.viewmodel.PdfStudioViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)

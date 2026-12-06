@@ -20,3 +20,9 @@ description: MedAtlas OS v14+ Manhattan Medical City, Liquid Glass / Meta Horizo
    - Video lecture workspaces MUST offer a Full Notes Focus mode (collapsing video to a mini playback bar) plus a live Media3 scrubber so notes are never cramped or cut off.
 7. **Offline-First Retention Engine + Optional Firebase REST Bridge:**
    - Streak, Combo XP, Rank, and Daily Quests MUST persist 100% locally first; Firebase Auth sync is optional via runtime Web API Key REST bridge (never add compile-time `google-services` plugin without `google-services.json`).
+8. **Photorealistic 3D Rendering & Real Optical Glass Physics (Zero 2D Cartoon Policy):**
+   - **Zero 2D Cartoon Vector Art or Glossy Plastic Finishes:** Never use hand-drawn 2D `Canvas` rectangles, flat cartoon clipart, or high-opacity white "glossy sticker" gradients for hero visuals, buildings, mascots, or focus timers.
+   - **Bundled Cinema-Grade 3D Renders (`res/drawable-nodpi/render_*_3d.webp`):** Every primary page, subpage hero, mascot (**Dr. Atlas**), Manhattan/USMLE skyline, diagnostic chamber, neural memory prism, cinema theater, S-Pen folio, vault monolith, and Focus Forest terrarium MUST use real 3D rendered imagery.
+   - **Real GPU Frosted / Liquid Glass Physics (`SpatialLiquidGlass3D.kt`):** Use live GPU backdrop blur (`dev.chrisbanes.haze:haze` + Android 12+ `RenderEffect`) with subtle `0.75dp` hairline frosted rims and live hardware Gyroscope (`SensorManager.TYPE_ROTATION_VECTOR`) + touch spring 3D tilt (`rotationX`, `rotationY`, depth parallax).
+   - **Strict Swiss Spatial Alignment Grid:** Snap all outer margins, gutters, and catalogue card paddings strictly to `16dp` (mobile) / `20dp`–`24dp` (tablet), enforce uniform card heights in Bento/catalogue rows, and maintain consistent vertical rhythm so elements never appear "shouldered" or misaligned.
+
