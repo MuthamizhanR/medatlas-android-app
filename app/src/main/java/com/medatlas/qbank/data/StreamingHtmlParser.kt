@@ -175,11 +175,16 @@ object StreamingHtmlParser {
         return segs
     }
 
+    private val usmleSourceHintRegex = Regex("\\b(?:usmle|uworld|nbme|amboss|first\\s*aid|pathoma|sketchy|step\\s*[123]|ck)\\b", RegexOption.IGNORE_CASE)
+
     fun normalizeSubjectId(candidates: List<String>, fallbackFilename: String = ""): String {
         val all = buildList {
             addAll(candidates)
             if (fallbackFilename.isNotBlank()) add(fallbackFilename)
         }
+        val combinedHint = all.joinToString(" ")
+        val isUsmleSource = usmleSourceHintRegex.containsMatchIn(combinedHint)
+
         for (cand in all) {
             if (cand.isBlank()) continue
             val parts = ImportersAndCrypto.cleanAntiBotText(cand)
@@ -195,13 +200,19 @@ object StreamingHtmlParser {
                 s = subjectNoiseRegex.replace(s, " ")
                 s = wsRegex.replace(s, " ").trim()
                 if (s.isEmpty()) continue
+                if (isUsmleSource) {
+                    CurriculumCatalog.USMLE_ALIASES[s]?.let { return it }
+                    for ((alias, usmleId) in CurriculumCatalog.USMLE_ALIASES) {
+                        if (s.contains(alias)) return usmleId
+                    }
+                }
                 CurriculumCatalog.SUBJECT_ALIASES[s]?.let { return it }
                 for ((regex, subId) in compiledSubjectAliases) {
                     if (regex.containsMatchIn(s)) return subId
                 }
             }
         }
-        return "medicine"
+        return if (isUsmleSource) "usmle_gen" else "medicine"
     }
 
     private fun matchInstituteToken(raw: String): String? {

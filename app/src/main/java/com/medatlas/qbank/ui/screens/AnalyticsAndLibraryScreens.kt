@@ -487,6 +487,9 @@ fun LibraryVaultPane(
     flashcards: List<FlashcardEntity>,
     storageStats: StorageStats,
     downloadHistory: List<String>,
+    retention: com.medatlas.qbank.data.RetentionSnapshot = com.medatlas.qbank.data.RetentionSnapshot(),
+    onSignInFirebase: (apiKey: String, email: String, password: String, isSignUp: Boolean) -> Unit = { _, _, _, _ -> },
+    onSignOutFirebase: () -> Unit = {},
     onOpenImport: () -> Unit,
     onUpdateModule: (moduleId: String, title: String, institute: String, subjectId: String, vault: String) -> Unit,
     onDeleteModule: (String) -> Unit,
@@ -499,6 +502,9 @@ fun LibraryVaultPane(
 ) {
     val studio = LocalStudioColors.current
     var vaultPin by remember { mutableStateOf("") }
+    var fbApiKey by remember(retention.firebaseApiKey) { mutableStateOf(retention.firebaseApiKey) }
+    var fbEmail by remember(retention.firebaseEmail) { mutableStateOf(retention.firebaseEmail) }
+    var fbPassword by remember { mutableStateOf("") }
     var editingModule by remember { mutableStateOf<StudyModuleEntity?>(null) }
     var confirmAction by remember { mutableStateOf<String?>(null) }
 
@@ -677,6 +683,92 @@ fun LibraryVaultPane(
             }
         }
 
+        // Firebase Auth Cloud Identity & Streak Sync (Optional Runtime REST Bridge)
+        com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.primary, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Outlined.Shield, contentDescription = null, tint = studio.primary)
+                        Text("Firebase Auth · Streak & Rank Cloud", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (retention.firebaseSignedIn) studio.emerald.copy(alpha = 0.16f) else studio.elevated,
+                        border = BorderStroke(1.dp, if (retention.firebaseSignedIn) studio.emerald else studio.border)
+                    ) {
+                        Text(
+                            text = if (retention.firebaseSignedIn) "CONNECTED" else "OFFLINE LOCAL",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (retention.firebaseSignedIn) studio.emerald else studio.inkMuted,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Text(
+                    if (retention.firebaseSignedIn) {
+                        "Signed in as ${retention.firebaseEmail} · Lv.${retention.level} ${retention.rankTitle} · ${retention.streakDays}-day streak (${retention.totalXp} XP)"
+                    } else {
+                        "Your XP, streaks, and daily quests work 100% offline. Optionally connect your Firebase project Web API Key & Email/Password for cloud identity."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = studio.inkMuted
+                )
+                if (retention.firebaseSignedIn) {
+                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                        text = "Sign Out Firebase",
+                        onClick = onSignOutFirebase,
+                        accentColor = studio.rose,
+                        compact = true
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = fbApiKey,
+                        onValueChange = { fbApiKey = it },
+                        label = { Text("Firebase Web API Key (AIza…)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = fbEmail,
+                        onValueChange = { fbEmail = it },
+                        label = { Text("Email") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = fbPassword,
+                        onValueChange = { fbPassword = it },
+                        label = { Text("Password (6+ chars)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.medatlas.qbank.ui.components.OxygenPopButton(
+                            text = "Sign In",
+                            onClick = { onSignInFirebase(fbApiKey, fbEmail, fbPassword, false) },
+                            accentColor = studio.primary,
+                            compact = true
+                        )
+                        com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                            text = "Create Account",
+                            onClick = { onSignInFirebase(fbApiKey, fbEmail, fbPassword, true) },
+                            accentColor = studio.emerald,
+                            compact = true
+                        )
+                    }
+                }
+            }
+        }
+
         // Background Transfer Activity Log
         if (downloadHistory.isNotEmpty()) {
             com.medatlas.qbank.ui.components.OxygenBentoCard(accentColor = studio.gold, modifier = Modifier.fillMaxWidth()) {
@@ -732,8 +824,8 @@ fun LibraryVaultPane(
                             Text("Subject: ${CurriculumCatalog.SUBJECT_BY_ID[subId]?.name ?: subId}")
                         }
                         DropdownMenu(expanded = subMenu, onDismissRequest = { subMenu = false }) {
-                            CurriculumCatalog.SUBJECTS.forEach { s ->
-                                DropdownMenuItem(text = { Text(s.name) }, onClick = { subId = s.id; subMenu = false })
+                            CurriculumCatalog.ALL_SUBJECTS.forEach { s ->
+                                DropdownMenuItem(text = { Text("${if (s.track == "usmle") "[USMLE] " else ""}${s.name}") }, onClick = { subId = s.id; subMenu = false })
                             }
                         }
                     }

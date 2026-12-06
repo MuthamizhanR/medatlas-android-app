@@ -8,7 +8,8 @@ data class MedicalSubject(
     val code: String,
     val phase: String,
     val color: Color,
-    val darkColor: Color
+    val darkColor: Color,
+    val track: String = "inicet" // "inicet" or "usmle"
 )
 
 data class CoreBtrBlock(
@@ -92,7 +93,44 @@ object CurriculumCatalog {
         MedicalSubject("anaesthesia", "Anaesthesia", "SUB-19", "Clinical", Color(0xFF117A65), Color(0xFF0E4D3E))
     )
 
-    val SUBJECT_BY_ID: Map<String, MedicalSubject> = SUBJECTS.associateBy { it.id }
+    // Dedicated USMLE Step 1 / Step 2 CK Organ-System & Foundational Track
+    val USMLE_SUBJECTS: List<MedicalSubject> = listOf(
+        MedicalSubject("usmle_cardio", "Cardiovascular", "US-01", "Organ System", Color(0xFFFF2E4D), Color(0xFF7A1123), "usmle"),
+        MedicalSubject("usmle_resp", "Respiratory", "US-02", "Organ System", Color(0xFF00B4D8), Color(0xFF00556B), "usmle"),
+        MedicalSubject("usmle_renal", "Renal & Urinary", "US-03", "Organ System", Color(0xFF3A86FF), Color(0xFF1B3F7A), "usmle"),
+        MedicalSubject("usmle_gi", "Gastrointestinal", "US-04", "Organ System", Color(0xFFF59E0B), Color(0xFF784A04), "usmle"),
+        MedicalSubject("usmle_endo", "Endocrine", "US-05", "Organ System", Color(0xFFA855F7), Color(0xFF4E1D7A), "usmle"),
+        MedicalSubject("usmle_heme", "Heme / Oncology", "US-06", "Organ System", Color(0xFFEC4899), Color(0xFF751B48), "usmle"),
+        MedicalSubject("usmle_neuro", "Neurology & Special Senses", "US-07", "Organ System", Color(0xFF6366F1), Color(0xFF2B2D7A), "usmle"),
+        MedicalSubject("usmle_msk", "MSK & Dermatology", "US-08", "Organ System", Color(0xFFF97316), Color(0xFF7C3208), "usmle"),
+        MedicalSubject("usmle_repro", "Reproductive", "US-09", "Organ System", Color(0xFFD946EF), Color(0xFF6B1D78), "usmle"),
+        MedicalSubject("usmle_psych", "Behavioral & Psychiatry", "US-10", "Organ System", Color(0xFF8B5CF6), Color(0xFF41257A), "usmle"),
+        MedicalSubject("usmle_immuno", "Immunology", "US-11", "Foundational", Color(0xFF10B981), Color(0xFF065F46), "usmle"),
+        MedicalSubject("usmle_micro", "Microbiology (USMLE)", "US-12", "Foundational", Color(0xFF22C55E), Color(0xFF14532D), "usmle"),
+        MedicalSubject("usmle_pharm", "General Pharmacology", "US-13", "Foundational", Color(0xFF06B6D4), Color(0xFF164E63), "usmle"),
+        MedicalSubject("usmle_gen", "Biostats, Ethics & General", "US-14", "Foundational", Color(0xFFEAB308), Color(0xFF713F12), "usmle")
+    )
+
+    val ALL_SUBJECTS: List<MedicalSubject> = SUBJECTS + USMLE_SUBJECTS
+
+    val SUBJECT_BY_ID: Map<String, MedicalSubject> = ALL_SUBJECTS.associateBy { it.id }
+
+    val USMLE_ALIASES: Map<String, String> = mapOf(
+        "cardiovascular" to "usmle_cardio", "cardiology" to "usmle_cardio", "cardio" to "usmle_cardio", "cvs" to "usmle_cardio", "heart" to "usmle_cardio",
+        "respiratory" to "usmle_resp", "pulmonary" to "usmle_resp", "pulmonology" to "usmle_resp", "pulm" to "usmle_resp", "lungs" to "usmle_resp",
+        "renal" to "usmle_renal", "nephrology" to "usmle_renal", "urinary" to "usmle_renal", "kidney" to "usmle_renal",
+        "gastrointestinal" to "usmle_gi", "gastroenterology" to "usmle_gi", "hepatobiliary" to "usmle_gi", "gi" to "usmle_gi",
+        "endocrine" to "usmle_endo", "endocrinology" to "usmle_endo", "endo" to "usmle_endo", "diabetes" to "usmle_endo",
+        "hematology" to "usmle_heme", "oncology" to "usmle_heme", "heme" to "usmle_heme", "heme/onc" to "usmle_heme", "blood" to "usmle_heme",
+        "neurology" to "usmle_neuro", "neuroscience" to "usmle_neuro", "neuro" to "usmle_neuro", "cns" to "usmle_neuro", "nervous system" to "usmle_neuro",
+        "musculoskeletal" to "usmle_msk", "msk" to "usmle_msk", "rheumatology" to "usmle_msk", "connective tissue" to "usmle_msk",
+        "reproductive" to "usmle_repro", "repro" to "usmle_repro", "obgyn" to "usmle_repro",
+        "behavioral" to "usmle_psych", "psychiatry" to "usmle_psych", "psych" to "usmle_psych",
+        "immunology" to "usmle_immuno", "immuno" to "usmle_immuno",
+        "microbiology" to "usmle_micro", "micro" to "usmle_micro", "infectious disease" to "usmle_micro",
+        "pharmacology" to "usmle_pharm", "pharm" to "usmle_pharm",
+        "biostatistics" to "usmle_gen", "biostats" to "usmle_gen", "ethics" to "usmle_gen", "epidemiology" to "usmle_gen", "general principles" to "usmle_gen", "genetics" to "usmle_gen"
+    )
 
     val SUBJECT_ALIASES: Map<String, String> = mapOf(
         "anatomy" to "anatomy", "anat" to "anatomy",
@@ -121,13 +159,17 @@ object CurriculumCatalog {
 
     val INSTITUTES = listOf(
         "Marrow", "PrepLadder", "DAMS", "DBMCI / Bhatia", "Cerebellum",
-        "BTR", "First Aid", "UWorld / Amboss", "Anki", "Custom"
+        "BTR", "UWorld", "NBME", "Amboss", "First Aid", "Pathoma / Sketchy", "Anki", "Custom"
     )
 
     val INSTITUTE_COLORS: Map<String, Color> = mapOf(
         "Marrow" to Color(0xFF2E86C1),
         "PrepLadder" to Color(0xFF14B8A6),
         "DAMS" to Color(0xFFE74C3C),
+        "UWorld" to Color(0xFF3A86FF),
+        "NBME" to Color(0xFF8B5CF6),
+        "Amboss" to Color(0xFF10B981),
+        "Pathoma / Sketchy" to Color(0xFFF59E0B),
         "DBMCI / Bhatia" to Color(0xFFA855F7),
         "Cerebellum" to Color(0xFFF97316),
         "BTR" to Color(0xFFEAB308),

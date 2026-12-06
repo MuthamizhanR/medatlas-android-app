@@ -142,6 +142,7 @@ private data class ChapterGroup(
 fun StudyScreen(
     isTablet: Boolean,
     study: StudySessionState,
+    retention: com.medatlas.qbank.data.RetentionSnapshot = com.medatlas.qbank.data.RetentionSnapshot(),
     subjectChapters: List<ChapterSummaryRow>,
     sessionQuestionMap: Map<String, QuestionEntity>,
     progressList: List<QuestionProgressEntity>,
@@ -207,6 +208,7 @@ fun StudyScreen(
             usePaperMode = usePaperMode,
             onTogglePaperMode = { usePaperMode = !usePaperMode },
             study = study,
+            retention = retention,
             questionById = sessionQuestionMap,
             progressMap = progressMap,
             onOpenChapterDrawer = { scope.launch { drawerState.open() } },
@@ -396,9 +398,10 @@ private fun StitchChapterIndexSidebar(
                 expanded = subjectMenuOpen,
                 onDismissRequest = { subjectMenuOpen = false }
             ) {
-                CurriculumCatalog.SUBJECTS.forEach { s ->
+                CurriculumCatalog.ALL_SUBJECTS.forEach { s ->
+                    val prefix = if (s.track == "usmle") "[USMLE] " else ""
                     DropdownMenuItem(
-                        text = { Text("${s.code} · ${s.name}") },
+                        text = { Text("$prefix${s.code} · ${s.name}") },
                         onClick = {
                             subjectMenuOpen = false
                             instituteFilter = "all"
@@ -693,6 +696,7 @@ private fun StitchStudyStage(
     usePaperMode: Boolean,
     onTogglePaperMode: () -> Unit,
     study: StudySessionState,
+    retention: com.medatlas.qbank.data.RetentionSnapshot = com.medatlas.qbank.data.RetentionSnapshot(),
     questionById: Map<String, QuestionEntity>,
     progressMap: Map<String, QuestionProgressEntity>,
     onOpenChapterDrawer: () -> Unit,
@@ -919,6 +923,12 @@ private fun StitchStudyStage(
             }
 
             val currentQ = study.questionIds.getOrNull(study.currentIndex)?.let { questionById[it] }
+            val moduleSessionKey = "${study.subjectId}|${study.chapterId ?: "all"}|${study.title}|${study.questionIds.size}"
+            var briefingLaunched by remember(moduleSessionKey) { mutableStateOf(false) }
+            val attemptedInBlock = remember(study.questionIds, progressMap) {
+                study.questionIds.count { qid -> (progressMap[qid]?.selectedIndex ?: -1) >= 0 }
+            }
+            val showBriefingLobby = currentQ != null && !briefingLaunched && study.currentIndex == 0 && attemptedInBlock == 0
 
             if (currentQ == null) {
                 Box(
@@ -952,21 +962,203 @@ private fun StitchStudyStage(
                                 color = inkMain
                             )
                             Text(
-                                text = "Choose a chapter from the sidebar or import QBank / PYQ HTML, JSON, or TSV files to begin practicing with instant explanations, cognitive error tagging, and FSRS flashcard export.",
+                                text = "Choose a skyscraper floor from Manhattan City or import INI-CET / USMLE QBank files to launch a focused clinical module.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = inkMuted
                             )
-                            Button(
+                            OxygenPopButton(
+                                text = "Import QBank Files",
                                 onClick = onOpenImport,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = studio.primary,
-                                    contentColor = studio.onPrimary
-                                ),
-                                shape = RoundedCornerShape(12.dp)
+                                icon = Icons.Outlined.Add,
+                                accentColor = studio.primary,
+                                compact = true
+                            )
+                        }
+                    }
+                }
+            } else if (showBriefingLobby) {
+                val subMeta = CurriculumCatalog.SUBJECT_BY_ID[study.subjectId]
+                val buildingColor = subMeta?.color ?: studio.primary
+                val estMins = ((study.questionIds.size * 54) / 60).coerceAtLeast(1)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = if (isTablet) 32.dp else 16.dp, vertical = 22.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    com.medatlas.qbank.ui.components.LiquidGlassCard(
+                        accent = buildingColor,
+                        cornerRadius = 26.dp,
+                        modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Import QBank Files", fontWeight = FontWeight.Bold)
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = buildingColor.copy(alpha = 0.18f),
+                                    border = BorderStroke(1.dp, buildingColor.copy(alpha = 0.55f))
+                                ) {
+                                    Text(
+                                        text = if (subMeta?.track == "usmle") "USMLE STEP BRIEFING" else "CLINICAL EXAM BRIEFING",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = buildingColor,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "🔥 ${retention.streakDays}d · Lv.${retention.level} ${retention.rankTitle}",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = studio.gold
+                                )
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = study.title.ifBlank { subMeta?.name ?: "Clinical Block" },
+                                    fontFamily = NewsreaderFamily,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = studio.ink
+                                )
+                                Text(
+                                    text = "${subMeta?.name ?: "Clinical"} Tower · ${study.subtitle.ifBlank { "High-Yield Module" }}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = studio.inkMuted
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = studio.elevated,
+                                    border = BorderStroke(1.dp, studio.border)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("QUESTIONS", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = studio.inkMuted)
+                                        Text("${study.questionIds.size} MCQs", fontFamily = JetBrainsMonoFamily, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = buildingColor)
+                                    }
+                                }
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = studio.elevated,
+                                    border = BorderStroke(1.dp, studio.border)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("EST. TIME", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = studio.inkMuted)
+                                        Text("~$estMins min", fontFamily = JetBrainsMonoFamily, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = studio.ink)
+                                    }
+                                }
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = studio.elevated,
+                                    border = BorderStroke(1.dp, studio.border)
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("REWARD", fontFamily = JetBrainsMonoFamily, fontSize = 9.sp, color = studio.inkMuted)
+                                        Text("+${study.questionIds.size * 15} XP", fontFamily = JetBrainsMonoFamily, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = studio.emerald)
+                                    }
+                                }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "SELECT PROTOCOL BEFORE STARTING",
+                                    fontFamily = JetBrainsMonoFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = studio.inkMuted
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                                        label = "Tutor Mastery",
+                                        selected = !study.isTimedMode && !study.rapidRevision,
+                                        onClick = {
+                                            onSetTimedMode(false)
+                                            if (study.rapidRevision) onToggleRapid()
+                                        },
+                                        accentColor = studio.primary
+                                    )
+                                    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                                        label = "Serious Timed Exam (+4/-1)",
+                                        selected = study.isTimedMode,
+                                        onClick = {
+                                            if (study.rapidRevision) onToggleRapid()
+                                            onSetTimedMode(true)
+                                        },
+                                        icon = Icons.Outlined.Timer,
+                                        accentColor = studio.rose
+                                    )
+                                    com.medatlas.qbank.ui.components.OxygenSegmentPill(
+                                        label = "Rapid Revision",
+                                        selected = study.rapidRevision,
+                                        onClick = {
+                                            onSetTimedMode(false)
+                                            if (!study.rapidRevision) onToggleRapid()
+                                        },
+                                        icon = Icons.Outlined.Bolt,
+                                        accentColor = studio.gold
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = when {
+                                    study.isTimedMode -> "Exam Protocol: Answers & explanations stay locked until you submit the block. +4 for correct, -1 for incorrect."
+                                    study.rapidRevision -> "Rapid Protocol: High-yield clinical pearls & answer highlights shown immediately for fast revision sweeps."
+                                    else -> "Tutor Protocol: Instant clinical explanations, cognitive error tagging, combo XP streaks, and 1-tap FSRS card export."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = studio.inkMuted
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OxygenPopButton(
+                                    text = if (study.isTimedMode) "Begin Timed Exam" else "Launch Module",
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        briefingLaunched = true
+                                    },
+                                    icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                                    accentColor = if (study.isTimedMode) studio.rose else buildingColor,
+                                    modifier = Modifier.weight(1f).testTag("study_launch_module_button")
+                                )
+                                if (!isTablet) {
+                                    com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
+                                        text = "Floors",
+                                        onClick = onOpenChapterDrawer,
+                                        icon = Icons.Outlined.MenuBook,
+                                        accentColor = studio.primary,
+                                        compact = true
+                                    )
+                                }
                             }
                         }
                     }
@@ -1045,6 +1237,46 @@ private fun StitchStudyStage(
                             .padding(horizontal = if (isTablet) 24.dp else 14.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        // Live Duolingo-style Combo & XP Dopamine Banner
+                        AnimatedVisibility(
+                            visible = retention.currentCombo >= 2 || retention.lastXpGain > 0,
+                            enter = fadeIn() + expandVertically()
+                        ) {
+                            val onFire = retention.currentCombo >= 5
+                            val comboColor = if (onFire) studio.gold else studio.emerald
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = comboColor.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, comboColor.copy(alpha = 0.55f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (retention.currentCombo >= 2) {
+                                            "🔥 ${retention.currentCombo}x COMBO ${if (onFire) "ON FIRE!" else "STREAK"} · ${retention.comboMultiplier}x XP"
+                                        } else {
+                                            "⚡ +${retention.lastXpGain} XP · Lv.${retention.level} ${retention.rankTitle}"
+                                        },
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = comboColor
+                                    )
+                                    Text(
+                                        text = "${retention.totalXp} XP",
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = studio.ink
+                                    )
+                                }
+                            }
+                        }
+
                         AnimatedVisibility(
                             visible = showScratchpad,
                             enter = fadeIn() + expandVertically()

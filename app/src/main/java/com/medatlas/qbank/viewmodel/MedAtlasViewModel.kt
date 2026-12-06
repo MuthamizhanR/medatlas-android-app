@@ -26,6 +26,8 @@ import com.medatlas.qbank.data.OfflineMediaManager
 import com.medatlas.qbank.data.QuestionBuzzwordProjection
 import com.medatlas.qbank.data.QuestionEntity
 import com.medatlas.qbank.data.QuestionProgressEntity
+import com.medatlas.qbank.data.RetentionEngine
+import com.medatlas.qbank.data.RetentionSnapshot
 import com.medatlas.qbank.data.SavedArticleEntity
 import com.medatlas.qbank.data.StorageStats
 import com.medatlas.qbank.data.StudyModuleEntity
@@ -106,8 +108,29 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
     private val db = MedAtlasDatabase.getInstance(application)
     private val dao = db.dao()
     private val uiPrefs = application.getSharedPreferences("medatlas_ui_prefs", Context.MODE_PRIVATE)
+    private val retentionEngine = RetentionEngine(application)
     val mediaManager = OfflineMediaManager(application)
     private val focusAudio = FocusAudioEngine(viewModelScope)
+
+    private val _retention = MutableStateFlow(retentionEngine.snapshot())
+    val retention: StateFlow<RetentionSnapshot> = _retention.asStateFlow()
+
+    fun signInFirebaseCloud(apiKey: String, email: String, password: String, createAccount: Boolean) {
+        viewModelScope.launch {
+            val res = retentionEngine.signInFirebaseRest(apiKey, email, password, createAccount)
+            res.onSuccess { snap ->
+                _retention.value = snap
+                showToast("Firebase Cloud Auth connected (${snap.firebaseEmail})")
+            }.onFailure { err ->
+                showToast("Firebase Auth failed: ${err.message ?: "Check credentials"}")
+            }
+        }
+    }
+
+    fun signOutFirebaseCloud() {
+        _retention.value = retentionEngine.signOutFirebase()
+        showToast("Signed out of Firebase Cloud Sync")
+    }
 
     private val _isPaperTheme = MutableStateFlow(uiPrefs.getBoolean("spatial_glass_light_v9", false))
     val isPaperTheme: StateFlow<Boolean> = _isPaperTheme.asStateFlow()
@@ -600,6 +623,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                     dueAt = nextDue
                 )
             )
+            _retention.value = retentionEngine.recordMcqAttempt(correct)
         }
     }
 
@@ -687,6 +711,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val updated = ImportersAndCrypto.scheduleFsrs(card, grade)
             dao.upsertFlashcard(updated)
+            _retention.value = retentionEngine.recordFlashcardReview(grade)
         }
     }
 

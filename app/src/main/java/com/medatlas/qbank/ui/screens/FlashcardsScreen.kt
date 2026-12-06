@@ -140,23 +140,47 @@ fun FlashcardsScreen(
     var showNewCardDialog by remember { mutableStateOf(false) }
     var showDeckPickerDialog by remember { mutableStateOf(false) }
 
-    // Build Hierarchical Anki `::` Collapsible Deck Tree
+    // Sanitize raw APKG deck paths (fixes legacy \u001f, #AK_Step1_v12, numeric prefixes, underscores, HTML tags)
+    fun formatCleanDeckSegment(raw: String): String {
+        return raw.trim()
+            .replace(Regex("<[^>]+>"), "")
+            .replace(Regex("^[#!~^]+"), "")
+            .replace(Regex("^\\d+[._\\-\\s]+(?=[A-Za-z])"), "")
+            .replace("_", " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    fun formatCleanDeckPath(raw: String): String {
+        val parts = raw.replace("\u001f", "::")
+            .split("::")
+            .map { formatCleanDeckSegment(it) }
+            .filter { it.isNotBlank() && !it.equals("Default", true) }
+        return if (parts.isEmpty()) "Clinical Deck" else parts.joinToString(" › ")
+    }
+
+    // Build Clean Hierarchical Anki `::` Collapsible Deck Tree
     val deckGroups = remember(deckSummaries, deckSearch) {
         val q = deckSearch.trim()
         val filtered = if (q.isBlank()) deckSummaries
-        else deckSummaries.filter { it.deckName.contains(q, ignoreCase = true) }
+        else deckSummaries.filter {
+            it.deckName.contains(q, ignoreCase = true) ||
+                formatCleanDeckPath(it.deckName).contains(q, ignoreCase = true)
+        }
 
         val grouped = LinkedHashMap<String, MutableList<DeckSummaryRow>>()
         for (d in filtered) {
-            val root = d.deckName.substringBefore("::").trim().ifBlank { d.deckName }
-            grouped.getOrPut(root) { mutableListOf() }.add(d)
+            val cleanFull = d.deckName.replace("\u001f", "::")
+            val rawRoot = cleanFull.substringBefore("::").trim().ifBlank { cleanFull }
+            val cleanRoot = formatCleanDeckSegment(rawRoot).ifBlank { "Clinical Deck" }
+            grouped.getOrPut(cleanRoot) { mutableListOf() }.add(d)
         }
         grouped.entries.map { (root, items) ->
             DeckGroupNode(
                 rootName = root,
                 dueTotal = items.sumOf { it.dueCards },
                 cardTotal = items.sumOf { it.totalCards },
-                children = items.sortedBy { it.deckName }
+                children = items.sortedBy { formatCleanDeckPath(it.deckName) }
             )
         }.sortedByDescending { it.dueTotal }
     }
@@ -280,11 +304,11 @@ fun FlashcardsScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(deckGroups, key = { it.rootName }) { group ->
-                    val isSingleLeaf = group.children.size == 1 && !group.children.first().deckName.contains("::")
+                    val isSingleLeaf = group.children.size == 1 && !formatCleanDeckPath(group.children.first().deckName).contains(" › ")
                     if (isSingleLeaf) {
                         val leaf = group.children.first()
                         DeckTreeLeafRow(
-                            label = leaf.deckName,
+                            label = formatCleanDeckPath(leaf.deckName),
                             dueCount = leaf.dueCards,
                             totalCount = leaf.totalCards,
                             indented = false,
@@ -363,8 +387,8 @@ fun FlashcardsScreen(
 
                             if (isExpanded) {
                                 group.children.forEach { child ->
-                                    val shortLabel = child.deckName.substringAfter("::", child.deckName)
-                                        .replace("::", " › ")
+                                    val cleanPath = formatCleanDeckPath(child.deckName)
+                                    val shortLabel = cleanPath.substringAfter(" › ", cleanPath)
                                     DeckTreeLeafRow(
                                         label = shortLabel,
                                         dueCount = child.dueCards,
@@ -408,7 +432,7 @@ fun FlashcardsScreen(
                         color = studio.ink
                     )
                     Text(
-                        text = "Hierarchical Anki & Pearl Decks",
+                        text = "Clean Hierarchical Anki & Pearl Decks",
                         style = MaterialTheme.typography.bodySmall,
                         color = studio.inkMuted
                     )
@@ -437,7 +461,7 @@ fun FlashcardsScreen(
             ) {
                 if (!isTablet) {
                     com.medatlas.qbank.ui.components.OxygenPopOutlinedButton(
-                        text = if (selectedDeck == "all") "All Decks ($dueFlashcardCount)" else selectedDeck.substringAfterLast("::"),
+                        text = if (selectedDeck == "all") "All Decks ($dueFlashcardCount)" else formatCleanDeckPath(selectedDeck).substringAfterLast(" › "),
                         onClick = { showDeckPickerDialog = true },
                         icon = Icons.Outlined.Layers,
                         accentColor = studio.primary,
@@ -510,6 +534,14 @@ fun FlashcardsScreen(
                             color = studio.primary
                         )
                         queue.take(120).forEachIndexed { idx, card ->
+                            val cleanPreview = remember(card.id, card.front) {
+                                card.front
+                                    .replace(clozeRegex) { it.groupValues[1] }
+                                    .replace(Regex("\\[sound:[^\\]]+\\]", RegexOption.IGNORE_CASE), "")
+                                    .replace(Regex("<[^>]+>"), " ")
+                                    .replace(Regex("\\s+"), " ")
+                                    .trim()
+                            }
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -529,14 +561,14 @@ fun FlashcardsScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Text(
-                                            text = card.front.replace(clozeRegex) { it.groupValues[1] },
+                                            text = cleanPreview.ifBlank { "Clinical Flashcard" },
                                             style = MaterialTheme.typography.titleSmall,
                                             color = studio.ink,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${card.deckName.replace("::", " › ")} · ${card.state} · ${card.reps} reps",
+                                            text = "${formatCleanDeckPath(card.deckName)} · ${card.state} · ${card.reps} reps",
                                             style = MaterialTheme.typography.bodySmall,
                                             fontSize = 11.sp,
                                             color = studio.inkMuted
@@ -692,7 +724,7 @@ fun FlashcardsScreen(
                                                 .background(if (showingBackFace) studio.primary else studio.gold)
                                         )
                                         Text(
-                                            text = "${activeCard.deckName.replace("::", " › ")} · ${CurriculumCatalog.SUBJECT_BY_ID[activeCard.subjectId]?.name ?: activeCard.subjectId}",
+                                            text = "${formatCleanDeckPath(activeCard.deckName)} · ${CurriculumCatalog.SUBJECT_BY_ID[activeCard.subjectId]?.name ?: activeCard.subjectId}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = studio.inkMuted,
                                             maxLines = 1,
@@ -700,8 +732,21 @@ fun FlashcardsScreen(
                                         )
                                     }
 
+                                    val cleanFront = remember(activeCard.id, activeCard.front) {
+                                        activeCard.front
+                                            .replace(Regex("\\[sound:[^\\]]+\\]", RegexOption.IGNORE_CASE), "")
+                                            .replace(Regex("<[^>]+>"), " ")
+                                            .trim()
+                                    }
+                                    val cleanBack = remember(activeCard.id, activeCard.back) {
+                                        activeCard.back
+                                            .replace(Regex("\\[sound:[^\\]]+\\]", RegexOption.IGNORE_CASE), "")
+                                            .replace(Regex("<[^>]+>"), " ")
+                                            .trim()
+                                    }
+
                                     Text(
-                                        text = renderClozeAnnotatedString(activeCard.front, showingBackFace, studio.primary, studio.gold),
+                                        text = renderClozeAnnotatedString(cleanFront, showingBackFace, studio.primary, studio.gold),
                                         fontFamily = NewsreaderFamily,
                                         fontSize = 22.sp,
                                         lineHeight = 32.sp,
@@ -715,7 +760,7 @@ fun FlashcardsScreen(
                                             color = studio.primary.copy(alpha = 0.45f)
                                         )
                                         Text(
-                                            text = activeCard.back,
+                                            text = cleanBack,
                                             style = MaterialTheme.typography.bodyLarge,
                                             lineHeight = 25.sp,
                                             color = if (studio.isLight) Color(0xFF14533C) else Color(0xFFA7F3D0),

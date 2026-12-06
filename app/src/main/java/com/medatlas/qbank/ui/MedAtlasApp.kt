@@ -320,9 +320,13 @@ fun MedAtlasApp(
                     )
                     AnimatedContent(
                         targetState = activeTab,
-                        transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(70)) },
+                        transitionSpec = {
+                            (androidx.compose.animation.scaleIn(initialScale = 0.96f, animationSpec = tween(200)) + fadeIn(tween(180))) togetherWith
+                                fadeOut(tween(110))
+                        },
                         label = "primary_tab_transition"
                     ) { currentTab ->
+                    val retention by vm.retention.collectAsStateWithLifecycle()
                     when (currentTab) {
                         PrimaryTab.ATLAS -> {
                             val study by vm.study.collectAsStateWithLifecycle()
@@ -345,6 +349,7 @@ fun MedAtlasApp(
                                 subjectProgressAggregates = subjectProgressAggregates,
                                 activeSessionProgress = activeSessionProgress,
                                 focusSessions = focusSessions,
+                                retention = retention,
                                 onOpenSubject = { subId ->
                                     vm.openSubjectInStudy(subId)
                                     activeTab = PrimaryTab.STUDY
@@ -372,6 +377,7 @@ fun MedAtlasApp(
                             StudyScreen(
                                 isTablet = isTablet,
                                 study = study,
+                                retention = retention,
                                 subjectChapters = activeSubjectChapters,
                                 sessionQuestionMap = activeSessionQuestions,
                                 progressList = activeSessionProgress,
@@ -475,6 +481,11 @@ fun MedAtlasApp(
                                 modules = modules,
                                 storageStats = storageStats,
                                 downloadHistory = downloadHistory,
+                                retention = retention,
+                                onSignInFirebase = { apiKey, email, password, isSignUp ->
+                                    vm.signInFirebaseCloud(apiKey, email, password, isSignUp)
+                                },
+                                onSignOutFirebase = { vm.signOutFirebaseCloud() },
                                 onLoadBuzzwords = { vm.loadBuzzwordProjectionsAsync() },
                                 onCountCustomBlock = { s, i, v, st -> vm.countCustomBlockAsync(s, i, v, st) },
                                 onLaunchCustomBlockFiltered = { title, s, i, v, st, lim, timed ->
@@ -588,15 +599,20 @@ fun MedAtlasApp(
                         }
                     }
 
-                    // Persistent Apple Music-style Floating "Now Studying" Mini-Player Bar
-                    if (activeTab != PrimaryTab.STUDY) {
+                    // Dismissible Liquid Glass Floating "Now Studying" Pill
+                    var resumeIslandDismissed by remember { mutableStateOf(false) }
+                    if (activeTab == PrimaryTab.STUDY) {
+                        resumeIslandDismissed = false
+                    }
+                    if (activeTab != PrimaryTab.STUDY && !resumeIslandDismissed) {
                         NowStudyingDockOverlay(
                             vm = vm,
                             onResume = { activeTab = PrimaryTab.STUDY },
+                            onDismiss = { resumeIslandDismissed = true },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(horizontal = if (isTablet) 24.dp else 14.dp, vertical = 10.dp)
-                                .widthIn(max = 560.dp)
+                                .widthIn(max = 540.dp)
                         )
                     }
                 }
@@ -859,6 +875,7 @@ private fun StitchStudioNavigationRail(
 private fun NowStudyingDockOverlay(
     vm: MedAtlasViewModel,
     onResume: () -> Unit,
+    onDismiss: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val study by vm.study.collectAsStateWithLifecycle()
@@ -871,6 +888,7 @@ private fun NowStudyingDockOverlay(
         progressText = "Q ${study.currentIndex + 1} / ${study.questionIds.size}",
         accent = accent,
         onResume = onResume,
+        onDismiss = onDismiss,
         modifier = modifier
     )
 }

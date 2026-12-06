@@ -887,6 +887,7 @@ fun ImportFilesDialog(
     onImportPaste: (title: String, rawText: String, institute: String, subject: String, vault: String) -> Unit
 ) {
     val studio = LocalStudioColors.current
+    var curriculumTrack by remember { mutableStateOf("inicet") } // "inicet" or "usmle"
     var inst by remember { mutableStateOf("auto") }
     var customInst by remember { mutableStateOf("") }
     var sub by remember { mutableStateOf("auto") }
@@ -897,7 +898,12 @@ fun ImportFilesDialog(
     var pasteTitle by remember { mutableStateOf("") }
     var pasteBody by remember { mutableStateOf("") }
 
-    val resolvedInst = if (inst == "Custom" && customInst.isNotBlank()) customInst.trim() else inst
+    val resolvedInst = when {
+        inst == "Custom" && customInst.isNotBlank() -> customInst.trim()
+        inst == "auto" && curriculumTrack == "usmle" -> "UWorld"
+        else -> inst
+    }
+    val trackSubjects = if (curriculumTrack == "usmle") CurriculumCatalog.USMLE_SUBJECTS else CurriculumCatalog.SUBJECTS
 
     val multiFilePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -913,11 +919,11 @@ fun ImportFilesDialog(
             modifier = Modifier
                 .imePadding()
                 .padding(16.dp)
-                .widthIn(max = 560.dp)
+                .widthIn(max = 580.dp)
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(26.dp),
             color = studio.card,
-            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.5f))
+            border = BorderStroke(1.dp, studio.border.copy(alpha = 0.65f))
         ) {
             Column(
                 modifier = Modifier
@@ -926,19 +932,40 @@ fun ImportFilesDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Import QBank & Anki Decks", fontFamily = NewsreaderFamily, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = studio.ink)
+                    Text("Import QBank, USMLE & Anki", fontFamily = NewsreaderFamily, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = studio.ink)
                     IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Close import") }
                 }
 
+                // Dedicated Track Selector: INI-CET 19-Subject vs USMLE Organ-System
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OxygenSegmentPill(
+                        label = "INI-CET / NEET-PG (19)",
+                        selected = curriculumTrack == "inicet",
+                        onClick = { curriculumTrack = "inicet"; sub = "auto" },
+                        accentColor = studio.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OxygenSegmentPill(
+                        label = "USMLE Organ-System (14)",
+                        selected = curriculumTrack == "usmle",
+                        onClick = { curriculumTrack = "usmle"; sub = "auto"; if (inst == "auto") inst = "UWorld" },
+                        accentColor = studio.rose,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
                 Text(
-                    "Supports Marrow, PrepLadder, DAMS, Cerebellum, DBMCI & BTR HTML QBanks (with images & chapters), .zip packs, Anki .apkg decks, .json, .csv, .tsv & .txt. Parses in the background with anti-bot cleaning.",
+                    if (curriculumTrack == "usmle")
+                        "USMLE Mode routes UWorld, NBME, Amboss, First Aid, Pathoma & AnKing decks directly into the 14 USMLE Organ-System Manhattan Towers (Cardio, Pulm, Renal, GI, Endo, Heme/Onc, Neuro, MSK, Repro, Psych, Immuno, Micro, Pharm, Biostats)."
+                    else
+                        "Supports Marrow, PrepLadder, DAMS, Cerebellum, DBMCI & BTR HTML QBanks (with images & chapters), .zip packs, Anki .apkg decks, .json, .csv, .tsv & .txt.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = studio.primary
+                    color = if (curriculumTrack == "usmle") studio.rose else studio.primary
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
-                        OutlinedButton(onClick = { instMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { instMenu = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(999.dp)) {
                             Text(if (inst == "auto") "Institute: Auto" else inst, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         DropdownMenu(expanded = instMenu, onDismissRequest = { instMenu = false }) {
@@ -950,17 +977,18 @@ fun ImportFilesDialog(
                     }
 
                     Box(Modifier.weight(1f)) {
-                        OutlinedButton(onClick = { subMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { subMenu = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(999.dp)) {
                             Text(
-                                if (sub == "auto") "Subject: Auto" else CurriculumCatalog.SUBJECT_BY_ID[sub]?.name ?: sub,
+                                if (sub == "auto") (if (curriculumTrack == "usmle") "System: Auto" else "Subject: Auto")
+                                else CurriculumCatalog.SUBJECT_BY_ID[sub]?.name ?: sub,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         DropdownMenu(expanded = subMenu, onDismissRequest = { subMenu = false }) {
                             DropdownMenuItem(text = { Text("Auto-Detect") }, onClick = { sub = "auto"; subMenu = false })
-                            CurriculumCatalog.SUBJECTS.forEach { s ->
-                                DropdownMenuItem(text = { Text(s.name) }, onClick = { sub = s.id; subMenu = false })
+                            trackSubjects.forEach { s ->
+                                DropdownMenuItem(text = { Text("${s.code} · ${s.name}") }, onClick = { sub = s.id; subMenu = false })
                             }
                         }
                     }
@@ -970,38 +998,43 @@ fun ImportFilesDialog(
                     OutlinedTextField(
                         value = customInst,
                         onValueChange = { customInst = it },
-                        label = { Text("Custom Institute Name (e.g., DocTutorials)") },
+                        label = { Text("Custom Institute Name (e.g., Kaplan / DocTutorials)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("auto" to "Auto Vault", "qbank" to "QBank", "pyq" to "PYQ", "exam" to "GT / Exam").forEach { (k, lbl) ->
-                        FilterChip(selected = vault == k, onClick = { vault = k }, label = { Text(lbl) })
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("auto" to "Auto Vault", "qbank" to "QBank", "pyq" to "PYQ", "exam" to "GT / NBME").forEach { (k, lbl) ->
+                        OxygenSegmentPill(
+                            label = lbl,
+                            selected = vault == k,
+                            onClick = { vault = k },
+                            accentColor = if (curriculumTrack == "usmle") studio.rose else studio.primary
+                        )
                     }
                 }
 
-                Button(
+                OxygenPopButton(
+                    text = if (curriculumTrack == "usmle") "Select USMLE / UWorld / .apkg Files" else "Select HTML / .zip / .apkg / .json Files",
                     onClick = { multiFilePicker.launch(arrayOf("*/*")) },
+                    icon = Icons.Outlined.CloudUpload,
+                    accentColor = if (curriculumTrack == "usmle") studio.rose else studio.primary,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("import_select_files_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary),
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(vertical = 14.dp)
-                ) {
-                    Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Select HTML / .zip / .apkg / .json / .csv Files", fontWeight = FontWeight.Bold)
-                }
+                        .testTag("import_select_files_button")
+                )
 
-                OutlinedButton(
+                OxygenPopOutlinedButton(
+                    text = if (showPaste) "Hide Direct Paste" else "Or Paste HTML / JSON / MCQs Directly",
                     onClick = { showPaste = !showPaste },
+                    accentColor = studio.emerald,
+                    compact = true,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (showPaste) "Hide Direct Paste" else "Or Paste HTML / JSON / MCQs / CSV / TSV Directly")
-                }
+                )
 
                 if (showPaste) {
                     OutlinedTextField(
@@ -1018,14 +1051,16 @@ fun ImportFilesDialog(
                         minLines = 4,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Button(
+                    OxygenPopButton(
+                        text = "Import Pasted Content",
                         onClick = {
                             onImportPaste(pasteTitle, pasteBody, resolvedInst, sub, vault)
                             onDismiss()
                         },
                         enabled = pasteBody.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = studio.primary, contentColor = studio.onPrimary)
-                    ) { Text("Import Pasted Content", fontWeight = FontWeight.Bold) }
+                        accentColor = if (curriculumTrack == "usmle") studio.rose else studio.primary,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

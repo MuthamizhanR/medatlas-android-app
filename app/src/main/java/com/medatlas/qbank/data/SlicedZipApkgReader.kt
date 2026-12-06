@@ -499,13 +499,30 @@ internal object SlicedZipApkgReader {
                         sqlite.rawQuery("SELECT id, name FROM decks", null).use { c ->
                             while (c.moveToNext()) {
                                 val did = c.getLong(0)
-                                val name = c.getString(1)?.replace('\u001f', ':')?.trim()
+                                val name = c.getString(1)?.replace("\u001f", "::")?.trim()
                                 if (!name.isNullOrBlank() && !name.equals("Default", true)) {
                                     decksMap[did] = name
                                 }
                             }
                         }
                     }
+                }
+
+                fun cleanApkgDeckPath(raw: String?): String {
+                    val cleaned = ImportersAndCrypto.cleanAntiBotText(raw)
+                        .replace("\u001f", "::")
+                        .split("::")
+                        .map { seg ->
+                            seg.trim()
+                                .replace(Regex("^[#!~^]+"), "")
+                                .replace(Regex("^\\d+[._\\-\\s]+(?=[A-Za-z])"), "")
+                                .replace("_", " ")
+                                .replace(Regex("\\s+"), " ")
+                                .trim()
+                        }
+                        .filter { it.isNotBlank() && !it.equals("Default", true) }
+                        .joinToString("::")
+                    return cleaned.ifBlank { fallbackDeck }
                 }
 
                 // Count notes for accurate progress bar
@@ -526,6 +543,7 @@ internal object SlicedZipApkgReader {
                 var sawAnki21bStub = false
                 var processed = 0
                 val clozeMarkerRegex = Regex("\\{\\{c\\d+::", RegexOption.IGNORE_CASE)
+                val ankiSoundRegex = Regex("\\[sound:[^\\]]+\\]", RegexOption.IGNORE_CASE)
 
                 sqlite.rawQuery(query, null).use { cursor ->
                     while (cursor.moveToNext()) {
@@ -536,8 +554,10 @@ internal object SlicedZipApkgReader {
 
                         val parts = flds.split('\u001f')
                         val rawFront = parts.getOrNull(0).orEmpty()
-                        val front = ImportersAndCrypto.cleanAntiBotText(rawFront)
-                        val backParts = parts.drop(1).map { ImportersAndCrypto.cleanAntiBotText(it) }.filter { it.isNotBlank() }
+                        val front = ImportersAndCrypto.cleanAntiBotText(rawFront).replace(ankiSoundRegex, "").trim()
+                        val backParts = parts.drop(1)
+                            .map { ImportersAndCrypto.cleanAntiBotText(it).replace(ankiSoundRegex, "").trim() }
+                            .filter { it.isNotBlank() }
                         val back = backParts.joinToString("\n\n").ifBlank {
                             if (clozeMarkerRegex.containsMatchIn(front)) "Tap Cloze blanks above to reveal." else ""
                         }
@@ -550,7 +570,7 @@ internal object SlicedZipApkgReader {
                         val hasFrontImage = rawFront.contains("<img", ignoreCase = true)
                         if (front.isBlank() && !hasFrontImage) continue
 
-                        val deckName = ImportersAndCrypto.cleanAntiBotText(decksMap[did]).ifBlank { fallbackDeck }
+                        val deckName = cleanApkgDeckPath(decksMap[did])
                         val cardSub = if (subjectOverride != "auto" && CurriculumCatalog.SUBJECT_BY_ID.containsKey(subjectOverride)) {
                             subjectOverride
                         } else {

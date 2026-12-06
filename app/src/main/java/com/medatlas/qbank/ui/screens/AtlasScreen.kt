@@ -75,6 +75,7 @@ import com.medatlas.qbank.data.FlashcardEntity
 import com.medatlas.qbank.data.FocusSessionEntity
 import com.medatlas.qbank.data.MedicalSubject
 import com.medatlas.qbank.data.QuestionProgressEntity
+import com.medatlas.qbank.data.RetentionSnapshot
 import com.medatlas.qbank.data.StudyModuleEntity
 import com.medatlas.qbank.data.SubjectAggregateRow
 import com.medatlas.qbank.data.SubjectCardCountRow
@@ -82,11 +83,14 @@ import com.medatlas.qbank.data.SubjectProgressRow
 import com.medatlas.qbank.ui.components.AppleMusicSubjectCoverCard
 import com.medatlas.qbank.ui.components.AuroraBentoSubjectCard
 import com.medatlas.qbank.ui.components.AuroraHeroSpotlightCard
+import com.medatlas.qbank.ui.components.DopamineHeaderStrip
 import com.medatlas.qbank.ui.components.FluidSegmentDock
+import com.medatlas.qbank.ui.components.ManhattanMedicalCitySection
 import com.medatlas.qbank.ui.components.OxygenBentoCard
 import com.medatlas.qbank.ui.components.OxygenControlTile
 import com.medatlas.qbank.ui.components.OxygenPopButton
 import com.medatlas.qbank.ui.components.OxygenPopOutlinedButton
+import com.medatlas.qbank.ui.components.SkylineBuildingModel
 import com.medatlas.qbank.ui.theme.JetBrainsMonoFamily
 import com.medatlas.qbank.ui.theme.LocalStudioColors
 import com.medatlas.qbank.ui.theme.NewsreaderFamily
@@ -122,6 +126,7 @@ fun AtlasScreen(
     subjectProgressAggregates: List<SubjectProgressRow>,
     activeSessionProgress: List<QuestionProgressEntity>,
     focusSessions: List<FocusSessionEntity>,
+    retention: RetentionSnapshot = RetentionSnapshot(),
     onOpenSubject: (String) -> Unit,
     onResumeStudy: () -> Unit,
     onStartDailyRounds: () -> Unit = {},
@@ -135,6 +140,8 @@ fun AtlasScreen(
     onNavigateLibrary: () -> Unit
 ) {
     val studio = LocalStudioColors.current
+    var cityTrack by remember { mutableStateOf("inicet") } // "inicet" or "usmle"
+    var selectedBuildingId by remember { mutableStateOf<String?>(null) }
     var selectedVault by remember { mutableStateOf("all") }
     var selectedInstitute by remember { mutableStateOf("all") }
     var loadedOnly by remember { mutableStateOf(false) }
@@ -162,10 +169,14 @@ fun AtlasScreen(
     val filteredQuestionTotal = remember(filteredAggs) { filteredAggs.sumOf { it.questionCount } }
     val chapterCountTotal = remember(filteredAggs) { filteredAggs.sumOf { it.chapterCount } }
 
-    val subjectRows = remember(filteredAggs, filteredProgAggs, cardsBySubject, loadedOnly, sortKey) {
+    val activeTrackSubjects = remember(cityTrack) {
+        if (cityTrack == "usmle") CurriculumCatalog.USMLE_SUBJECTS else CurriculumCatalog.SUBJECTS
+    }
+
+    val subjectRows = remember(filteredAggs, filteredProgAggs, cardsBySubject, loadedOnly, sortKey, activeTrackSubjects) {
         val bySub = filteredAggs.groupBy { it.subjectId }
         val progBySub = filteredProgAggs.groupBy { it.subjectId }
-        val base = CurriculumCatalog.SUBJECTS.map { sub ->
+        val base = activeTrackSubjects.map { sub ->
             val rows = bySub[sub.id].orEmpty()
             val progRows = progBySub[sub.id].orEmpty()
             val total = rows.sumOf { it.questionCount }
@@ -192,6 +203,20 @@ fun AtlasScreen(
             "accuracy_desc" -> base.sortedByDescending { it.accuracy }
             "name_asc" -> base.sortedBy { it.subject.name }
             else -> base
+        }
+    }
+
+    val skylineBuildings = remember(subjectRows) {
+        subjectRows.map { r ->
+            SkylineBuildingModel(
+                subject = r.subject,
+                questionCount = r.total,
+                chapterCount = r.chapters,
+                attemptedCount = r.attempted,
+                accuracy = r.accuracy,
+                coverage = r.coverage,
+                flashcardCount = r.cardCount
+            )
         }
     }
 
@@ -251,6 +276,40 @@ fun AtlasScreen(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // 0. Duolingo + Instagram Habit Retention Strip (Streak, Rank XP, Daily Quests)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            DopamineHeaderStrip(
+                retention = retention,
+                isTablet = isTablet,
+                onQuestTap = { qId ->
+                    when (qId) {
+                        "q_fc" -> onNavigateCards()
+                        "q_mcq", "q_combo" -> onStartDailyRounds()
+                        else -> onStartDailyRounds()
+                    }
+                }
+            )
+        }
+
+        // 0B. Interactive Twilight Manhattan Medical City Skyline (INI-CET 19 Towers <-> USMLE 14 Organ Towers)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            ManhattanMedicalCitySection(
+                isTablet = isTablet,
+                cityTrack = cityTrack,
+                onChangeTrack = { next ->
+                    cityTrack = next
+                    selectedBuildingId = null
+                },
+                buildings = skylineBuildings,
+                selectedBuildingId = selectedBuildingId,
+                onSelectBuilding = { selectedBuildingId = it },
+                onEnterBuildingFloor = { subId, _ ->
+                    onOpenSubject(subId)
+                },
+                onOpenImport = onOpenImport
+            )
+        }
+
         // 1. Spatial Glass Command Hero + Quick-Launch Bar
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {

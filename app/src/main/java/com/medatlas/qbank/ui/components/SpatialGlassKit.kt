@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -535,10 +536,11 @@ fun AppleMusicNowStudyingBar(
     progressText: String,
     accent: Color,
     onResume: () -> Unit,
+    onDismiss: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val studio = LocalStudioColors.current
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(999.dp)
 
     Surface(
         modifier = modifier
@@ -546,12 +548,12 @@ fun AppleMusicNowStudyingBar(
             .clip(shape)
             .border(
                 1.dp,
-                Brush.horizontalGradient(listOf(accent.copy(alpha = 0.55f), Color.White.copy(alpha = 0.14f))),
+                Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.28f), accent.copy(alpha = 0.55f), Color.White.copy(alpha = 0.16f))),
                 shape
             )
             .clickable(onClick = onResume),
         shape = shape,
-        color = if (studio.isLight) studio.card.copy(alpha = 0.94f) else Color(0xE6161928),
+        color = if (studio.isLight) studio.card.copy(alpha = 0.94f) else studio.card.copy(alpha = 0.90f),
         shadowElevation = if (studio.isLight) 8.dp else 0.dp
     ) {
         Row(
@@ -560,19 +562,18 @@ fun AppleMusicNowStudyingBar(
                 .drawBehind {
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = if (studio.isLight) 0.12f else 0.22f), Color.Transparent)
+                            listOf(accent.copy(alpha = if (studio.isLight) 0.10f else 0.22f), Color.Transparent)
                         )
                     )
                 }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Album-art style subject tile
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(36.dp)
+                    .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(accent, studio.primary))),
                 contentAlignment = Alignment.Center
             ) {
@@ -580,7 +581,7 @@ fun AppleMusicNowStudyingBar(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = "Resume",
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
@@ -588,7 +589,7 @@ fun AppleMusicNowStudyingBar(
                 Text(
                     text = title,
                     fontFamily = PlusJakartaFamily,
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = studio.ink,
                     maxLines = 1,
@@ -597,7 +598,7 @@ fun AppleMusicNowStudyingBar(
                 Text(
                     text = "$subtitle · $progressText",
                     fontFamily = JetBrainsMonoFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = studio.inkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -607,7 +608,7 @@ fun AppleMusicNowStudyingBar(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(studio.primary)
+                    .background(Brush.verticalGradient(listOf(studio.primary, studio.primary.copy(alpha = 0.78f))))
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Row(
@@ -617,7 +618,7 @@ fun AppleMusicNowStudyingBar(
                     Text(
                         text = "Resume",
                         fontFamily = PlusJakartaFamily,
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -626,6 +627,25 @@ fun AppleMusicNowStudyingBar(
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(13.dp)
+                    )
+                }
+            }
+
+            if (onDismiss != null) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(studio.elevated.copy(alpha = 0.9f))
+                        .border(1.dp, studio.border, CircleShape)
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Outlined.Close,
+                        contentDescription = "Dismiss resume bar",
+                        tint = studio.inkMuted,
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
