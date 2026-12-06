@@ -131,7 +131,7 @@ class MedAtlasViewModel(application: Application) : AndroidViewModel(application
                 Triple(sub.id, sub.name, ((hit * 100f) / att).toInt())
             }
         }.sortedBy { it.third }.take(3)
-        val errTags = errorTagAutopsy.value.map { it.errorTag to it.count }.take(4)
+        val errTags = errorTagAutopsy.value.map { it.errorTag to it.errorCount }.take(4)
         val acc = if (summary.attemptedCount == 0) 0 else ((summary.correctCount * 100f) / summary.attemptedCount).toInt()
         return com.medatlas.qbank.data.JarvisTelemetryContext(
             totalQuestions = totalQuestionCount.value,

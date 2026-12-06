@@ -229,7 +229,9 @@ fun StudyScreen(
             onOpenBuzzword = onOpenBuzzword,
             onOpenImage = onOpenImage,
             onOpenImport = onOpenImport,
-            onOpenVideoUrl = onOpenVideoUrl
+            onOpenVideoUrl = onOpenVideoUrl,
+            jarvisBusy = jarvisBusy,
+            onAskJarvisQuestion = onAskJarvisQuestion
         )
     }
 
@@ -717,7 +719,9 @@ private fun StitchStudyStage(
     onOpenBuzzword: (String) -> Unit,
     onOpenImage: (String) -> Unit,
     onOpenImport: () -> Unit,
-    onOpenVideoUrl: (title: String, url: String) -> Unit
+    onOpenVideoUrl: (title: String, url: String) -> Unit,
+    jarvisBusy: Boolean = false,
+    onAskJarvisQuestion: ((QuestionEntity, Int, (String) -> Unit) -> Unit)? = null
 ) {
     val studio = LocalStudioColors.current
     val paper = LocalPaperColors.current
