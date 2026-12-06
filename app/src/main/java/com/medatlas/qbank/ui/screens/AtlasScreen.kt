@@ -828,8 +828,8 @@ fun AtlasScreen(
                                         listOf(
                                             "curriculum" to "Curriculum Order",
                                             "questions_desc" to "Most Questions",
-                                            "accuracy_asc" -> "Weakest Accuracy",
-                                            "accuracy_desc" -> "Highest Accuracy",
+                                            "accuracy_asc" to "Weakest Accuracy",
+                                            "accuracy_desc" to "Highest Accuracy",
                                             "name_asc" to "Subject A–Z"
                                         ).forEach { (k, lbl) ->
                                             DropdownMenuItem(
